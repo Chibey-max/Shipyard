@@ -29,6 +29,10 @@ export interface AttestOptions {
   relay?: boolean;
   /** seconds between checks while waiting for a transfer (tests use 0) */
   pollSeconds?: number;
+  /** resume an earlier transfer challenge (same nonce and issuedAt give the same memo) */
+  session?: { nonce: string; issuedAt: number };
+  /** false: check the transfer once and return "pending" instead of polling (for agents) */
+  wait?: boolean;
 }
 
 /** The ADR-36 document Keplr's signArbitrary signs; the attester rebuilds the same bytes. */
@@ -51,7 +55,7 @@ export async function attest(ctx: Context, address: string | undefined, opts: At
     throw new CliError("need the attester URLs", "NO_SIGNERS", "Set SHIPYARD_SIGNERS to the three signer URLs, comma-separated.");
   }
   const client = new AttestClient(urls, { fetch: ctx.fetch, relayerUrl: ctx.env.SHIPYARD_RELAYER });
-  const { nonce, issuedAt } = AttestClient.session();
+  const { nonce, issuedAt } = opts.session ?? AttestClient.session();
   const { message, transfer } = await client.challenge(address, nonce, issuedAt);
 
   let proof: Proof;
@@ -90,7 +94,23 @@ export async function attest(ctx: Context, address: string | undefined, opts: At
     throw new CliError("which EVM address should the proof vouch for?", "INPUT", "Pass --subject 0x... (this address or its linked sub-account).");
   }
 
-  const result = await attestUntilSeen(ctx, client, req, opts, transfer?.expiresAt);
+  let result: AttestResult;
+  if (opts.transfer && opts.wait === false) {
+    try {
+      result = await client.attest(req);
+    } catch (e) {
+      if (!(e instanceof AttestError && e.failures.some((f) => f.code === "TRANSFER_NOT_SEEN")) || Date.now() / 1000 > transfer!.expiresAt) {
+        throw toCliError(e);
+      }
+      return {
+        ok: false,
+        json: { pending: true, transfer, session: { nonce, issuedAt } },
+        text: `Waiting for ${transfer!.amountMec} MEC to ${transfer!.to} with memo ${transfer!.memo}. Call again with the same session once it is sent.`,
+      };
+    }
+  } else {
+    result = await attestUntilSeen(ctx, client, req, opts, transfer?.expiresAt);
+  }
   const out: Record<string, unknown> = { ...result };
   const lines = [
     `Proof signed by ${result.signers.length} of ${urls.length} signers`,
@@ -123,17 +143,17 @@ async function attestUntilSeen(
       return await client.attest(req);
     } catch (e) {
       const waiting = e instanceof AttestError && opts.transfer && e.failures.some((f) => f.code === "TRANSFER_NOT_SEEN");
-      if (!waiting || (expiresAt !== undefined && Date.now() / 1000 > expiresAt)) {
-        if (e instanceof AttestError) {
-          const code = e.failures.find((f) => f.code !== "UNREACHABLE")?.code ?? "SIGNERS_DOWN";
-          throw new CliError(e.message, code, hintFor(code));
-        }
-        throw e;
-      }
+      if (!waiting || (expiresAt !== undefined && Date.now() / 1000 > expiresAt)) throw toCliError(e);
       ctx.log("Waiting for the transfer...");
       await new Promise((r) => setTimeout(r, (opts.pollSeconds ?? 10) * 1000));
     }
   }
+}
+
+function toCliError(e: unknown): unknown {
+  if (!(e instanceof AttestError)) return e;
+  const code = e.failures.find((f) => f.code !== "UNREACHABLE")?.code ?? "SIGNERS_DOWN";
+  return new CliError(e.message, code, hintFor(code));
 }
 
 function hintFor(code: string): string | undefined {
