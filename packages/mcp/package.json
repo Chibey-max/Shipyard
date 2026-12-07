@@ -31,6 +31,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@shipyard-me/cli": "workspace:*",
+    "@shipyard-me/doctor": "workspace:*",
     "@shipyard-me/sdk": "workspace:*",
     "ethers": "^6.17.0",
     "tsx": "^4.23.15",
