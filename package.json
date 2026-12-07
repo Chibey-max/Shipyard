@@ -1,0 +1,12 @@
+{
+  "name": "shipyard",
+  "private": true,
+  "description": "Shipyard: the developer toolkit for ME Network",
+  "license": "MIT",
+  "packageManager": "pnpm@9.15.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "day1": "node scripts/day1-checks.mjs",
+    "test:rust": "cargo test"
+  }
+}
