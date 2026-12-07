@@ -22,8 +22,8 @@
     {
       "id": 4,
       "expect": "DID_NOT_FOUND",
-      "origin": "ME Hub REST answer for an address without an ME ID, surfaced as an exception",
-      "error": "Error: Request failed with status code 404: {\"code\":5,\"message\":\"rpc error: code = NotFound desc = DID not found: key not found\",\"details\":[]}"
+      "origin": "ME testnet REST /metaearth/did/did for an address without an ME ID (HTTP 500), captured Dec 7 2026",
+      "error": "GET https://beta-hub-1317.explorer-testnet.me/metaearth/did/did?address=me1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqsdk92 -> HTTP 500 {\"code\":2,\"message\":\"codespace did code 111: DID not found\",\"details\":[]}"
     },
     {
       "id": 5,
@@ -70,8 +70,8 @@
     {
       "id": 12,
       "expect": "EVM_TARGET",
-      "origin": "forge create against an EVM without Shanghai",
-      "error": "Error: server returned an error response: error code -32000: invalid opcode: PUSH0"
+      "origin": "ME testnet EVM RPC, PUSH0 creation code via eth_call (scripts/day1-checks.mjs), captured Dec 7 2026",
+      "error": "eth_call to https://beta-hub-8545.explorer-testnet.me -> {\"code\":-32000,\"message\":\"rpc error: code = Internal desc = invalid opcode: PUSH0\"}"
     },
     {
       "id": 13,
@@ -100,8 +100,8 @@
     {
       "id": 17,
       "expect": "FAUCET",
-      "origin": "CosmJS SigningStargateClient on a never-funded address",
-      "error": "Error: Account 'me1wzvhjux9rqfdcwspp37srdgwp5tac7wgc9jya3' does not exist on chain. Send some tokens there before trying to query sequence."
+      "origin": "CosmJS SigningStargateClient.sendTokens from a fresh key on ME testnet, captured Dec 7 2026",
+      "error": "Error: Account 'me1adyzqfuqyyzxufn8etss8fq3xpekrnktfx650c' does not exist on chain. Send some tokens there before trying to query sequence."
     },
     {
       "id": 18,
@@ -118,8 +118,8 @@
     {
       "id": 20,
       "expect": "MAINNET_PORT",
-      "origin": "Asset-Manager notes (port 1317 answers for an old chain)",
-      "error": "GET http://118.175.0.247:1317/cosmos/bank/v1beta1/balances/me1wzvhjux9rqfdcwspp37srdgwp5tac7wgc9jya3 returned {\"balances\":[]} for a funded mainnet wallet"
+      "origin": "ME mainnet host port 1317 (answers as chain gc_20-1), balance query, captured Dec 7 2026",
+      "error": "GET http://118.175.0.247:1317/cosmos/bank/v1beta1/balances/me1penezqay9fp9fl2y2we02za79jvz97lynscn6y -> {\"code\":3,\"message\":\"invalid address: invalid Bech32 prefix; expected gc, got me\",\"details\":[]}"
     },
     {
       "id": 21,
@@ -130,8 +130,8 @@
     {
       "id": 22,
       "expect": "PREFIX",
-      "origin": "Cosmos SDK bech32 check",
-      "error": "rpc error: code = InvalidArgument desc = invalid Bech32 prefix; expected me, got cosmos: invalid address"
+      "origin": "ME testnet REST balance query with a cosmos1 address, captured Dec 7 2026",
+      "error": "{\"code\":3,\"message\":\"invalid address: invalid Bech32 prefix; expected me, got cosmos\",\"details\":[]}"
     },
     {
       "id": 23,
