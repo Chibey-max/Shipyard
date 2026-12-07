@@ -26,6 +26,13 @@ Read these before working on a part. They are markdown exports of the team's doc
 - No em dashes in any user-facing copy, docs or commit messages.
 - `main` stays green. Work on branches, open PRs, the other teammate reviews.
 
+## Commits
+
+- One commit per file. Never bundle several files into one commit.
+- Conventional messages: `feat(scope): ...`, `fix`, `test`, `docs`, `chore`, `ci`.
+- Never add Claude or any other agent as co-author, and no "Generated with" lines in commits or PRs.
+- Commit as Chibey-max <Chibey-max@users.noreply.github.com>.
+
 ## Ownership
 
 Dave: Rust kit, Solidity kit, attester, SDK, MCP server, CLI chain commands, Doctor rules and test set, contract templates, CI.
