@@ -124,7 +124,8 @@ export class HubClient {
 
   /**
    * Finds a successful bank send matching the query. Uses `events=` (Cosmos SDK 0.47, which
-   * ME Hub's wasmd 0.43 runs on) and falls back to `query=` (SDK 0.50+).
+   * ME Hub's wasmd 0.43 runs on) and falls back to `query=` (SDK 0.50+). Searches on
+   * `transfer.sender`: on ME testnet `transfer.recipient` plus `message.sender` returns nothing.
    */
   async findTransfer(q: TransferQuery): Promise<Transfer | null> {
     const to = toMe1(q.to);
@@ -132,10 +133,10 @@ export class HubClient {
     const tail = "&order_by=ORDER_BY_DESC&pagination.limit=50&limit=50";
     const events =
       `?events=${encodeURIComponent(`transfer.recipient='${to}'`)}` +
-      `&events=${encodeURIComponent(`message.sender='${from}'`)}`;
+      `&events=${encodeURIComponent(`transfer.sender='${from}'`)}`;
     let r = await this.get(`/cosmos/tx/v1beta1/txs${events}${tail}`);
     if (r.status !== 200) {
-      const query = `?query=${encodeURIComponent(`transfer.recipient='${to}' AND message.sender='${from}'`)}`;
+      const query = `?query=${encodeURIComponent(`transfer.recipient='${to}' AND transfer.sender='${from}'`)}`;
       r = await this.get(`/cosmos/tx/v1beta1/txs${query}${tail}`);
     }
     if (r.status !== 200) throw new HubError(`transaction search failed (${r.status}): ${r.text.slice(0, 200)}`);

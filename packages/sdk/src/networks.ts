@@ -54,13 +54,20 @@ export const GAS_PRICE_UMEC = 0.02;
 export const NETWORK_FEE_UMEC = 10_000n;
 export const DEFAULT_GAS_LIMIT = 500_000;
 
-/** Explorer links. Path layout to confirm against the live explorer. */
+/**
+ * Explorer links. The explorer is a single-page app routed as `/:lang/transactions/:hash` and
+ * `/:lang/accountDetails/:address` (read from its route table, Dec 7 2026). Its search only
+ * takes 64-hex Cosmos hashes and me1 addresses.
+ */
+const EXPLORER_LANG = "en_US";
+
 export function explorerTx(net: Network, hash: string): string {
-  return `${net.explorer}/tx/${hash.replace(/^0x/i, "").toUpperCase()}`;
+  return `${net.explorer}/${EXPLORER_LANG}/transactions/${hash.replace(/^0x/i, "").toUpperCase()}?netType=hub`;
 }
 
+/** Pass an me1 address: the explorer does not resolve 0x addresses. */
 export function explorerAddress(net: Network, address: string): string {
-  return `${net.explorer}/address/${address}`;
+  return `${net.explorer}/${EXPLORER_LANG}/accountDetails/${address}`;
 }
 
 export function explorerEvmTx(net: Network, hash: string): string {

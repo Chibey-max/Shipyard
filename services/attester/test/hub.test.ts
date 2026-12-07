@@ -55,6 +55,9 @@ describe("HubClient.findTransfer", () => {
     const r = await new HubClient("https://hub.test", hub.fetch).findTransfer(q);
     expect(r?.height).toBe(123);
     expect(hub.calls[0]).toContain("events=");
+    // ME testnet returns nothing for transfer.recipient + message.sender
+    expect(decodeURIComponent(hub.calls[0]!)).toContain("transfer.sender=");
+    expect(decodeURIComponent(hub.calls[0]!)).not.toContain("message.sender=");
   });
 
   it("ignores wrong memo, amount, time window and failed txs", async () => {
