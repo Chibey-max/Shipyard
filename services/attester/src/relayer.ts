@@ -1,6 +1,13 @@
-import { Contract, JsonRpcProvider, NonceManager, Wallet, getAddress, recoverAddress } from "ethers";
+import { Contract, FetchRequest, JsonRpcProvider, NonceManager, Wallet, getAddress, recoverAddress } from "ethers";
 import { isEvm } from "./address.ts";
 import { attestationDigest, registryDomain, type MeIdAttestation } from "./eip712.ts";
+
+/** ME's public RPC gateway answers 403 Forbidden to requests without a User-Agent; ethers sends none in Node. */
+function withUserAgent(url: string): FetchRequest {
+  const req = new FetchRequest(url);
+  req.setHeader("user-agent", "shipyard-attester/0.1.0");
+  return req;
+}
 
 export const REGISTRY_ABI = [
   "function submit((address subject,bytes32 didHash,uint8 kycLevel,uint64 issuedAt,uint64 expiresAt,uint256 nonce) att, bytes[] sigs)",
@@ -64,7 +71,7 @@ export class Relayer {
   ) {
     const provider =
       typeof rpcOrProvider === "string"
-        ? new JsonRpcProvider(rpcOrProvider, chainId, { staticNetwork: true, cacheTimeout: -1 })
+        ? new JsonRpcProvider(withUserAgent(rpcOrProvider), chainId, { staticNetwork: true, cacheTimeout: -1 })
         : rpcOrProvider;
     this.wallet = new Wallet(key, provider);
     this.signer = new NonceManager(this.wallet);
