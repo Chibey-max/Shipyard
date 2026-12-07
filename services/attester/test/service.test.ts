@@ -42,7 +42,7 @@ describe("rate limits and logs (ATT-04)", () => {
     expect(statuses.filter((s) => s === 429)).toHaveLength(70);
     expect(statuses.slice(0, 30).every((s) => s === 404)).toBe(true); // reached the hub: no ME ID
     expect(hub.calls.length).toBe(30);
-  });
+  }, 30_000); // 100 signed requests; slow when the whole workspace tests in parallel
 
   it("limits one address across many IPs", async () => {
     const hub = new FakeHub();
