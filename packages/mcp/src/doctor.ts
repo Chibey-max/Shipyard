@@ -1,3 +1,4 @@
+import { diagnose } from "@shipyard-me/doctor";
 import type { Fetch } from "@shipyard-me/sdk";
 
 export interface DoctorQuery {
@@ -15,6 +16,8 @@ export interface Diagnosis {
   sources: string[];
   /** false when Doctor found nothing it could back with a source */
   known: boolean;
+  /** where a rule matched: an error snippet, or file:line and the line */
+  evidence?: string[];
 }
 
 export type Diagnose = (q: DoctorQuery) => Promise<Diagnosis>;
@@ -38,5 +41,20 @@ export function doctorApi(baseUrl: string, fetchImpl: Fetch = fetch): Diagnose {
       sources: Array.isArray(b.sources) ? b.sources.map(String) : [],
       known: b.known ?? Boolean(b.cause && b.cause !== "unknown"),
     };
+  };
+}
+
+/**
+ * Doctor's rules first (DOC-01: instant, offline, scans the project too), then the Doctor API
+ * for errors no rule knows. Without an API, an unmatched error is "not sure".
+ */
+export function rulesThenApi(api?: Diagnose): Diagnose {
+  return async (q) => {
+    const d = diagnose(q);
+    if (d.known || !api || !q.error) {
+      const evidence = d.evidence.slice(0, 3).map((e) => (e.file ? `${e.file}:${e.line} ${e.text}` : e.text));
+      return { rule: d.rule, cause: d.cause, fix: d.fix, sources: d.sources, known: d.known, evidence };
+    }
+    return api(q);
   };
 }
