@@ -45,8 +45,40 @@ crate `shipyard-me-id`. **Decided (Dave, Dec 7):** the scaffolder ships as `crea
 (`npx create-me-dapp my-app`). Every PRD and site mention of `create-me-app` means `create-me-dapp`.
 The `shipyard` CLI help and hints already use the new name.
 
-## 5. Day-1 checks still to run locally
+## 5. Day-1 checks (run Dec 7, 2026)
 
-The cloud build machine cannot reach ME testnet (egress allow list). Run `node scripts/day1-checks.mjs <me1-with-ME-ID>`
-on your own machine for: PUSH0 support, the EVM RPC host, mainnet ME ID lookups on 11317, and real
-FixedDeposit and Region responses. Save the output to `evidence/day1-checks.txt`.
+Run from Dave's machine; output in `evidence/day1-checks.txt`. 7 of 8 pass. The one failure is the
+expected answer to a question: chain 400 rejects PUSH0 (`invalid opcode: PUSH0`), so Solidity stays
+on `evm_version = "paris"`. EVM RPC host `beta-hub-8545.explorer-testnet.me` answers with chain ID 400.
+Mainnet ME ID lookups work on port 11317.
+
+## 6. ME testnet REST and RPC, as they really answer (Dec 7, 2026)
+
+Checked live while running the SDK, CLI, MCP and Doctor testnet suites.
+
+- **User-Agent required.** The `*.explorer-testnet.me` gateways answer `403 Forbidden` to any request
+  without a `User-Agent` header. ethers sends none in Node, so `JsonRpcProvider` failed against the
+  EVM RPC. Fixed with `evmProvider()` in the SDK (used by `EvmClient` and `shipyard deploy`) and a
+  `FetchRequest` with a User-Agent in the attester relayer. Node's `fetch` sends `node`, which passes.
+- **ME ID over REST.** `/metaearth/did/did?address=` returns proto-JSON: `kycLevel: "KYC_LEVEL_TWO"`,
+  `status: "DID_STATUS_ACTIVE"`, `sub_account`, `regionId`. No ME ID is
+  `HTTP 500 {"code":2,"message":"codespace did code 111: DID not found"}`. A bad checksum is
+  `HTTP 400 {"code":3,...}`. The SDK and attester parsers already handle this.
+- **Listing ME IDs and deposits.** `/metaearth/did/did_infos` and `/metaearth/wstaking/fixed_deposit`
+  page through all of them. Regions are `/metaearth/wstaking/all-region` (`{"region":[...]}`) and
+  `/metaearth/wstaking/region/{regionId}`; `/metaearth/wstaking/region` is `501 Not Implemented`.
+- **Fixed deposits by account** answer `{"FixedDeposit":[{id, account, principal{denom,amount},
+  interest, start_time, end_time, term, rate}]}`. The SDK parser already accepts the `FixedDeposit` key.
+- **Tx search.** The node runs Cosmos SDK 0.47: `events=` works, `query=` is refused with
+  `must declare at least one event to search`. Combining `transfer.recipient` with `message.sender`
+  returns **no results** even when both match on their own; `transfer.recipient` with
+  `transfer.sender` works. The attester's ME Pass transfer proof now searches on `transfer.sender`.
+- **EVM balances are 18 decimals.** `eth_getBalance` for an account with 393460151 umec returns
+  3934601510000000000: umec times 10^10. Divide by 10^18 for MEC on the EVM side.
+- **Explorer links.** The explorer is a single-page app routed as `/en_US/transactions/<HASH>?netType=hub`
+  and `/en_US/accountDetails/<me1>`. Its search only takes 64-hex Cosmos hashes and me1 addresses.
+  The SDK's `explorerTx` and `explorerAddress` now build these.
+- **Mainnet port 1317** on 118.175.0.247 is a different chain, `gc_20-1`, with prefix `gc`: an me1
+  address there fails with `invalid Bech32 prefix; expected gc, got me`. Use 11317.
+- **Slow reads.** An ME ID read takes about 4 seconds and now and then passes 10. SDK reads now get
+  15 seconds and one retry.
