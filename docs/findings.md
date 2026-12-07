@@ -41,8 +41,9 @@ The attester (ATT-01) can resolve sub-accounts off-chain before signing.
 
 `create-me-app` on npm is an unrelated MongoDB/Express starter (v1.0.3). Free names checked Dec 7:
 `create-me-dapp`, `shipyard-mcp`, scope `@shipyard-me` (needs an npm org, free for public packages),
-crate `shipyard-me-id`. **Decision needed (Dave):** the PRD and site copy use `create-me-app`; proposed
-replacement `npx create-me-dapp`.
+crate `shipyard-me-id`. **Decided (Dave, Dec 7):** the scaffolder ships as `create-me-dapp`
+(`npx create-me-dapp my-app`). Every PRD and site mention of `create-me-app` means `create-me-dapp`.
+The `shipyard` CLI help and hints already use the new name.
 
 ## 5. Day-1 checks still to run locally
 
