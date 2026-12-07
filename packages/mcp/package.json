@@ -1,0 +1,45 @@
+{
+  "name": "shipyard-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that lets Claude Code, Cursor and other AI coding agents build on ME Network",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Chibey-max/Shipyard",
+    "directory": "packages/mcp"
+  },
+  "keywords": [
+    "mcp",
+    "me-network",
+    "metaearth",
+    "me-id",
+    "claude-code",
+    "cursor"
+  ],
+  "bin": {
+    "shipyard-mcp": "./bin/shipyard-mcp.mjs"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@shipyard-me/cli": "workspace:*",
+    "@shipyard-me/sdk": "workspace:*",
+    "ethers": "^6.17.0",
+    "tsx": "^4.23.15",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@cosmjs/amino": "~0.38.1",
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
