@@ -12,8 +12,9 @@ export class EvmClient {
     this.provider = provider ?? new JsonRpcProvider(net.evmRpc!, net.evmChainId ?? undefined, { staticNetwork: net.evmChainId !== null });
   }
 
+  /** Asks the node (eth_chainId). getNetwork() would only echo the static network we configured. */
   async chainId(): Promise<number> {
-    return Number((await this.provider.getNetwork()).chainId);
+    return Number(await this.provider.send("eth_chainId", []));
   }
 
   /** Native balance in the EVM's base unit, as the node reports it. */
