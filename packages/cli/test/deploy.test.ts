@@ -129,7 +129,7 @@ describe("shipyard deploy CosmWasm", () => {
     await deploy(ctx({ cwd: d, run: cosmRunner(d).run, env: { SHIPYARD_MNEMONIC: "x" } }), { args: "{}", yes: true }, deployers);
     const file = JSON.parse(readFileSync(join(d, "deployments.json"), "utf8"));
     expect(file.deployments).toHaveLength(2);
-    expect(file.deployments[0].explorer).toBe(`https://www.explorer-testnet.me/tx/${"1A57".repeat(16)}`);
+    expect(file.deployments[0].explorer).toBe(`https://www.explorer-testnet.me/en_US/transactions/${"1A57".repeat(16)}?netType=hub`);
   });
 });
 
