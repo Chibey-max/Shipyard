@@ -1,4 +1,4 @@
-import { Contract, JsonRpcProvider, Wallet, getAddress, recoverAddress } from "ethers";
+import { Contract, JsonRpcProvider, NonceManager, Wallet, getAddress, recoverAddress } from "ethers";
 import { isEvm } from "./address.ts";
 import { attestationDigest, registryDomain, type MeIdAttestation } from "./eip712.ts";
 
@@ -45,10 +45,16 @@ export async function orderSignatures(
     .map(([signer, signature]) => ({ signer, signature }));
 }
 
-/** ATT-03: the relayer wallet pays for submit so users need no MEC. */
+/**
+ * ATT-03: the relayer wallet pays for submit so users need no MEC.
+ * Submits are serialized and nonces tracked locally, so concurrent verifies never reuse an
+ * account nonce (ethers otherwise caches eth_getTransactionCount for 250 ms).
+ */
 export class Relayer {
   readonly wallet: Wallet;
   readonly registry: Contract;
+  private readonly signer: NonceManager;
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
     key: string,
@@ -58,13 +64,20 @@ export class Relayer {
   ) {
     const provider =
       typeof rpcOrProvider === "string"
-        ? new JsonRpcProvider(rpcOrProvider, chainId, { staticNetwork: true })
+        ? new JsonRpcProvider(rpcOrProvider, chainId, { staticNetwork: true, cacheTimeout: -1 })
         : rpcOrProvider;
     this.wallet = new Wallet(key, provider);
-    this.registry = new Contract(registryAddress, REGISTRY_ABI, this.wallet);
+    this.signer = new NonceManager(this.wallet);
+    this.registry = new Contract(registryAddress, REGISTRY_ABI, this.signer);
   }
 
-  async submit(att: MeIdAttestation, sigs: string[]): Promise<{ txHash: string; signers: string[] }> {
+  submit(att: MeIdAttestation, sigs: string[]): Promise<{ txHash: string; signers: string[] }> {
+    const run = this.queue.then(() => this.submitNow(att, sigs));
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  private async submitNow(att: MeIdAttestation, sigs: string[]): Promise<{ txHash: string; signers: string[] }> {
     if (!isEvm(att?.subject) || !Array.isArray(sigs)) throw new RelayError("BAD_REQUEST", "attestation and signatures are required");
     const digest = attestationDigest(registryDomain(this.chainId, this.registryAddress), att);
     const ordered = await orderSignatures(digest, sigs, (a) => this.registry.isAttester!(a));
@@ -80,6 +93,7 @@ export class Relayer {
       const tx = await this.registry.submit!(...args);
       return { txHash: tx.hash as string, signers: ordered.map((o) => o.signer) };
     } catch (e) {
+      this.signer.reset(); // re-read the account nonce from the chain next time
       throw new RelayError("SUBMIT_FAILED", (e as { shortMessage?: string }).shortMessage ?? (e as Error).message);
     }
   }

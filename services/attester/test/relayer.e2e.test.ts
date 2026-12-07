@@ -30,7 +30,7 @@ describe.skipIf(!ready)("relayer end to end on Anvil (ATT-03)", () => {
 
   beforeAll(async () => {
     anvil = spawn(ANVIL, ["--chain-id", "400", "--port", String(PORT), "--timestamp", String(NOW + 60), "--silent"]);
-    provider = new JsonRpcProvider(`http://127.0.0.1:${PORT}`, 400, { staticNetwork: true });
+    provider = new JsonRpcProvider(`http://127.0.0.1:${PORT}`, 400, { staticNetwork: true, pollingInterval: 100, cacheTimeout: -1 });
     for (let i = 0; i < 100; i++) {
       try {
         await provider.getBlockNumber();
@@ -45,6 +45,16 @@ describe.skipIf(!ready)("relayer end to end on Anvil (ATT-03)", () => {
     await deployed.waitForDeployment();
     registry = new Contract(await deployed.getAddress(), REGISTRY_ABI, provider);
   }, 30_000);
+
+  /** Polls for the receipt directly instead of relying on ethers' block subscription. */
+  async function mined(hash: string) {
+    for (let i = 0; i < 200; i++) {
+      const r = await provider.getTransactionReceipt(hash);
+      if (r) return r;
+      await new Promise((res) => setTimeout(res, 100));
+    }
+    throw new Error(`transaction ${hash} not mined after 20s`);
+  }
 
   afterAll(() => {
     anvil?.kill();
@@ -63,6 +73,23 @@ describe.skipIf(!ready)("relayer end to end on Anvil (ATT-03)", () => {
     );
   }
 
+  it("concurrent relays from one wallet never reuse an account nonce", async () => {
+    const relayer = new Relayer(RELAYER, provider, 400, registry.target as string);
+    const users = [0, 1, 2, 3].map(() => Wallet.createRandom());
+    const [a, b] = apps(relayer);
+    const proofs = await Promise.all(
+      users.map(async (u, i) => {
+        hub.setMeId(u.address, { did: `did:me:burst-${i}` });
+        const req = await metamaskRequest(u);
+        const [r1, r2] = await Promise.all([post(a!, "/attest", req), post(b!, "/attest", req)]);
+        return { att: r1.body.attestation, sigs: [r1.body.signature, r2.body.signature] };
+      }),
+    );
+    const sent = await Promise.all(proofs.map((p) => relayer.submit(p.att, p.sigs)));
+    await Promise.all(sent.map((s) => mined(s.txHash)));
+    for (const u of users) expect(await registry.isVerified!(u.address, 1)).toBe(true);
+  }, 60_000);
+
   it("a proof from 2 of 3 signers is accepted by the registry, with any one signer down", async () => {
     const relayer = new Relayer(RELAYER, provider, 400, registry.target as string);
     for (let down = 0; down < 3; down++) {
@@ -76,7 +103,7 @@ describe.skipIf(!ready)("relayer end to end on Anvil (ATT-03)", () => {
       const sigs = [results[1]!.body.signature, "0x1234", results[0]!.body.signature, results[0]!.body.signature];
       const { status, body } = await post(alive[0]!, "/relay", { attestation: results[0]!.body.attestation, signatures: sigs });
       expect(status, JSON.stringify(body)).toBe(200);
-      await provider.waitForTransaction(body.txHash);
+      await mined(body.txHash);
       expect(await registry.isVerified!(user.address, 2)).toBe(true);
       expect(Number(await registry.levelOf!(user.address))).toBe(2);
     }
@@ -96,7 +123,7 @@ describe.skipIf(!ready)("relayer end to end on Anvil (ATT-03)", () => {
     await expect(relayer.submit(r1.body.attestation, [r1.body.signature, stranger])).rejects.toMatchObject({ code: "TOO_FEW_SIGNATURES" });
 
     const { txHash } = await relayer.submit(r1.body.attestation, [r1.body.signature, r2.body.signature]);
-    await provider.waitForTransaction(txHash);
+    await mined(txHash);
     await expect(relayer.submit(r1.body.attestation, [r1.body.signature, r2.body.signature])).rejects.toMatchObject({ code: "NONCE_USED" });
     const bad = await post(a!, "/relay", { attestation: r1.body.attestation, signatures: [r1.body.signature, r2.body.signature] });
     expect(bad.status).toBe(400);
