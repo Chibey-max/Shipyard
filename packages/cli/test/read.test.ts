@@ -54,7 +54,7 @@ describe("shipyard balance, tx, convert (CLI-03)", () => {
     expect(ok.code).toBe(0);
     expect(ok.stdout).toContain("Success");
     expect(ok.stdout).toContain("MsgSend");
-    expect(ok.stdout).toContain(`https://www.explorer-testnet.me/tx/${HASH}`);
+    expect(ok.stdout).toContain(`https://www.explorer-testnet.me/en_US/transactions/${HASH}?netType=hub`);
     const bad = await run(["tx", HASH], ctx({ fetch: answer(13) }));
     expect(bad.code).toBe(1);
     expect(bad.stdout).toContain("Failed (code 13, sdk)");
