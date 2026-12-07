@@ -1,0 +1,27 @@
+[package]
+name = "me-gated-membership"
+description = "Shipyard template: a membership list only verified people can join, one seat per ME ID."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+library = []
+
+[dependencies]
+shipyard-me-id = { path = "../me-id" }
+cosmwasm-std = { workspace = true }
+cosmwasm-schema = { workspace = true }
+cw-storage-plus = { workspace = true }
+schemars = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+shipyard-me-id = { path = "../me-id", features = ["mock"] }
