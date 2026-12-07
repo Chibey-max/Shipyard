@@ -146,11 +146,11 @@ fn sub_account_as_hex_matches_canonical_bytes() {
     let main = deps.api.addr_make("main").to_string();
     let sub = deps.api.addr_make("sub");
     let canon = cosmwasm_std::Api::addr_canonicalize(&deps.api, sub.as_str()).unwrap();
-    let hex: String = canon
-        .as_slice()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    let hex = canon.as_slice().iter().fold(String::new(), |mut s, b| {
+        use std::fmt::Write;
+        let _ = write!(s, "{b:02x}");
+        s
+    });
     deps.querier.set_me_id_info(MeIdInfo {
         did: "did:me:main".into(),
         address: main.clone(),
