@@ -4,6 +4,9 @@ import { ShipyardError } from "./errors.ts";
 import { TESTNET, type Network } from "./networks.ts";
 import { evmProvider } from "./provider.ts";
 
+/** The EVM reports MEC with 18 decimals; the bank module with 8. */
+export const WEI_PER_UMEC = 10_000_000_000n;
+
 /** ME Hub's EVM JSON-RPC. Read-only helpers; deploys go through the CLI. */
 export class EvmClient {
   readonly provider: JsonRpcProvider;
@@ -18,9 +21,14 @@ export class EvmClient {
     return Number(await this.provider.send("eth_chainId", []));
   }
 
-  /** Native balance in the EVM's base unit, as the node reports it. */
+  /** Native balance in the EVM's base unit: 18 decimals, so 1 umec = 10^10 wei (checked on testnet). */
   async balanceWei(address: string): Promise<bigint> {
     return this.provider.getBalance(toEvm(address));
+  }
+
+  /** The same balance in umec (8 decimals), as the bank module reports it. */
+  async balanceUmec(address: string): Promise<bigint> {
+    return (await this.balanceWei(address)) / WEI_PER_UMEC;
   }
 
   async isContract(address: string): Promise<boolean> {
