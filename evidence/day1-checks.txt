@@ -1,0 +1,22 @@
+# Day-1 checks, run 2026-12-07T21:25Z from Dave's machine
+# node scripts/day1-checks.mjs me1q30g0n5fe3e2lgsxwsdgt8qn44ajjxseehxhzl me1wdywsn9emstjgz4tqe2vnmea82mjtalsxx42ns
+# Addresses are public testnet accounts read from /metaearth/did/did_infos and /metaearth/wstaking/fixed_deposit.
+
+PASS  Testnet Hub REST reachable, chain id
+      network=mechain_400-1 app=v2.0.18-8-g11ff9c02
+PASS  ME ID lookup (REST)
+      HTTP 200 {"info":{"did":"0000000000001","address":"me1q30g0n5fe3e2lgsxwsdgt8qn44ajjxseehxhzl","pubkey":"{\"@type\":\"/cosmos.crypto.secp256k1.PubKey\",\"key\":\"Avwi3S0t3NJOppRrrGX0xnfpeC82TbfjFgNC+NMyBxGE\"}","status":"DID_STATUS_ACTIVE","regionId":"","kycLevel":"KYC_LEVEL_TWO","sub_account":""}}
+PASS  ME ID not-found shape
+      HTTP 500 {"code":2,"message":"codespace did code 111: DID not found","details":[]}  (expect code 111 / DID not found)
+PASS  Fixed deposits by account (REST, off-chain only)
+      HTTP 200 {"FixedDeposit":[{"id":"2","account":"me1wdywsn9emstjgz4tqe2vnmea82mjtalsxx42ns","principal":{"denom":"umec","amount":"6000000000"},"interest":{"denom":"umec","amount":"4931506"},"start_time":"2026-04-15T08:18:12.619173855Z","end_time":"2026-04-16T08:18:12.619173855Z","term":"1","rate":"0.300000000000000000"},{"id":"4","account":"me1wdywsn9emstjgz4tqe2vnmea82mjtalsxx42ns","principal":{"denom":"umec","amount":"200000000"},"interest":{"denom":"umec","amount":"164383"},"start_time":"2026-04-17T09:32:34.263389668Z","end_time":"2026-04-18T09:32:34.263389668Z","term":"1","rate":"0.300000000000000000
+PASS  Regions (REST)
+      first region: {"regionId":"chn","name":"CHN","creator":"me1eff5px4606z48lwehyvapane9tc9lekn9c4d5t","operator_address":"mevaloper1nphkqay2jhk6q88k7q4u57ex35298dkpeu5xsg","nft_class_id":"CHN-NFT-CLASS-ID","region_treasure_addr":"me1j8xqe7uqnu4250tzur2628aql2mqfdx042sy4p","deposit_interest_addr":"me1xxcjqyeynpd5u7s3aryms50naswm8wl9nu387s","region_share":"277200000000000000","delegate_interest":"114277028.692452000
+PASS  EVM RPC reachable, chain id
+      https://beta-hub-8545.explorer-testnet.me -> chainId=400 
+FAIL  EVM supports PUSH0 (Shanghai)
+      PUSH0 rejected: compile Solidity for Paris. {"code":-32000,"message":"rpc error: code = Internal desc = invalid opcode: PUSH0"}
+PASS  Mainnet ME ID lookups on port 11317
+      network=me-chain HTTP 200 | did lookup HTTP 500 {"code":2,"message":"codespace did code 111: DID not found","details":[]}
+
+8 checks, 1 failed. Save this output to evidence/day1-checks.txt

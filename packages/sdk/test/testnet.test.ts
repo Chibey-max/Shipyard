@@ -6,7 +6,7 @@ import { EvmClient, RestClient, RpcClient, TESTNET, readMeId, toMe1 } from "../s
 const live = process.env.SHIPYARD_TESTNET === "1";
 const withId = process.env.SHIPYARD_TEST_ADDRESS;
 
-describe.skipIf(!live)("ME testnet (live)", () => {
+describe.skipIf(!live)("ME testnet (live)", { timeout: 30_000 }, () => {
   it("REST node info is mechain_400-1", async () => {
     const info = await new RestClient(TESTNET).nodeInfo();
     expect(info.network).toBe("mechain_400-1");

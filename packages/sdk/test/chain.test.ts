@@ -11,7 +11,7 @@ describe("networks", () => {
     expect(TESTNET).toMatchObject({ chainId: "mechain_400-1", evmChainId: 400 });
     expect(MAINNET.rest).toContain(":11317");
     expect(() => network("devnet")).toThrow(/unknown network/);
-    expect(explorerTx(TESTNET, "0x" + HASH)).toBe(`https://www.explorer-testnet.me/tx/${HASH.toUpperCase()}`);
+    expect(explorerTx(TESTNET, "0x" + HASH)).toBe(`https://www.explorer-testnet.me/en_US/transactions/${HASH.toUpperCase()}?netType=hub`);
   });
 });
 

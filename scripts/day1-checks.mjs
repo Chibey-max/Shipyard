@@ -51,9 +51,10 @@ await step("ME ID lookup (REST)", async () => {
 });
 
 await step("ME ID not-found shape", async () => {
-  const nobody = "me1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq";
+  // Valid bech32 for 32 zero bytes: decodes, but has no ME ID.
+  const nobody = "me1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqsdk92";
   const { status, text } = await get(`${HUB_REST}/metaearth/did/did?address=${nobody}`);
-  log("ME ID not-found shape", null, `HTTP ${status} ${text.slice(0, 300)}  (expect code 111 / DID not found)`);
+  log("ME ID not-found shape", /did code 111/.test(text) ? true : null, `HTTP ${status} ${text.slice(0, 300)}  (expect code 111 / DID not found)`);
 });
 
 await step("Fixed deposits by account (REST, off-chain only)", async () => {
@@ -63,7 +64,7 @@ await step("Fixed deposits by account (REST, off-chain only)", async () => {
 });
 
 await step("Regions (REST)", async () => {
-  const { status, json, text } = await get(`${HUB_REST}/metaearth/wstaking/region`);
+  const { status, json, text } = await get(`${HUB_REST}/metaearth/wstaking/all-region`);
   const first = json?.region?.[0];
   log("Regions (REST)", status === 200, first ? `first region: ${JSON.stringify(first).slice(0, 400)}` : `HTTP ${status} ${text.slice(0, 300)}`);
 });
