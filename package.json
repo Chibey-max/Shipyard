@@ -4,9 +4,14 @@
   "description": "Shipyard: the developer toolkit for ME Network",
   "license": "MIT",
   "packageManager": "pnpm@9.15.0",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "day1": "node scripts/day1-checks.mjs",
-    "test:rust": "cargo test"
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "test:rust": "cargo test",
+    "test:sol": "cd contracts/solidity && forge test"
   }
 }
