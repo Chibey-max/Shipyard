@@ -25,7 +25,7 @@ Environment variables (all optional; set them in the client's `env` block):
 | `SHIPYARD_MNEMONIC` | `deploy` (CosmWasm) and `attest` for a me1 wallet. Testnet only. |
 | `SHIPYARD_SIGNERS` | `attest`: the three attester URLs, comma-separated. |
 | `SHIPYARD_RELAYER` | `attest` with `relay: true`. Default: the first signer. |
-| `SHIPYARD_DOCTOR_URL` | `doctor`: the Doctor API. |
+| `SHIPYARD_DOCTOR_URL` | `doctor`: the Doctor API, asked only for errors no rule knows. Known traps are answered offline by the 19 rules. |
 | `SHIPYARD_NETWORK` | Default network for reads (`testnet`). |
 
 ## Tools
@@ -43,7 +43,7 @@ Environment variables (all optional; set them in the client's `env` block):
 | `run_tests` | `forge test` or `cargo test` |
 | `deploy` | Testnet only. Refuses mainnet, refuses when tests fail, and needs `confirm: true` |
 | `attest` | A 2 of 3 ME ID attestation, by wallet signature or a tiny MEC transfer |
-| `doctor` | Cause, fix and sources for an ME error |
+| `doctor` | Cause, fix, evidence and sources for an ME error or a project folder |
 
 Resources: `shipyard://network` (chain IDs, endpoints, decimals, fees) and `shipyard://traps`.
 
