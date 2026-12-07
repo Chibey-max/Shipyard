@@ -1,0 +1,30 @@
+{
+  "name": "@shipyard-me/attester",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shipyard attester: reads ME ID from ME Hub and signs EIP-712 proofs for MeIdRegistry",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/app.ts",
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "dev": "tsx watch src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "vectors": "tsx scripts/gen-vectors.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@noble/curves": "^2.5.0",
+    "@noble/hashes": "^2.5.0",
+    "@scure/base": "^2.4.0",
+    "ethers": "^6.17.0",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
