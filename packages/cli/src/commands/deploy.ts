@@ -4,7 +4,7 @@ import { ContractFactory, JsonRpcProvider, Wallet } from "ethers";
 import { DirectSecp256k1HdWallet } from "@cosmjs/proto-signing";
 import { GasPrice } from "@cosmjs/stargate";
 import { SigningCosmWasmClient } from "@cosmjs/cosmwasm-stargate";
-import { BECH32_PREFIX, GAS_PRICE_UMEC, TESTNET, explorerEvmTx, explorerTx } from "@shipyard-me/sdk";
+import { BECH32_PREFIX, GAS_PRICE_UMEC, TESTNET, evmProvider, explorerEvmTx, explorerTx } from "@shipyard-me/sdk";
 import { CliError, type Context } from "../context.ts";
 import type { Output } from "../output.ts";
 import { detectProject, foundryArtifact, wasmArtifacts, type Project } from "../project.ts";
@@ -130,7 +130,7 @@ async function deploySolidity(ctx: Context, p: Project, opts: DeployOptions, dep
   const key = ctx.env.SHIPYARD_EVM_KEY ?? ctx.env.PRIVATE_KEY;
   if (!key) throw new CliError("no deployer key", "NO_KEY", "Set SHIPYARD_EVM_KEY (a testnet key funded from the faucet) in .env.");
   const rpc = opts.rpc ?? ctx.net.evmRpc ?? TESTNET.evmRpc!;
-  const provider = deployers.evm?.(rpc) ?? new JsonRpcProvider(rpc, undefined, { cacheTimeout: -1 });
+  const provider = deployers.evm?.(rpc) ?? evmProvider(rpc, undefined, { cacheTimeout: -1 });
   const chainId = Number((await provider.getNetwork()).chainId);
   if (chainId !== TESTNET.evmChainId) {
     throw new CliError(`RPC reports chain ${chainId}, not ME testnet (400)`, "REFUSED_CHAIN", "Shipyard only deploys to ME testnet EVM, chain 400.");
