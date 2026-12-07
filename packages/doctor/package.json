@@ -1,0 +1,25 @@
+{
+  "name": "@shipyard-me/doctor",
+  "version": "0.1.0",
+  "description": "Shipyard Doctor rules and read-only ME chain tools: finds ME traps in a project or an error message",
+  "license": "MIT",
+  "type": "module",
+  "repository": { "type": "git", "url": "https://github.com/Chibey-max/Shipyard", "directory": "packages/doctor" },
+  "keywords": ["me-network", "metaearth", "doctor", "diagnostics"],
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:testnet": "SHIPYARD_TESTNET=1 vitest run test/chain.testnet.test.ts",
+    "eval": "tsx scripts/eval.ts"
+  },
+  "dependencies": {
+    "@shipyard-me/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
