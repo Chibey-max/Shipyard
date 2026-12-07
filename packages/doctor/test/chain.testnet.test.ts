@@ -7,7 +7,7 @@ const live = process.env.SHIPYARD_TESTNET === "1";
 const withId = process.env.SHIPYARD_TEST_ADDRESS;
 const txHash = process.env.SHIPYARD_TEST_TX;
 
-describe.skipIf(!live)("Doctor chain tools on ME testnet (live)", () => {
+describe.skipIf(!live)("Doctor chain tools on ME testnet (live)", { timeout: 30_000 }, () => {
   const t = new ChainTools();
 
   it("node_info is mechain_400-1 and producing blocks", async () => {
