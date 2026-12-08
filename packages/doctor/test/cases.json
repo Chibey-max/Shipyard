@@ -34,8 +34,8 @@
     {
       "id": 6,
       "expect": "NO_TEST_ME_ID",
-      "origin": "MeIdGated revert decoded by Foundry",
-      "error": "Error: script failed: execution reverted: NotVerified(0x70997970C51812dc3A010C7d01b50e0d17dc79C8, 0, 1)"
+      "origin": "eth_call vote(0) on the deployed OneHumanOneVotePoll from a wallet the registry has not verified, captured on ME testnet Dec 8 2026",
+      "error": "Error: server returned an error response: error code 3: execution reverted, data: \"0x1415d0a100000000000000000000000043e5c98b19c9f0a5dfcaf45154282103c2eaf0a300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001\""
     },
     {
       "id": 7,
@@ -75,21 +75,21 @@
     },
     {
       "id": 13,
-      "expect": "EVM_TARGET",
-      "origin": "geth-style EVM error for opcode 0x5f",
-      "error": "Error: execution reverted: invalid opcode: opcode 0x5f not defined"
+      "expect": "BOND_NOT_SCT",
+      "origin": "me-id-example fixed_deposit query for an ordinary fixed deposit (id 2), captured on ME testnet Dec 8 2026",
+      "error": "{\"code\":2,\"message\":\"codespace wasm code 9: query wasm contract failed: Generic error: fixed deposit query failed: codespace: staking, code: 1115\",\"details\":[]}"
     },
     {
       "id": 14,
       "expect": "GAS_PRICE",
-      "origin": "Cosmos SDK fee check (code 13)",
-      "error": "Broadcasting transaction failed with code 13 (codespace: sdk). Log: insufficient fees; got: 200umec required: 10000umec: insufficient fee"
+      "origin": "CosmJS instantiate with the \"auto\" fee, captured on ME testnet Dec 8 2026",
+      "error": "BroadcastTxError: Broadcasting transaction failed with code 13 (codespace: sdk). Log: fee must greater than or equal 10000umec: got 7644umec: insufficient fee"
     },
     {
       "id": 15,
-      "expect": "GAS_PRICE",
-      "origin": "CosmJS broadcast with gas price 0.0025",
-      "error": "Error: Broadcasting transaction failed with code 13 (codespace: sdk). Log: gas price too low; minimum gas price is 0.02umec"
+      "expect": "FLOAT_OPS",
+      "origin": "shipyard deploy upload simulation of a wasm built with serde 1.0.229 and a custom Visitor, captured on ME testnet Dec 8 2026",
+      "error": "Error: Query failed with (6): rpc error: code = Unknown desc = failed to execute message; message index: 0: Error calling the VM: Error compiling Wasm: Could not compile: WebAssembly translation error: Error in middleware Gatekeeper: Float operator detected: F64Load { memarg: MemArg { align: 3, max_align: 3, offset: 8, memory: 0 } }. The use of floats is not supported.: create wasm contract failed [CosmWasm/wasmd@v0.43.0/x/wasm/keeper/keeper.go:183] With gas wanted: '18446744073709551615' and gas used: '10356859' : unknown request"
     },
     {
       "id": 16,

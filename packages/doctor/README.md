@@ -43,6 +43,8 @@ diagnose({ error, path }); // the error first, then the project
 | SOLIDITY_ME_ID | Solidity trying to read ME ID directly | yes | yes |
 | ADDRESS_CONVERT | Hashing to convert me1 and 0x | yes | yes |
 | NO_TEST_ME_ID | Test wallet without an ME ID | yes | |
+| FLOAT_OPS | Wasm with float instructions, which ME rejects | yes | yes (f32/f64 in contract src) |
+| BOND_NOT_SCT | Fixed deposit not made with MsgDoFixedDepositForSctPrompt (staking 1115) | yes | yes |
 
 When one error matches several rules, the most specific wins and the rest are listed in `also`.
 The scan reads config, lockfiles, `.env` and source, and skips `node_modules`, `target`, `out`, `lib` and other build output.

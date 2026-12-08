@@ -18,6 +18,8 @@ export const RULE_IDS = [
   "SOLIDITY_ME_ID",
   "ADDRESS_CONVERT",
   "NO_TEST_ME_ID",
+  "FLOAT_OPS",
+  "BOND_NOT_SCT",
 ] as const;
 
 export type RuleId = (typeof RULE_IDS)[number];

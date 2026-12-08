@@ -127,12 +127,24 @@ const CASES: Record<RuleId, RuleCase> = {
     error: '{"error":{"code":"NO_ME_ID","message":"this wallet has no ME ID"}}',
     notError: '{"error":{"code":"LEVEL_TOO_LOW","message":"level 1, needs 2"}}',
   },
+  FLOAT_OPS: {
+    error: "Error in middleware Gatekeeper: Float operator detected: F64Load { memarg: MemArg { align: 3 } }. The use of floats is not supported.",
+    notError: "Error compiling Wasm: Could not compile: Validation error: Invalid opcode 0xc0",
+    bad: [f("src/contract.rs", "let share: f64 = amount as f64 / 3.0;")],
+    good: [f("src/contract.rs", "let share = amount.multiply_ratio(1u128, 3u128);"), f("src/tests.rs", "let x: f64 = 1.0;")],
+  },
+  BOND_NOT_SCT: {
+    error: "query wasm contract failed: Generic error: fixed deposit query failed: codespace: staking, code: 1115",
+    notError: "codespace: staking, code: 1163: region not exist",
+    bad: [f("src/bond.ts", 'const msg = { typeUrl: "/metaearth.wstaking.MsgDoFixedDeposit", value };')],
+    good: [f("src/bond.ts", 'const msg = { typeUrl: "/metaearth.wstaking.MsgDoFixedDepositForSctPrompt", value };')],
+  },
 };
 
 describe("Doctor rules (DOC-01)", () => {
-  it("has exactly the 19 rules, each with a match, cause, fix and source", () => {
+  it("has exactly the 21 rules, each with a match, cause, fix and source", () => {
     expect(RULES.map((r) => r.id)).toEqual([...RULE_IDS]);
-    expect(RULES).toHaveLength(19);
+    expect(RULES).toHaveLength(21);
     for (const r of RULES) {
       expect(r.matchError ?? r.scan, r.id).toBeTypeOf("function");
       expect(r.cause.length, r.id).toBeGreaterThan(30);

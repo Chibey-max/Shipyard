@@ -73,7 +73,7 @@ function lockVersion(lock: string, name: string): { version: string; line: numbe
   return null;
 }
 
-// ---------- the 19 rules ----------
+// ---------- the 21 rules ----------
 
 export const RULES: Rule[] = [
   {
@@ -358,7 +358,44 @@ export const RULES: Rule[] = [
     fix: [`Get a testnet ME ID through ME Pass and the faucet page: ${SOURCES.faucet}.`, "Check it with shipyard meid <address>. If it is a sub-account, use its main me1 address."],
     sources: [SOURCES.faucet, SOURCES.wageProofMeId],
     priority: 65,
-    matchError: (t) => firstMatch(t, /\bNO_ME_ID\b/, /has no ME ID/i, /\bNo ME ID\b/i, /MeIdError::NotFound/, /\bNotVerified\(/, /\bNoMeId\(/),
+    // 0x1415d0a1 is NotVerified(address,uint8,uint8) from MeIdGated, as an undecoded revert
+    matchError: (t) => firstMatch(t, /\bNO_ME_ID\b/, /has no ME ID/i, /\bNo ME ID\b/i, /MeIdError::NotFound/, /\bNotVerified\(/, /\bNoMeId\(/, /0x1415d0a1[0-9a-f]*/i),
+  },
+  {
+    id: "FLOAT_OPS",
+    title: "Wasm contains float instructions",
+    cause:
+      "ME's contract runtime rejects any wasm with a float instruction, even one that never runs. Rust links float code for f32/f64 values and for float formatting, which serde pulls in when a custom Visitor falls back to its default type errors (de::Unexpected).",
+    fix: [
+      "Remove f32 and f64 from contract code; use integers or Decimal.",
+      "In custom serde Visitors, override visit_bool, visit_f64, visit_unit, visit_none, visit_seq and visit_map with E::custom messages.",
+      "Check the build: npx -p binaryen wasm-opt artifacts/x.wasm --print | grep -c 'f64\\.' must print 0.",
+    ],
+    sources: [SOURCES.findings, SOURCES.rustKit],
+    priority: 90,
+    matchError: (t) => firstMatch(t, /Float operator detected[^\n]*/i, /use of floats is not supported[^\n]*/i),
+    scan: (files) =>
+      scanLines(
+        files,
+        (f) => /(^|\/)src\/.*\.rs$/.test(f.path) && !/(^|\/)(tests?|mock)[^/]*\.rs$/.test(f.path),
+        /\b(f32|f64)\b/,
+        // a visitor that refuses floats (fn visit_f64) is the fix, not the trap
+        (_m, l) => !/^\s*\/\//.test(l) && !/fn visit_f(32|64)\b/.test(l),
+      ),
+  },
+  {
+    id: "BOND_NOT_SCT",
+    title: "Fixed deposit was not made for contracts",
+    cause:
+      "A contract can only read fixed deposits made with MsgDoFixedDepositForSctPrompt. ME's allowed query (FixedDepositForSctPrompt) answers 'fixed deposit not found' (staking code 1115) for an ordinary MsgDoFixedDeposit, even when the deposit exists.",
+    fix: [
+      "Make the bond with /metaearth.wstaking.MsgDoFixedDepositForSctPrompt (account, principal in umec, term), from a wallet with an ME ID.",
+      "Find a user's deposit IDs off-chain with GET /metaearth/wstaking/fixed_deposit_by_acct/{account}/NOT_EXPIRED.",
+    ],
+    sources: [SOURCES.findings, SOURCES.meHubQueries],
+    priority: 75,
+    matchError: (t) => firstMatch(t, /fixed deposit query failed: codespace: staking, code: 1115[^\n]*/i, /can not found doFixedDeposit for sct prompt[^\n]*/i),
+    scan: (files) => scanLines(files, isCode, /MsgDoFixedDeposit(?!ForSctPrompt)\b/),
   },
 ];
 
