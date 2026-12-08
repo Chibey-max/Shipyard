@@ -31,3 +31,5 @@ codegen-units = 1
 panic = "abort"
 incremental = false
 overflow-checks = true
+# Rust ships std for wasm32 with debug info; without this a contract is about 1.6 MB, over ME's upload limit.
+strip = true
