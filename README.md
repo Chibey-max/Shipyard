@@ -10,6 +10,7 @@ Tools and Infrastructure). Everything runs on ME testnet with testnet MEC; nothi
 | Part | What it is | Where |
 | --- | --- | --- |
 | ME ID Kit for Rust | `shipyard-me-id` crate: ME ID, fixed deposit and region reads for CosmWasm | [`contracts/cosmwasm/me-id`](contracts/cosmwasm/me-id) |
+| Example contract | `me-id-example`: every Rust kit call as a free query, plus a verify transaction | [`contracts/cosmwasm/me-id-example`](contracts/cosmwasm/me-id-example) |
 | ME ID Kit for Solidity | `MeIdRegistry` (2 of 3 attesters) and the `MeIdGated` base contract | [`contracts/solidity`](contracts/solidity) |
 | Attester | Reads ME IDs from ME Hub and signs EIP-712 attestations for the registry | [`services/attester`](services/attester) |
 | SDK | `@shipyard-me/sdk`: chain client, ME ID reads, address and MEC conversion, attest client | [`packages/sdk`](packages/sdk) |
