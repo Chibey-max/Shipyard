@@ -16,7 +16,7 @@ Tools and Infrastructure). Everything runs on ME testnet with testnet MEC; nothi
 | SDK | `@shipyard-me/sdk`: chain client, ME ID reads, address and MEC conversion, attest client | [`packages/sdk`](packages/sdk) |
 | CLI | `shipyard`: meid, balance, tx, convert, compile, test, deploy, attest | [`packages/cli`](packages/cli) |
 | MCP server | `shipyard-mcp`: the same tools for Claude Code, Cursor and other agents | [`packages/mcp`](packages/mcp) |
-| Doctor | 19 rules for ME-specific errors, read-only chain tools, a 30-case eval | [`packages/doctor`](packages/doctor) |
+| Doctor | 21 rules for ME-specific errors, read-only chain tools, a 30-case eval | [`packages/doctor`](packages/doctor) |
 | Templates | ME ID membership, one-human-one-vote poll, escrow, savings circle | [`contracts`](contracts) |
 
 How the parts fit: [`docs/architecture.md`](docs/architecture.md).
@@ -35,8 +35,10 @@ How the parts fit: [`docs/architecture.md`](docs/architecture.md).
 
 - MEC has **8 decimals** in the bank module (1 MEC = 100,000,000 umec). The EVM reports 18.
 - Addresses: `me1...` and `0x...` are the same 20 bytes in two encodings. Keys use coin type 118.
-- Gas price: `0.02umec`. Solidity must target `paris`: the EVM rejects PUSH0.
-- CosmWasm: Rust 1.78, cosmwasm-std 1.5, then `wasm-opt -Oz --signext-lowering --strip-debug`. Uploads over 800 KB fail.
+- Gas price: `0.02umec`, and every transaction pays at least 10,000 umec. Solidity must target `paris`: the EVM rejects PUSH0.
+- CosmWasm: Rust 1.78, cosmwasm-std 1.5, then `wasm-opt -Oz --signext-lowering --strip-debug`. Uploads over 800 KB fail,
+  and so does any wasm with a float instruction in it.
+- Contracts can read only fixed deposits made with `MsgDoFixedDepositForSctPrompt`, not ordinary ones.
 - Only an **active** ME ID counts. "No ME ID" is `codespace did, code 111`; any other error is an error.
 
 The full list of what we checked against ME's source and the live testnet: [`docs/findings.md`](docs/findings.md).
@@ -158,7 +160,7 @@ Request and error formats, sub-accounts, rate limits and how to run a signer:
 
 ## Doctor
 
-Doctor explains ME errors: cause, fix, evidence and sources. The 19 rules answer known traps offline;
+Doctor explains ME errors: cause, fix, evidence and sources. The 21 rules answer known traps offline;
 Patrick's answer service adds search and an AI layer for the rest.
 
 ```ts
@@ -191,6 +193,19 @@ SHIPYARD_TESTNET=1 SHIPYARD_TEST_ADDRESS=me1... SHIPYARD_TEST_TX=<hash> pnpm --f
 ```
 
 Run records (transactions, addresses, logs) are in [`evidence/`](evidence).
+
+## Deployed on ME testnet
+
+| Contract | Address |
+| --- | --- |
+| MeIdRegistry (2 of 3 attesters) | `0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F` |
+| OneHumanOneVotePoll | `0xc128B226B6e872c49019C954513449F703171D4c` |
+| me-id-example (code 83) | `me1hf9sthktjpdd84fruely0pdqlv8gcxhpx2rm5rhmt42gt64v8g7swxgrg5` |
+| me-gated-membership (code 84) | `me13c0qymncwge9y7d6jz8eyp5fj9cxm83yezycavf5k4g5t2pywwksmy3p9n` |
+| me-escrow (code 85) | `me19lnz6jqczuwcersayv0mplgk47qzfaql0832d4la2hny4l4su9tsu46pt3` |
+| me-savings-circle (code 86) | `me1sl04jnufm7c8gzk7u3asdh2m9xphrk5y7h9kazdklz6u3lf3twlsj2puaa` |
+
+Transactions, explorer links and live queries: [`evidence/testnet-deploys.md`](evidence/testnet-deploys.md).
 
 ## Contributing and security
 
