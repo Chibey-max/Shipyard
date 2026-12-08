@@ -90,7 +90,10 @@ export async function run(argv: string[], ctx: Context = defaultContext()): Prom
     }
     return { code: out.ok === false ? 1 : 0, stdout: render(out, values.json) };
   } catch (e) {
-    const err = e instanceof CliError ? e : new CliError((e as Error).message, (e as { code?: string }).code ?? "ERROR");
+    // "fetch failed" says nothing on its own; the cause says which host and why
+    const cause = (e as { cause?: { code?: string; message?: string } }).cause;
+    const why = cause && !(e instanceof CliError) ? ` (${cause.code ?? cause.message})` : "";
+    const err = e instanceof CliError ? e : new CliError((e as Error).message + why, (e as { code?: string }).code ?? "ERROR");
     const json = { error: { code: err.code, message: err.message, hint: err.hint } };
     const text = [`Error: ${err.message}`, err.hint ? `  ${err.hint}` : "", `  Stuck? shipyard doctor "${err.message.slice(0, 120).replace(/"/g, "'")}"`].filter(Boolean).join("\n");
     return { code: 1, stdout: values.json ? JSON.stringify(json, null, 2) : text };
