@@ -82,3 +82,33 @@ Checked live while running the SDK, CLI, MCP and Doctor testnet suites.
   address there fails with `invalid Bech32 prefix; expected gc, got me`. Use 11317.
 - **Slow reads.** An ME ID read takes about 4 seconds and now and then passes 10. SDK reads now get
   15 seconds and one retry.
+
+## 7. Deploying to ME testnet (Dec 8, 2026)
+
+Found while deploying the registry, the poll and the CosmWasm templates.
+
+- **No float instructions in wasm.** ME's wasmvm runs the Gatekeeper middleware: an upload with any
+  float instruction fails with `Float operator detected: F64Load ... The use of floats is not
+  supported`, even if the code never runs. Our kit linked float printing through serde: a custom
+  `Visitor` that leaves serde's default type errors in place formats `de::Unexpected`, which includes
+  `Unexpected::Float`. Overriding `visit_bool`, `visit_f64`, `visit_unit`, `visit_none`, `visit_seq`
+  and `visit_map` with plain `E::custom` messages removed every float instruction. Pinning serde to
+  1.0.219 did not help. CI now fails on any `f32.`/`f64.` instruction (`wasm-opt --print`), and
+  Doctor has rule `FLOAT_OPS`.
+- **Debug info.** Rust 1.78 ships std for wasm32 with debug info, so a release contract was about
+  1.6 MB, over the 800 KB upload limit, even with `debug = false`. `strip = true` in the release
+  profile and `wasm-opt --strip-debug` bring it to about 220 KB.
+- **Fee floor.** Every Cosmos transaction must pay at least 10,000 umec, whatever its gas:
+  `fee must greater than or equal 10000umec: got 7644umec: insufficient fee` (code 13). CosmJS's
+  `"auto"` fee (gas x 1.4 x 0.02umec) falls under it for small transactions. `shipyard deploy`
+  now pays `max(gas x 1.4 x 0.02, 10000)` umec.
+- **Contracts read only SCT deposits.** `FixedDepositForSctPrompt` answers only for deposits made
+  with `MsgDoFixedDepositForSctPrompt`; an ordinary deposit gives `staking, code: 1115` ("fixed
+  deposit not found"). That message needs an ME ID (`ErrDidNotExists`), at least 0.01 MEC and a term
+  the region's `fixed_deposit_cfg` has active (testnet: region `me_earth`, term 1). No such deposit
+  existed on testnet on Dec 8. Doctor has rule `BOND_NOT_SCT`.
+- **EVM transactions on the explorer.** The explorer cannot open a 0x hash. Each EVM transaction is
+  carried by a Cosmos transaction, found with `GET /cosmos/tx/v1beta1/txs?events=ethereum_tx.ethereumTxHash='0x...'`.
+  The SDK's `RestClient.cosmosHashForEvmTx` does this, and the CLI links that hash.
+- **Costs.** The EVM gas price on testnet was 7 wei: deploying MeIdRegistry (1.65M gas) cost about
+  0.00000001 MEC. A 241 KB wasm upload cost 202,216 umec (0.002 MEC).

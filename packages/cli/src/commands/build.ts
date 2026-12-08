@@ -29,9 +29,17 @@ export async function compile(ctx: Context): Promise<Output> {
   }
   const files = wasmArtifacts(p.root).filter((a) => built.includes(`${a.name}.wasm`));
   const big = files.filter((f) => f.bytes > MAX_WASM_BYTES);
+  // ME's runtime rejects any wasm with a float instruction (Doctor rule FLOAT_OPS).
+  const floats: string[] = [];
+  for (const f of files) {
+    const t = await ctx.run("npx", ["-y", "-p", "binaryen@116", "wasm-opt", "--print", f.path], { cwd: p.root });
+    if (t.code === 0 && /\((f32|f64)\./.test(t.output)) floats.push(f.name);
+  }
+  const ok = big.length === 0 && floats.length === 0;
   const lines = ["Compiled and optimized (wasm-opt -Oz --signext-lowering):", ...files.map((f) => `  artifacts/${f.name}.wasm  ${(f.bytes / 1024).toFixed(0)} KB`)];
   if (big.length) lines.push(`Too large to upload (over 800 KB): ${big.map((b) => b.name).join(", ")}`);
-  return { json: { kind: p.kind, ok: big.length === 0, artifacts: files.map((f) => ({ name: f.name, bytes: statSync(f.path).size })) }, text: lines.join("\n"), ok: big.length === 0 };
+  if (floats.length) lines.push(`Has float instructions, which ME rejects: ${floats.join(", ")}. Run: shipyard doctor "Float operator detected"`);
+  return { json: { kind: p.kind, ok, artifacts: files.map((f) => ({ name: f.name, bytes: statSync(f.path).size, floats: floats.includes(f.name) })) }, text: lines.join("\n"), ok };
 }
 
 /** shipyard test */
