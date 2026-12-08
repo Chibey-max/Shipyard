@@ -22,9 +22,15 @@ jobs:
         run: |
           mkdir -p artifacts
           for f in target/wasm32-unknown-unknown/release/*.wasm; do
-            npx -y -p binaryen@116 wasm-opt -Oz --signext-lowering "$f" -o "artifacts/$(basename "$f")"
+            npx -y -p binaryen@116 wasm-opt -Oz --signext-lowering --strip-debug "$f" -o "artifacts/$(basename "$f")"
           done
           ls -l artifacts
+      - name: Check wasm size (ME rejects uploads over 800 KB)
+        run: |
+          for f in artifacts/*.wasm; do
+            size=$(stat -c %s "$f")
+            if [ "$size" -gt 819200 ]; then echo "$f is $size bytes, over 800 KB"; exit 1; fi
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: wasm
