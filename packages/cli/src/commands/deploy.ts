@@ -62,10 +62,26 @@ export function meFee(gas: number): StdFee {
   return { ...fee, amount: [{ denom: "umec", amount: NETWORK_FEE_UMEC.toString() }] };
 }
 
+/**
+ * Retries a read-only network step after "fetch failed". ME's RPC gateway now and then drops a
+ * connection; on Dec 8 the first connect after a long build failed this way several times.
+ * Never use this for a step that broadcasts.
+ */
+export async function withRetry<T>(step: () => Promise<T>, tries = 3, waitMs = 2000): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await step();
+    } catch (e) {
+      if (i >= tries || !/fetch failed/i.test((e as Error).message)) throw e;
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
+  }
+}
+
 export async function connectCosmWasm(rpc: string, mnemonic: string): Promise<CosmWasmDeployer> {
   const wallet = await DirectSecp256k1HdWallet.fromMnemonic(mnemonic, { prefix: BECH32_PREFIX });
   const [account] = await wallet.getAccounts();
-  const client = await SigningCosmWasmClient.connectWithSigner(rpc, wallet, { gasPrice: GasPrice.fromString(`${GAS_PRICE_UMEC}umec`) });
+  const client = await withRetry(() => SigningCosmWasmClient.connectWithSigner(rpc, wallet, { gasPrice: GasPrice.fromString(`${GAS_PRICE_UMEC}umec`) }));
   return {
     address: account!.address,
     chainId: () => client.getChainId(),
