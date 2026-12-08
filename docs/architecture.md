@@ -10,7 +10,7 @@ flowchart LR
 
   subgraph Libs["Libraries"]
     SDK["@shipyard-me/sdk"]
-    DOC["@shipyard-me/doctor<br/>19 rules, chain tools"]
+    DOC["@shipyard-me/doctor<br/>21 rules, chain tools"]
     RUST["shipyard-me-id<br/>(CosmWasm)"]
     SOL["MeIdRegistry, MeIdGated<br/>(Solidity)"]
   end
