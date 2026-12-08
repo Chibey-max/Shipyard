@@ -2,9 +2,9 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { ContractFactory, JsonRpcProvider, Wallet } from "ethers";
 import { DirectSecp256k1HdWallet } from "@cosmjs/proto-signing";
-import { GasPrice } from "@cosmjs/stargate";
+import { GasPrice, calculateFee, type StdFee } from "@cosmjs/stargate";
 import { SigningCosmWasmClient } from "@cosmjs/cosmwasm-stargate";
-import { BECH32_PREFIX, GAS_PRICE_UMEC, RestClient, TESTNET, evmProvider, explorerEvmTx, explorerTx, toMe1 } from "@shipyard-me/sdk";
+import { BECH32_PREFIX, GAS_PRICE_UMEC, NETWORK_FEE_UMEC, RestClient, TESTNET, evmProvider, explorerEvmTx, explorerTx, toMe1 } from "@shipyard-me/sdk";
 import { CliError, type Context } from "../context.ts";
 import type { Output } from "../output.ts";
 import { detectProject, foundryArtifact, wasmArtifacts, type Project } from "../project.ts";
@@ -51,6 +51,17 @@ export interface Deployers {
   cosmwasm?: (rpc: string, mnemonic: string) => Promise<CosmWasmDeployer>;
 }
 
+/**
+ * The fee for `gas` on ME: gas price 0.02umec with a 1.4 safety margin, and never under
+ * 10,000 umec. ME refuses any transaction below that floor ("fee must greater than or equal
+ * 10000umec"), which CosmJS's "auto" fee does not know about.
+ */
+export function meFee(gas: number): StdFee {
+  const fee = calculateFee(Math.ceil(gas * 1.4), GasPrice.fromString(`${GAS_PRICE_UMEC}umec`));
+  if (BigInt(fee.amount[0]!.amount) >= NETWORK_FEE_UMEC) return fee;
+  return { ...fee, amount: [{ denom: "umec", amount: NETWORK_FEE_UMEC.toString() }] };
+}
+
 export async function connectCosmWasm(rpc: string, mnemonic: string): Promise<CosmWasmDeployer> {
   const wallet = await DirectSecp256k1HdWallet.fromMnemonic(mnemonic, { prefix: BECH32_PREFIX });
   const [account] = await wallet.getAccounts();
@@ -63,7 +74,10 @@ export async function connectCosmWasm(rpc: string, mnemonic: string): Promise<Co
       return { codeId: r.codeId, txHash: r.transactionHash };
     },
     async instantiate(codeId, msg, label) {
-      const r = await client.instantiate(account!.address, codeId, msg as Record<string, unknown>, label, "auto", { admin: account!.address });
+      const sender = account!.address;
+      const value = { sender, admin: sender, codeId: BigInt(codeId), label, msg: new TextEncoder().encode(JSON.stringify(msg)), funds: [] };
+      const gas = await client.simulate(sender, [{ typeUrl: "/cosmwasm.wasm.v1.MsgInstantiateContract", value }], "");
+      const r = await client.instantiate(sender, codeId, msg as Record<string, unknown>, label, meFee(gas), { admin: sender });
       return { address: r.contractAddress, txHash: r.transactionHash };
     },
   };
