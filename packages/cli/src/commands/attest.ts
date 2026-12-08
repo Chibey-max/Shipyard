@@ -8,12 +8,14 @@ import {
   isEvmAddress,
   isMe1,
   sameAccount,
+  toMe1,
   type AttestRequest,
   type AttestResult,
   type Proof,
 } from "@shipyard-me/sdk";
 import { CliError, type Context } from "../context.ts";
 import type { Output } from "../output.ts";
+import { cosmosHashFor } from "./deploy.ts";
 
 export interface AttestOptions {
   /** comma-separated signer URLs; defaults to SHIPYARD_SIGNERS */
@@ -123,7 +125,7 @@ export async function attest(ctx: Context, address: string | undefined, opts: At
   if (opts.relay) {
     const { txHash } = await client.relay(result);
     out.txHash = txHash;
-    out.explorer = explorerEvmTx(ctx.net, txHash);
+    out.explorer = explorerEvmTx(ctx.net, await cosmosHashFor(ctx, txHash), toMe1(result.attestation.subject));
     lines.push(`Submitted to MeIdRegistry: ${txHash}`, `Explorer  ${out.explorer}`);
   } else {
     lines.push("", "Use it with withMeId(att, sigs, minLevel), or submit it with --relay.");
