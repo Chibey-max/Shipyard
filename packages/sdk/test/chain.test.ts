@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAINNET, RestClient, RpcClient, ShipyardError, TESTNET, explorerTx, network, toMe1 } from "../src/index.ts";
+import { MAINNET, RestClient, RpcClient, ShipyardError, TESTNET, explorerEvmTx, explorerTx, network, toMe1 } from "../src/index.ts";
 import { mockFetch } from "./mockfetch.ts";
 
 const ADDR = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
@@ -117,5 +117,25 @@ describe("RpcClient", () => {
   it("surfaces RPC errors", async () => {
     const rpc = new RpcClient(TESTNET, { fetch: mockFetch({ "/status": { error: { message: "Internal", data: "height too high" } } }) });
     await expect(rpc.status()).rejects.toThrow(/height too high/);
+  });
+});
+
+describe("EVM transactions on the explorer", () => {
+  const EVM = "0x58722905d03be125c7ef17daf735661927a6b3cd65f254677ff9d45db4dbac28";
+  const COSMOS = "E1F171F4FB25300B0D3B21F9A6F5538F125768A1ADBAC5BC6C9FDF04D728A94E";
+
+  it("resolves an EVM hash to its Cosmos hash by the ethereum_tx event", async () => {
+    const calls: string[] = [];
+    const rest = new RestClient(TESTNET, { fetch: mockFetch({ "/cosmos/tx/v1beta1/txs?events=": { tx_responses: [{ txhash: COSMOS }] } }, calls) });
+    expect(await rest.cosmosHashForEvmTx(EVM)).toBe(COSMOS);
+    expect(decodeURIComponent(calls[0]!)).toContain(`ethereum_tx.ethereumTxHash='${EVM}'`);
+    const empty = new RestClient(TESTNET, { fetch: mockFetch({ "/cosmos/tx/v1beta1/txs?events=": { tx_responses: [] } }) });
+    expect(await empty.cosmosHashForEvmTx(EVM)).toBeNull();
+    await expect(rest.cosmosHashForEvmTx("0x12")).rejects.toMatchObject({ code: "INPUT" });
+  });
+
+  it("links the Cosmos hash, or the address page when it is not indexed yet", () => {
+    expect(explorerEvmTx(TESTNET, COSMOS, "me1x")).toBe(`https://www.explorer-testnet.me/en_US/transactions/${COSMOS}?netType=hub`);
+    expect(explorerEvmTx(TESTNET, null, "me1x")).toBe("https://www.explorer-testnet.me/en_US/accountDetails/me1x");
   });
 });

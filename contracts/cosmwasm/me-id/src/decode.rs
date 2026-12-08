@@ -36,6 +36,31 @@ impl<'de> Deserialize<'de> for StrOrNum {
             fn visit_i64<E: de::Error>(self, v: i64) -> Result<StrOrNum, E> {
                 Ok(StrOrNum(v.to_string()))
             }
+            // Every other JSON type is refused with a plain message. serde's default
+            // refusal formats `de::Unexpected`, which links float printing, and ME's
+            // wasm runtime rejects any contract with a float instruction in it.
+            fn visit_f64<E: de::Error>(self, _: f64) -> Result<StrOrNum, E> {
+                Err(E::custom("expected a string or an integer, found a float"))
+            }
+            fn visit_bool<E: de::Error>(self, _: bool) -> Result<StrOrNum, E> {
+                Err(E::custom("expected a string or a number, found a bool"))
+            }
+            fn visit_unit<E: de::Error>(self) -> Result<StrOrNum, E> {
+                Err(E::custom("expected a string or a number, found null"))
+            }
+            fn visit_none<E: de::Error>(self) -> Result<StrOrNum, E> {
+                Err(E::custom("expected a string or a number, found null"))
+            }
+            fn visit_seq<A: de::SeqAccess<'de>>(self, _: A) -> Result<StrOrNum, A::Error> {
+                Err(de::Error::custom(
+                    "expected a string or a number, found a list",
+                ))
+            }
+            fn visit_map<A: de::MapAccess<'de>>(self, _: A) -> Result<StrOrNum, A::Error> {
+                Err(de::Error::custom(
+                    "expected a string or a number, found an object",
+                ))
+            }
         }
         d.deserialize_any(V)
     }
