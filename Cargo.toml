@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts/cosmwasm/me-id", "contracts/cosmwasm/me-gated-membership"]
+members = ["contracts/cosmwasm/me-id", "contracts/cosmwasm/me-gated-membership", "contracts/cosmwasm/me-id-example"]
 
 [workspace.package]
 version = "0.1.0"
