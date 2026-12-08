@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to Shipyard. Versions follow [Semantic Versioning](https://semver.org).
+
+## [Unreleased]
+
+### Added
+
+- `shipyard-me-id` crate: `me_id`, `require_me_id`, `require_me_id_via_main`, `fixed_deposit`,
+  `require_bond`, `region`, and `MockMeQuerier` for tests (RUST-01 to RUST-07).
+- ME ID Kit for Solidity: `MeIdAttestation`, `MeIdRegistry` (2 of 3 attesters, revoke, rotation),
+  `MeIdGated` with `onlyMeId`, `withMeId` and `oneHumanOneSeat` (SOL-01 to SOL-05).
+- Templates: ME ID membership (Rust), one-human-one-vote poll (Solidity), escrow (Rust),
+  savings circle with a fixed-deposit bond (Rust) (TPL-01 to TPL-04).
+- Attester service with MetaMask, Keplr and ME Pass transfer proofs, relayer, rate limits and
+  `/health` (ATT-01 to ATT-05).
+- `@shipyard-me/sdk`: REST, RPC and EVM clients, ME ID reads, address and MEC conversion, attest client (CLI-01).
+- `shipyard` CLI chain commands: meid, balance, tx, convert, compile, test, deploy, attest (CLI-03 to CLI-05).
+- `shipyard-mcp` with 12 tools and deploy refusals (MCP-01, MCP-02, MCP-04).
+- Doctor: 19 rules, read-only chain tools, a 30-case ME error test set and eval (DOC-01, DOC-03, DOC-06).
+
+### Fixed
+
+- Send a User-Agent to ME's public gateways, which answer 403 without one.
+- The attester's transfer search uses `transfer.sender`; ME testnet returns nothing for
+  `transfer.recipient` with `message.sender`.
+- Explorer links use the explorer's real routes (`/en_US/transactions/<hash>`, `/en_US/accountDetails/<me1>`).
+- Release wasm is stripped of debug info, which took contracts from about 1.6 MB to about 230 KB,
+  under ME's 800 KB upload limit.
+- SDK reads get 15 seconds and one retry on ME's slow gateways.
