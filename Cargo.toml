@@ -3,6 +3,7 @@ resolver = "2"
 members = [
   "contracts/cosmwasm/me-id",
   "contracts/cosmwasm/me-gated-membership",
+  "contracts/cosmwasm/me-id-example",
   "contracts/cosmwasm/me-escrow",
   "contracts/cosmwasm/me-savings-circle",
 ]
