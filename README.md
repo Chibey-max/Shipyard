@@ -206,6 +206,7 @@ Run records (transactions, addresses, logs) are in [`evidence/`](evidence).
 | me-savings-circle (code 86) | `me1sl04jnufm7c8gzk7u3asdh2m9xphrk5y7h9kazdklz6u3lf3twlsj2puaa` |
 
 Transactions, explorer links and live queries: [`evidence/testnet-deploys.md`](evidence/testnet-deploys.md).
+Machine-readable records: [`evidence/deployments-evm.json`](evidence/deployments-evm.json), [`evidence/deployments-cosmwasm.json`](evidence/deployments-cosmwasm.json).
 
 ## Contributing and security
 
