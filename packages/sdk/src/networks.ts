@@ -70,6 +70,11 @@ export function explorerAddress(net: Network, address: string): string {
   return `${net.explorer}/${EXPLORER_LANG}/accountDetails/${address}`;
 }
 
-export function explorerEvmTx(net: Network, hash: string): string {
-  return `${net.explorer}/tx/${hash.startsWith("0x") ? hash : "0x" + hash}`;
+/**
+ * The explorer cannot open an EVM (0x) transaction hash. Resolve it to the Cosmos hash with
+ * `RestClient.cosmosHashForEvmTx` and link that with `explorerTx`; this links the address
+ * page (`me1...`) of the contract or account instead.
+ */
+export function explorerEvmTx(net: Network, cosmosHash: string | null, fallbackMe1: string): string {
+  return cosmosHash ? explorerTx(net, cosmosHash) : explorerAddress(net, fallbackMe1);
 }

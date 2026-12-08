@@ -93,6 +93,18 @@ export class RestClient {
     };
   }
 
+  /**
+   * The Cosmos transaction that carried an EVM transaction, found by the `ethereum_tx`
+   * event. Returns null while the node has not indexed it yet.
+   */
+  async cosmosHashForEvmTx(evmHash: string): Promise<string | null> {
+    const h = evmHash.startsWith("0x") ? evmHash.toLowerCase() : "0x" + evmHash.toLowerCase();
+    if (!/^0x[0-9a-f]{64}$/.test(h)) throw new ShipyardError("INPUT", `not an EVM transaction hash: ${evmHash}`);
+    const q = encodeURIComponent(`ethereum_tx.ethereumTxHash='${h}'`);
+    const body = (await this.get(`/cosmos/tx/v1beta1/txs?events=${q}`)) as { tx_responses?: { txhash?: string }[] };
+    return body.tx_responses?.[0]?.txhash ?? null;
+  }
+
   async tx(hash: string): Promise<TxSummary> {
     const h = hash.replace(/^0x/i, "").toUpperCase();
     if (!/^[0-9A-F]{64}$/.test(h)) throw new ShipyardError("INPUT", `not a transaction hash: ${hash}`);
