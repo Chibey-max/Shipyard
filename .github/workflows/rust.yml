@@ -31,6 +31,12 @@ jobs:
             size=$(stat -c %s "$f")
             if [ "$size" -gt 819200 ]; then echo "$f is $size bytes, over 800 KB"; exit 1; fi
           done
+      - name: Check wasm has no float instructions (ME's runtime rejects them)
+        run: |
+          for f in artifacts/*.wasm; do
+            n=$(npx -y -p binaryen@116 wasm-opt "$f" --print | grep -cE '\((f32|f64)\.' || true)
+            if [ "$n" -gt 0 ]; then echo "$f has $n float instructions"; exit 1; fi
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: wasm
