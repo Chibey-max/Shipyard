@@ -247,3 +247,24 @@ fn levels_are_ordered() {
     assert_eq!(KycLevel::from_proto_name("2"), Some(KycLevel::Two));
     assert_eq!(KycLevel::from_proto_name("bogus"), None);
 }
+
+#[test]
+fn odd_json_types_are_refused_without_serde_unexpected() {
+    // These refusals must not go through de::Unexpected: its Display links float
+    // printing, and ME's wasm runtime rejects contracts with float instructions.
+    for (field, found) in [
+        ("true", "found a bool"),
+        ("[1]", "found a list"),
+        ("{}", "found an object"),
+    ] {
+        let json = format!(r#"{{"info":{{"did":"1","address":"me1a","kycLevel":{field}}}}}"#);
+        let err = crate::decode::did_response(json.as_bytes(), "me1a").unwrap_err();
+        assert!(err.to_string().contains(found), "{field}: {err}");
+    }
+    let ok = crate::decode::did_response(
+        br#"{"info":{"did":"1","address":"me1a","status":"DID_STATUS_ACTIVE","kycLevel":2}}"#,
+        "me1a",
+    )
+    .unwrap();
+    assert_eq!(ok.kyc_level, KycLevel::Two);
+}
