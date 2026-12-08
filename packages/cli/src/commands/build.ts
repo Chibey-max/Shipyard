@@ -23,7 +23,8 @@ export async function compile(ctx: Context): Promise<Output> {
   mkdirSync(join(p.root, "artifacts"), { recursive: true });
   for (const f of built) {
     // ME Hub's wasmvm rejects sign-extension opcodes: lower them (Doctor rule SIGNEXT).
-    const o = await ctx.run("npx", ["-y", "-p", "binaryen@116", "wasm-opt", "-Oz", "--signext-lowering", join(rel, f), "-o", join(p.root, "artifacts", basename(f))], { cwd: p.root });
+    // Strip debug info too: std for wasm32 carries about 1.4 MB of it, over the upload limit.
+    const o = await ctx.run("npx", ["-y", "-p", "binaryen@116", "wasm-opt", "-Oz", "--signext-lowering", "--strip-debug", join(rel, f), "-o", join(p.root, "artifacts", basename(f))], { cwd: p.root });
     if (o.code !== 0) throw new CliError(`wasm-opt failed for ${f}`, "BUILD_FAILED", "ME needs wasm-opt -Oz --signext-lowering (npm binaryen).");
   }
   const files = wasmArtifacts(p.root).filter((a) => built.includes(`${a.name}.wasm`));
