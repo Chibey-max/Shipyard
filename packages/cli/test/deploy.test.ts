@@ -7,7 +7,7 @@ import { JsonRpcProvider, Wallet } from "ethers";
 import { deploy, type CosmWasmDeployer, type Deployers } from "../src/commands/deploy.ts";
 import { run } from "../src/main.ts";
 import { MAINNET } from "@shipyard-me/sdk";
-import { ctx, fakeRunner, tempDir } from "./helpers.ts";
+import { ctx, fakeRunner, mockFetch, tempDir } from "./helpers.ts";
 
 const REGISTRY_ARTIFACT = fileURLToPath(new URL("../../../contracts/solidity/out/MeIdRegistry.sol/MeIdRegistry.json", import.meta.url));
 const ANVIL = process.env.ANVIL_BIN ?? "anvil";
@@ -161,11 +161,14 @@ describe.skipIf(!haveAnvil)("shipyard deploy Solidity on Anvil (chain 400)", () 
     const r = fakeRunner();
     const res = await run(
       ["deploy", "--contract", "MeIdRegistry", "--args", JSON.stringify([attesters, 2]), "--rpc", rpc, "--yes", "--json"],
-      ctx({ cwd: d, run: r.run, env: { SHIPYARD_EVM_KEY: KEY } }),
+      ctx({ cwd: d, run: r.run, env: { SHIPYARD_EVM_KEY: KEY }, fetch: mockFetch({ "/cosmos/tx/v1beta1/txs?events=": { tx_responses: [{ txhash: "C".repeat(64) }] } }) }),
     );
     expect(res.code, res.stdout).toBe(0);
     const out = JSON.parse(res.stdout);
     expect(out).toMatchObject({ deployed: true, kind: "solidity", chainId: 400, name: "MeIdRegistry" });
+    // the explorer cannot open 0x hashes: the link uses the Cosmos hash that carried the EVM tx
+    expect(out.cosmosTxHash).toBe("C".repeat(64));
+    expect(out.explorer).toBe(`https://www.explorer-testnet.me/en_US/transactions/${"C".repeat(64)}?netType=hub`);
     expect(r.calls).toEqual(["forge test", "forge build"]);
     const p = new JsonRpcProvider(rpc, 400, { staticNetwork: true });
     expect(await p.getCode(out.address)).not.toBe("0x");

@@ -4,7 +4,7 @@ import { ContractFactory, JsonRpcProvider, Wallet } from "ethers";
 import { DirectSecp256k1HdWallet } from "@cosmjs/proto-signing";
 import { GasPrice } from "@cosmjs/stargate";
 import { SigningCosmWasmClient } from "@cosmjs/cosmwasm-stargate";
-import { BECH32_PREFIX, GAS_PRICE_UMEC, TESTNET, evmProvider, explorerEvmTx, explorerTx } from "@shipyard-me/sdk";
+import { BECH32_PREFIX, GAS_PRICE_UMEC, RestClient, TESTNET, evmProvider, explorerEvmTx, explorerTx, toMe1 } from "@shipyard-me/sdk";
 import { CliError, type Context } from "../context.ts";
 import type { Output } from "../output.ts";
 import { detectProject, foundryArtifact, wasmArtifacts, type Project } from "../project.ts";
@@ -28,6 +28,8 @@ export interface DeploymentRecord {
   kind: "solidity" | "cosmwasm";
   address: string;
   txHash: string;
+  /** For an EVM deploy: the Cosmos transaction that carried it (what the explorer shows). */
+  cosmosTxHash?: string;
   codeId?: number;
   deployer: string;
   network: string;
@@ -150,16 +152,19 @@ async function deploySolidity(ctx: Context, p: Project, opts: DeployOptions, dep
   const c = await factory.deploy(...args);
   const txHash = c.deploymentTransaction()!.hash;
   await c.waitForDeployment();
+  const address = await c.getAddress();
+  const cosmosTxHash = await cosmosHashFor(ctx, txHash);
   return {
     name: opts.contract,
     kind: "solidity",
-    address: await c.getAddress(),
+    address,
     txHash,
+    ...(cosmosTxHash ? { cosmosTxHash } : {}),
     deployer: wallet.address,
     network: "testnet",
     chainId,
     deployedAt: new Date().toISOString(),
-    explorer: explorerEvmTx(ctx.net, txHash),
+    explorer: explorerEvmTx(ctx.net, cosmosTxHash, toMe1(address)),
   };
 }
 
@@ -204,4 +209,22 @@ async function deployCosmWasm(ctx: Context, p: Project, opts: DeployOptions, dep
     deployedAt: new Date().toISOString(),
     explorer: explorerTx(ctx.net, inst.txHash),
   };
+}
+
+/**
+ * The explorer cannot open 0x transaction hashes, so find the Cosmos transaction that carried
+ * the EVM one. The node indexes it a moment after the block; null if it never shows up.
+ */
+export async function cosmosHashFor(ctx: Context, evmHash: string, tries = 3): Promise<string | null> {
+  const rest = new RestClient(ctx.net, { fetch: ctx.fetch });
+  for (let i = 0; i < tries; i++) {
+    try {
+      const h = await rest.cosmosHashForEvmTx(evmHash);
+      if (h) return h;
+    } catch {
+      return null;
+    }
+    if (i < tries - 1) await new Promise((r) => setTimeout(r, 1500));
+  }
+  return null;
 }
