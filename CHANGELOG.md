@@ -18,7 +18,7 @@ All notable changes to Shipyard. Versions follow [Semantic Versioning](https://s
 - `@shipyard-me/sdk`: REST, RPC and EVM clients, ME ID reads, address and MEC conversion, attest client (CLI-01).
 - `shipyard` CLI chain commands: meid, balance, tx, convert, compile, test, deploy, attest (CLI-03 to CLI-05).
 - `shipyard-mcp` with 12 tools and deploy refusals (MCP-01, MCP-02, MCP-04).
-- Doctor: 19 rules, read-only chain tools, a 30-case ME error test set and eval (DOC-01, DOC-03, DOC-06).
+- Doctor: 21 rules, read-only chain tools, a 30-case ME error test set and eval (DOC-01, DOC-03, DOC-06).
 
 ### Fixed
 
@@ -29,3 +29,7 @@ All notable changes to Shipyard. Versions follow [Semantic Versioning](https://s
 - Release wasm is stripped of debug info, which took contracts from about 1.6 MB to about 230 KB,
   under ME's 800 KB upload limit.
 - SDK reads get 15 seconds and one retry on ME's slow gateways.
+- `shipyard-me-id` no longer links float code: ME's runtime rejected every contract built on it
+  ("Float operator detected"). CI now fails on any float instruction.
+- `shipyard deploy` pays at least ME's 10,000 umec fee floor, and links EVM deploys by the Cosmos
+  transaction that carried them.
