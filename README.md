@@ -1,1 +1,197 @@
 # Shipyard
+
+The developer toolkit for ME Network. Shipyard lets a contract check that a wallet belongs to a real,
+verified person (an ME ID), and gives developers and AI agents the tools to build, test, deploy and
+debug on ME testnet without falling into ME's traps.
+
+Built by Dave (Chibey-max) and Patrick for the MetaEarth Hackathon 2026, HARBOR track (Developer
+Tools and Infrastructure). Everything runs on ME testnet with testnet MEC; nothing here touches mainnet funds.
+
+| Part | What it is | Where |
+| --- | --- | --- |
+| ME ID Kit for Rust | `shipyard-me-id` crate: ME ID, fixed deposit and region reads for CosmWasm | [`contracts/cosmwasm/me-id`](contracts/cosmwasm/me-id) |
+| ME ID Kit for Solidity | `MeIdRegistry` (2 of 3 attesters) and the `MeIdGated` base contract | [`contracts/solidity`](contracts/solidity) |
+| Attester | Reads ME IDs from ME Hub and signs EIP-712 attestations for the registry | [`services/attester`](services/attester) |
+| SDK | `@shipyard-me/sdk`: chain client, ME ID reads, address and MEC conversion, attest client | [`packages/sdk`](packages/sdk) |
+| CLI | `shipyard`: meid, balance, tx, convert, compile, test, deploy, attest | [`packages/cli`](packages/cli) |
+| MCP server | `shipyard-mcp`: the same tools for Claude Code, Cursor and other agents | [`packages/mcp`](packages/mcp) |
+| Doctor | 19 rules for ME-specific errors, read-only chain tools, a 30-case eval | [`packages/doctor`](packages/doctor) |
+| Templates | ME ID membership, one-human-one-vote poll, escrow, savings circle | [`contracts`](contracts) |
+
+How the parts fit: [`docs/architecture.md`](docs/architecture.md).
+
+## ME Network facts you need
+
+| | Testnet | Mainnet (read only) |
+| --- | --- | --- |
+| Cosmos chain ID | `mechain_400-1` | `me-chain` |
+| EVM chain ID | `400` | |
+| REST | `https://beta-hub-1317.explorer-testnet.me` | `http://118.175.0.247:11317` (not 1317: that port is another chain) |
+| RPC | `https://beta-hub-26657.explorer-testnet.me` | `http://118.175.0.247:16657` |
+| EVM RPC | `https://beta-hub-8545.explorer-testnet.me` | |
+| Explorer | `https://www.explorer-testnet.me` | `https://explorer.mec.me` |
+| Faucet | `https://www.mec.me/en-US/faucet` | |
+
+- MEC has **8 decimals** in the bank module (1 MEC = 100,000,000 umec). The EVM reports 18.
+- Addresses: `me1...` and `0x...` are the same 20 bytes in two encodings. Keys use coin type 118.
+- Gas price: `0.02umec`. Solidity must target `paris`: the EVM rejects PUSH0.
+- CosmWasm: Rust 1.78, cosmwasm-std 1.5, then `wasm-opt -Oz --signext-lowering --strip-debug`. Uploads over 800 KB fail.
+- Only an **active** ME ID counts. "No ME ID" is `codespace did, code 111`; any other error is an error.
+
+The full list of what we checked against ME's source and the live testnet: [`docs/findings.md`](docs/findings.md).
+
+## Quick start
+
+Needs Node 22 and pnpm 9. For contracts: Rust 1.78 with `wasm32-unknown-unknown`, and Foundry.
+
+```bash
+git clone https://github.com/Chibey-max/Shipyard && cd Shipyard
+pnpm install
+pnpm test                 # every TypeScript package
+cargo test                # Rust kit and templates
+pnpm test:sol             # Solidity kit and poll template
+node packages/cli/bin/shipyard.mjs meid me1q30g0n5fe3e2lgsxwsdgt8qn44ajjxseehxhzl
+```
+
+Start a new project from a template with `npx create-me-dapp my-app` (Patrick's scaffolder).
+
+## Install the libraries
+
+**Rust (CosmWasm)**
+
+```toml
+[dependencies]
+shipyard-me-id = "0.1"
+```
+
+```rust
+use shipyard_me_id::{require_me_id, KycLevel};
+
+require_me_id(&deps.querier, info.sender.as_str(), KycLevel::One)?; // only verified people pass
+```
+
+**Solidity**
+
+```bash
+npm install @shipyard-me/contracts
+```
+
+```solidity
+import {MeIdGated} from "@shipyard-me/contracts/MeIdGated.sol";
+
+contract Poll is MeIdGated {
+    constructor(IMeIdRegistry registry) MeIdGated(registry) {}
+    function vote(uint8 option) external onlyMeId(1) { oneHumanOneSeat(_callerDid()); }
+}
+```
+
+**TypeScript**
+
+```bash
+npm install @shipyard-me/sdk
+```
+
+```ts
+import { readMeId, meetsLevel } from "@shipyard-me/sdk";
+
+const id = await readMeId("me1...");
+if (meetsLevel(id, 1)) console.log("verified person");
+```
+
+## CLI
+
+Run from a project folder (Foundry or CosmWasm). Add `--json` to any command for machine output;
+`--network mainnet` works for reads only.
+
+| Command | What it does |
+| --- | --- |
+| `shipyard meid <address>` | ME ID level and status for a me1 or 0x address |
+| `shipyard balance <address>` | Balance in MEC |
+| `shipyard tx <hash>` | Result, gas and explorer link; suggests Doctor on a failed tx |
+| `shipyard convert <address>` | me1 to 0x and back |
+| `shipyard compile` | `forge build`, or the wasm build plus `wasm-opt` into `artifacts/` |
+| `shipyard test` | `forge test` or `cargo test` |
+| `shipyard deploy` | Testnet only: runs tests, compiles, asks to confirm, deploys, writes `deployments.json` |
+| `shipyard attest <address>` | 2 of 3 ME ID attestation for the registry; `--relay` submits it |
+
+Deploy keys come from the environment and must be throwaway testnet keys:
+`SHIPYARD_EVM_KEY` (Solidity) and `SHIPYARD_MNEMONIC` (CosmWasm, coin type 118). Details and refusal
+codes: [`packages/cli/README.md`](packages/cli/README.md).
+
+## MCP server (Claude Code, Cursor)
+
+Claude Code:
+
+```bash
+claude mcp add shipyard -- npx shipyard-mcp
+```
+
+Cursor (`.cursor/mcp.json`) and other clients:
+
+```json
+{ "mcpServers": { "shipyard": { "command": "npx", "args": ["shipyard-mcp"] } } }
+```
+
+From a clone, use `node packages/mcp/bin/shipyard-mcp.mjs` as the command instead of `npx shipyard-mcp`.
+
+12 tools: `me_id_lookup`, `get_balance`, `get_tx`, `chain_query`, `convert_address`, `list_templates`,
+`scaffold_project`, `compile`, `run_tests`, `deploy`, `attest`, `doctor`. `deploy` refuses mainnet,
+refuses when tests fail, and needs `confirm: true`, which the agent sets only after you approve.
+Environment variables and tool details: [`packages/mcp/README.md`](packages/mcp/README.md).
+
+## Attester API
+
+Three signers on three hosts each read ME Hub on their own; `MeIdRegistry` accepts a proof signed by
+2 of 3. Users prove their wallet with MetaMask `personal_sign`, Keplr `signArbitrary`, or (ME Pass)
+a tiny MEC transfer with a one-time memo.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /challenge?address=&nonce=&issuedAt=` | The message to sign, or the transfer to send |
+| `POST /attest` | Checks the proof and the ME ID, returns an EIP-712 signature valid 30 days |
+| `POST /relay` | Submits 2 signatures to the registry; the relayer pays the gas |
+| `GET /health` | Signer address, chain and registry; `?deep=1` also pings ME Hub |
+
+Request and error formats, sub-accounts, rate limits and how to run a signer:
+[`services/attester/README.md`](services/attester/README.md).
+
+## Doctor
+
+Doctor explains ME errors: cause, fix, evidence and sources. The 19 rules answer known traps offline;
+Patrick's answer service adds search and an AI layer for the rest.
+
+```ts
+import { diagnoseError, scanProject } from "@shipyard-me/doctor";
+
+diagnoseError("Validation error: Invalid opcode 0xc0"); // rule SIGNEXT: run wasm-opt --signext-lowering
+scanProject("./my-app");                                                     // findings with file and line
+```
+
+**Doctor score (rules only): 30 of 30 on the ME error test set.** Reproduce it:
+
+```bash
+pnpm --filter @shipyard-me/doctor eval
+```
+
+The test set is [`packages/doctor/test/cases.json`](packages/doctor/test/cases.json); several of its
+error texts were captured live on ME testnet. CI fails below 24 of 30.
+
+## Telegram bot and Signals
+
+Patrick builds the Telegram bot (ME ID group gate, developer commands) and Signals (deploy reports,
+announcements, chain alerts). Their setup goes here with that work.
+
+## Testnet checks
+
+```bash
+node scripts/day1-checks.mjs <me1-with-ME-ID> <me1-with-fixed-deposit>
+SHIPYARD_TESTNET=1 SHIPYARD_TEST_ADDRESS=me1... pnpm --filter @shipyard-me/sdk test:testnet
+SHIPYARD_TESTNET=1 SHIPYARD_TEST_ADDRESS=me1... SHIPYARD_TEST_TX=<hash> pnpm --filter @shipyard-me/doctor test:testnet
+```
+
+Run records (transactions, addresses, logs) are in [`evidence/`](evidence).
+
+## Contributing and security
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md), [`CHANGELOG.md`](CHANGELOG.md).
+MIT licence: [`LICENSE`](LICENSE).
