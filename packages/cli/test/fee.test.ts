@@ -11,3 +11,25 @@ describe("meFee", () => {
     expect(meFee(7_221_970)).toMatchObject({ amount: [{ denom: "umec", amount: "202216" }], gas: "10110758" });
   });
 });
+
+describe("withRetry", () => {
+  it("retries a dropped connection, then gives up", async () => {
+    const { withRetry } = await import("../src/commands/deploy.ts");
+    let n = 0;
+    const flaky = async () => {
+      if (++n < 3) throw new TypeError("fetch failed");
+      return "ok";
+    };
+    expect(await withRetry(flaky, 3, 1)).toBe("ok");
+    let m = 0;
+    await expect(withRetry(async () => { m++; throw new TypeError("fetch failed"); }, 3, 1)).rejects.toThrow("fetch failed");
+    expect(m).toBe(3);
+  });
+
+  it("does not retry other errors", async () => {
+    const { withRetry } = await import("../src/commands/deploy.ts");
+    let n = 0;
+    await expect(withRetry(async () => { n++; throw new Error("insufficient fee"); }, 3, 1)).rejects.toThrow("insufficient fee");
+    expect(n).toBe(1);
+  });
+});

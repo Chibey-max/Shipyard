@@ -38,9 +38,20 @@ describe("shipyard compile and test (CLI-04)", () => {
     const { d, runner } = cosmwasmDir();
     const r = await run(["compile", "--json"], ctx({ cwd: d, run: runner.run }));
     expect(r.code).toBe(0);
-    expect(JSON.parse(r.stdout).artifacts).toEqual([{ name: "my_contract", bytes: 1000 }]);
+    expect(JSON.parse(r.stdout).artifacts).toEqual([{ name: "my_contract", bytes: 1000, floats: false }]);
     expect(runner.calls[0]).toBe("cargo build --release --lib --target wasm32-unknown-unknown");
     expect(runner.calls[1]).toMatch(/^npx -y -p binaryen@116 wasm-opt -Oz --signext-lowering --strip-debug .*my_contract\.wasm -o .*artifacts\/my_contract\.wasm$/);
+  });
+
+  it("flags wasm with float instructions, which ME rejects", async () => {
+    const { d, runner } = cosmwasmDir();
+    const withFloats: typeof runner.run = async (cmd, args, o) => {
+      const r = await runner.run(cmd, args, o);
+      return args.includes("--print") ? { code: 0, output: "(func $f (f64.load offset=8 (local.get $0)))" } : r;
+    };
+    const r = await run(["compile"], ctx({ cwd: d, run: withFloats }));
+    expect(r.code).toBe(1);
+    expect(r.stdout).toContain("Has float instructions, which ME rejects: my_contract");
   });
 
   it("flags wasm over the 800 KB upload limit", async () => {
