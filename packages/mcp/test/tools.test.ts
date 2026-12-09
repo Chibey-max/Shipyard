@@ -163,11 +163,23 @@ describe("project tools", () => {
     expect(r.calls).toEqual(["npx -y create-me-dapp@latest my-poll --template poll --lang solidity --network testnet --yes"]);
     expect(ok.data).toMatchObject({ path: join(parent, "my-poll"), language: "solidity", requirement: "TPL-02" });
     expect(ok.text).toContain("run_tests");
+    expect(ok.data.instantiate).toContain("minLevel, endsAt");
     expect((await callTool("scaffold_project", { template: "poll", name: "my-poll" })).text).toContain("already exists");
     expect((await callTool("scaffold_project", { template: "poll", name: "p2", language: "rust" })).text).toContain("comes in solidity");
     const fail = await (await connect({ cwd: parent, run: fakeRunner({ "npx -y": 1 }).run })).callTool("scaffold_project", { template: "escrow", name: "e" });
     expect(fail.isError).toBe(true);
     expect(fail.text).toContain("SCAFFOLD_FAILED");
+  });
+
+  it("scaffold_project: membership comes in both languages, with deploy args for each", async () => {
+    const parent = tempDir();
+    const r = fakeRunner({}, (_c, args, cwd) => mkdirSync(join(cwd, args[2]!)));
+    const { callTool } = await connect({ cwd: parent, run: r.run });
+    const rust = await callTool("scaffold_project", { template: "membership", name: "club-rs" });
+    expect(rust.data).toMatchObject({ language: "rust", instantiate: '{"min_level":"one"}' });
+    const sol = await callTool("scaffold_project", { template: "membership", name: "club-sol", language: "solidity" });
+    expect(sol.data).toMatchObject({ language: "solidity", instantiate: "[registry, minLevel]", requirement: "TPL-01" });
+    expect(r.calls[1]).toContain("--template membership --lang solidity");
   });
 
   it("compile and run_tests: run in the project folder", async () => {
