@@ -27,6 +27,7 @@
 //! all three: [`me_id`], [`fixed_deposit`] and [`region`].
 //!
 //! Test without a chain using [`mock::MockMeQuerier`] (feature `mock`).
+#![deny(missing_docs)]
 
 mod decode;
 mod error;
