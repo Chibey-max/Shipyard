@@ -111,3 +111,13 @@ Found while deploying the registry, the poll and the CosmWasm templates.
   The SDK's `RestClient.cosmosHashForEvmTx` does this, and the CLI links that hash.
 - **Costs.** The EVM gas price on testnet was 7 wei: deploying MeIdRegistry (1.65M gas) cost about
   0.00000001 MEC. A 241 KB wasm upload cost 202,216 umec (0.002 MEC).
+
+## 8. ME IDs on testnet (Dec 9, 2026)
+
+- `/metaearth/did/did_infos?pagination.limit=1000` returned 318 ME IDs, all `DID_STATUS_ACTIVE`:
+  204 at level two, 114 at level one. With no inactive ME ID on testnet, `MeIdError::Inactive` is
+  covered by unit tests only.
+- 12 ME IDs have a `sub_account`. Through me-id-example, `require_me_id_via_main` passes for ME ID
+  `1788228745701` (main `me1q6r98...x5p`, sub-account `me1ya7x...yrc`) and refuses another ME ID's
+  sub-account with `NotSubAccount` (RUST-04). The sub-account itself has no ME ID record of its own,
+  which confirms section 2. Output in `evidence/testnet-deploys.md`.
