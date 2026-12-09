@@ -1,0 +1,3 @@
+# Made by pnpm prepack: the compiled CLI and the template sources the published package carries.
+dist/
+templates/
