@@ -24,15 +24,21 @@ use crate::types::{DidStatus, FixedDeposit, KycLevel, MeIdInfo, RegionInfo};
 /// wasmd versions answer with raw protobuf. Tests should cover both.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Encoding {
+    /// Proto-JSON, as ME Hub answers.
     ProtoJson,
+    /// Raw protobuf bytes.
     Protobuf,
 }
 
 /// The error text wasmd gives a contract when an address has no ME ID.
 pub const DID_NOT_FOUND_ERROR: &str = "codespace: did, code: 111";
 
+/// A querier that answers ME Hub's ME ID, fixed deposit and region queries
+/// from data you set, and passes everything else to `base`.
 pub struct MockMeQuerier {
+    /// The standard mock querier for bank, wasm and other queries.
     pub base: MockQuerier<Empty>,
+    /// How ME queries are answered. Proto-JSON by default.
     pub encoding: Encoding,
     me_ids: HashMap<String, MeIdInfo>,
     deposits: HashMap<(String, u64), FixedDeposit>,
@@ -55,6 +61,7 @@ impl Default for MockMeQuerier {
 }
 
 impl MockMeQuerier {
+    /// An empty querier: no ME IDs, deposits or regions, answering in proto-JSON.
     pub fn new() -> Self {
         Self::default()
     }
@@ -76,12 +83,14 @@ impl MockMeQuerier {
         self
     }
 
+    /// Stores a fixed deposit under its owner and ID.
     pub fn set_fixed_deposit(&mut self, deposit: FixedDeposit) -> &mut Self {
         self.deposits
             .insert((deposit.account.clone(), deposit.id), deposit);
         self
     }
 
+    /// Stores a region under its ID.
     pub fn set_region(&mut self, region: RegionInfo) -> &mut Self {
         self.regions.insert(region.region_id.clone(), region);
         self
