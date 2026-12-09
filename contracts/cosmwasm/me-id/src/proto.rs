@@ -39,6 +39,7 @@ pub(crate) fn put_uint(buf: &mut Vec<u8>, field: u32, v: u64) {
 
 /// Writes an embedded message field. Always written, even when empty,
 /// because ME's responses use non-nullable embedded messages.
+#[cfg(any(test, feature = "mock"))]
 pub(crate) fn put_message(buf: &mut Vec<u8>, field: u32, inner: &[u8]) {
     put_bytes(buf, field, inner);
 }
