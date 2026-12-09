@@ -11,7 +11,7 @@ All notable changes to Shipyard. Versions follow [Semantic Versioning](https://s
 - `me-id-example` contract: every Rust kit call as a read-only query, plus `Verify` (RUST-08).
 - ME ID Kit for Solidity: `MeIdAttestation`, `MeIdRegistry` (2 of 3 attesters, revoke, rotation),
   `MeIdGated` with `onlyMeId`, `withMeId` and `oneHumanOneSeat` (SOL-01 to SOL-05).
-- Templates: ME ID membership (Rust), one-human-one-vote poll (Solidity), escrow (Rust),
+- Templates: ME ID membership (Rust and Solidity), one-human-one-vote poll (Solidity), escrow (Rust),
   savings circle with a fixed-deposit bond (Rust) (TPL-01 to TPL-04).
 - Attester service with MetaMask, Keplr and ME Pass transfer proofs, relayer, rate limits and
   `/health` (ATT-01 to ATT-05).
