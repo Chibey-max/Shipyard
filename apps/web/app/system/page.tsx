@@ -285,7 +285,7 @@ export default function SystemPage() {
               <TerminalBlock
                 title="~/my-dao"
                 lines={[
-                  { cmd: "npx create-me-app my-dao --template poll" },
+                  { cmd: "npx create-me-dapp my-dao --template poll" },
                   { out: "Created my-dao with the poll template", tone: "ok" },
                   { cmd: `shipyard meid ${ACTIVE_L2}` },
                   { out: "ME ID   L2 Advanced" },
@@ -330,7 +330,7 @@ contract Poll is MeIdGated {
     }
 }`,
                     },
-                    { label: "CLI", lang: "bash", code: `npx create-me-app my-dao --template poll\nshipyard meid ${ACTIVE_L2}\nshipyard deploy --testnet` },
+                    { label: "CLI", lang: "bash", code: `npx create-me-dapp my-dao --template poll\nshipyard meid ${ACTIVE_L2}\nshipyard deploy` },
                     { label: "MCP", lang: "bash", code: "claude mcp add shipyard -- npx shipyard-mcp" },
                   ]}
                 />
