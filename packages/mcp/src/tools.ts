@@ -5,7 +5,7 @@ import { keccak256, toUtf8Bytes } from "ethers";
 import type { CallToolResult, ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { LEVEL_NAMES, RestClient, isAddressLike, network, readMeId, toEvm, type Fetch } from "@shipyard-me/sdk";
 import { attest, balance, compile, convert, deploy, meid, test, tx, CliError, type Context, type Deployers, type Output, type Runner } from "@shipyard-me/cli";
-import { TEMPLATES, findTemplate } from "./templates.ts";
+import { TEMPLATES, findTemplate, type Language } from "./templates.ts";
 import type { Diagnose } from "./doctor.ts";
 import { toError, toResult } from "./format.ts";
 
@@ -155,9 +155,10 @@ export const TOOLS: ToolDef[] = [
         const args = ["-y", "create-me-dapp@latest", String(a.name), "--template", t.id, "--lang", lang, "--network", "testnet", "--yes"];
         const r = await deps.run("npx", args, { cwd: parent, env: deps.env });
         if (r.code !== 0 || !existsSync(target)) throw new CliError(`create-me-dapp failed (exit ${r.code})`, "SCAFFOLD_FAILED", r.output.split("\n").slice(-5).join("\n"));
+        const deployArgs = t.instantiate[lang as Language];
         return {
-          json: { path: target, template: t.id, language: lang, requirement: t.requirement, instantiate: t.instantiate },
-          text: `Created ${target} from ${t.name} (${lang}).\nNext: run_tests with path "${target}", then deploy. Deploy args look like ${t.instantiate}.`,
+          json: { path: target, template: t.id, language: lang, requirement: t.requirement, instantiate: deployArgs },
+          text: `Created ${target} from ${t.name} (${lang}).\nNext: run_tests with path "${target}", then deploy. Deploy args look like ${deployArgs}.`,
         };
       }),
   },
