@@ -72,6 +72,28 @@ The last query is expected to fail: deposit 2 is an ordinary fixed deposit, and 
 read deposits made with `MsgDoFixedDepositForSctPrompt` (docs/findings.md, section 7). None existed
 on testnet on Dec 8.
 
+## Sub-accounts (RUST-04), Dec 9
+
+ME ID `1788228745701` on `me1q6r98...x5p` links sub-account `me1ya7x...yrc`. 12 of the 318 ME IDs
+on testnet have a sub-account; all 318 are active, so the "inactive" case is covered by unit tests only.
+
+```
+$ query {"me_id":{"address":"me1q6r9892hl6dn88zhed8rt5d2rrysa84fltnx5p"}}
+{"data":{"did":"1788228745701","address":"me1q6r9892hl6dn88zhed8rt5d2rrysa84fltnx5p","status":"active","kyc_level":"two","sub_account":"me1ya7xmdc765w9nwaqw3fvmr2tn73xh2d5f3vyrc"}}
+
+$ query {"require_me_id_via_main":{"main":"me1q6r9892hl6dn88zhed8rt5d2rrysa84fltnx5p","sender":"me1ya7xmdc765w9nwaqw3fvmr2tn73xh2d5f3vyrc","min_level":"two"}}
+{"data":{"ok":true,"reason":""}}
+
+$ query {"require_me_id_via_main":{"main":"me1q6r9892hl6dn88zhed8rt5d2rrysa84fltnx5p","sender":"me1lfr0r096aj9fgf3k2sapawn0chpnw7gxdw0vcn","min_level":"two"}}
+{"data":{"ok":false,"reason":"me1lfr0r096aj9fgf3k2sapawn0chpnw7gxdw0vcn is not the sub-account linked to the ME ID of me1q6r9892hl6dn88zhed8rt5d2rrysa84fltnx5p"}}
+
+$ query {"require_me_id_via_main":{"main":"me1q6r9892hl6dn88zhed8rt5d2rrysa84fltnx5p","sender":"me1ya7xmdc765w9nwaqw3fvmr2tn73xh2d5f3vyrc","min_level":"three"}}
+{"data":{"ok":false,"reason":"ME ID level too low: has Two, needs Three"}}
+
+$ query {"me_id":{"address":"me1ya7xmdc765w9nwaqw3fvmr2tn73xh2d5f3vyrc"}}
+{"data":{"did":"","address":"me1ya7xmdc765w9nwaqw3fvmr2tn73xh2d5f3vyrc","status":"inactive","kyc_level":"none","sub_account":""}}
+```
+
 ## Contracts refuse a wallet without an ME ID
 
 Execute simulated from the deployer (no ME ID). Nothing was broadcast.
