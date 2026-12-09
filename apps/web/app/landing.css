@@ -1,0 +1,517 @@
+/* Landing sections, Check and Doctor. The stage and the nav live in stage.css. Imported by globals.css. */
+@layer components {
+  /* ------------------------------------------------------------------ sections */
+  .sheet,
+  .yard-sec {
+    position: relative;
+    border-top: 1px solid var(--line);
+  }
+  .yard-sec-head {
+    display: grid;
+    gap: 22px 48px;
+  }
+  @media (min-width: 64rem) {
+    .yard-sec-head {
+      grid-template-columns: 250px minmax(0, 1fr);
+      align-items: start;
+    }
+    .yard-sec-head > .yard-sec-index {
+      padding-top: 4px;
+    }
+  }
+  .yard-sec-index {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+  }
+  .yard-sec-index .num {
+    font-family: var(--font-display);
+    font-stretch: 104%;
+    font-weight: 300;
+    font-size: 40px;
+    line-height: 1;
+    color: var(--accent-text);
+  }
+  .yard-sec-index .lbl {
+    max-width: 18ch;
+    border-left: 1px solid var(--line-strong);
+    padding-left: 12px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: 0.14em;
+    text-align: left;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .yard-sec-title {
+    margin: 0;
+    max-width: 24ch;
+    font-family: var(--font-display);
+    font-stretch: 92%;
+    font-weight: 400;
+    font-size: clamp(28px, 3.4vw, 48px);
+    line-height: 1.1;
+    letter-spacing: -0.005em;
+    text-transform: uppercase;
+  }
+  /* page headings on inner pages: the stage's wide caps */
+  .page-title {
+    max-width: 22ch;
+    font-family: var(--font-display);
+    font-stretch: 100%;
+    font-weight: 400;
+    font-size: clamp(34px, 4.4vw, 62px);
+    line-height: 1.06;
+    letter-spacing: -0.012em;
+    text-transform: uppercase;
+  }
+  .yard-sec-sub {
+    margin-top: 18px;
+    max-width: 58ch;
+    font-size: 16.5px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  /* the traps: each card turns over from the trap to the fix */
+  .trap {
+    display: grid;
+    border-radius: 3px;
+    perspective: 1400px;
+    outline: none;
+  }
+  .trap:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .trap-inner {
+    position: relative;
+    min-height: 300px;
+    transform-style: preserve-3d;
+    transition: transform 0.75s var(--ease-in-out);
+  }
+  .trap-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--surface);
+    padding: 20px 22px;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+  .trap-back {
+    transform: rotateY(180deg);
+    border-color: color-mix(in srgb, var(--success) 40%, var(--line));
+    background: var(--raised);
+  }
+  .trap:focus-within .trap-inner {
+    transform: rotateY(180deg);
+  }
+  @media (hover: hover) {
+    .trap:hover .trap-inner {
+      transform: rotateY(180deg);
+    }
+    .trap-hint::after {
+      content: " on hover";
+    }
+  }
+
+  /* four ways in: a vertical index of tabs */
+  .way {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--surface);
+    padding: 16px 18px;
+    text-align: left;
+    transition:
+      border-color 0.2s var(--ease-out),
+      background-color 0.2s var(--ease-out);
+  }
+  .way:hover {
+    border-color: var(--line-strong);
+  }
+  .way:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .way[data-state="active"] {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    background: var(--raised);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .way-line {
+    display: none;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  @media (min-width: 64rem) {
+    .way-line {
+      display: block;
+    }
+  }
+
+  /* how ME ID reaches Solidity: stations on a dashed line */
+  .flow {
+    position: relative;
+    display: grid;
+    gap: 14px;
+    padding-left: 48px;
+  }
+  .flow-line {
+    position: absolute;
+    left: 15.5px;
+    top: 16px;
+    bottom: 40px;
+    border-left: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+    transform-origin: 0 0;
+    transition: transform 1.6s var(--ease-in-out);
+  }
+  .flow-step {
+    position: relative;
+    transition:
+      opacity 0.6s var(--ease-out),
+      transform 0.6s var(--ease-out);
+    transition-delay: calc(var(--i) * 200ms + 150ms);
+  }
+  .flow-mark {
+    position: absolute;
+    left: -48px;
+    top: 14px;
+    display: grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    background: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent-text);
+  }
+  .flow-card {
+    height: 100%;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--surface);
+    padding: 18px 18px 16px;
+  }
+  @media (min-width: 64rem) {
+    .flow {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      padding: 52px 0 0;
+    }
+    .flow-line {
+      left: 16px;
+      right: calc(20% - 4px);
+      top: 16px;
+      bottom: auto;
+      border-left: 0;
+      border-top: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+    }
+    .flow-mark {
+      left: 0;
+      top: -52px;
+    }
+  }
+  [data-js] .flow:not([data-in]) .flow-line {
+    transform: scaleY(0);
+  }
+  [data-js] .flow:not([data-in]) .flow-step {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  @media (min-width: 64rem) {
+    [data-js] .flow:not([data-in]) .flow-line {
+      transform: scaleX(0);
+    }
+  }
+
+  /* Doctor: the error pastes in, then the answer */
+  .doctor-paste > span {
+    transition:
+      opacity 0.35s var(--ease-out),
+      transform 0.35s var(--ease-out);
+    transition-delay: calc(var(--i) * 260ms + 150ms);
+  }
+  .doctor-answer {
+    transition:
+      opacity 0.6s var(--ease-out) 0.95s,
+      transform 0.6s var(--ease-out) 0.95s;
+  }
+  [data-js] .doctor:not([data-in]) .doctor-paste > span {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  [data-js] .doctor:not([data-in]) .doctor-answer {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  /* Telegram phone */
+  .phone {
+    width: min(340px, 100%);
+    border: 1px solid var(--line-strong);
+    border-radius: 40px;
+    background: var(--surface);
+    padding: 10px;
+    box-shadow: var(--shadow-float);
+  }
+  .phone-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--line);
+    padding: 12px 14px;
+  }
+  .phone-chat {
+    display: flex;
+    min-height: 360px;
+    flex-direction: column;
+    gap: 10px;
+    border-radius: 0 0 30px 30px;
+    background: var(--bg);
+    padding: 16px 12px 22px;
+  }
+  .tg-msg {
+    align-self: flex-start;
+    max-width: 90%;
+    border: 1px solid var(--line);
+    border-radius: 16px 16px 16px 6px;
+    background: var(--raised);
+    padding: 9px 12px 7px;
+  }
+  .tg-from {
+    margin-bottom: 3px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent-text);
+  }
+  .tg-time {
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    text-align: right;
+  }
+  .tg-sys {
+    align-self: center;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    padding: 3px 10px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .poll-bar {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 50%;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    transition: transform 0.9s var(--ease-out);
+  }
+
+  /* closing: back in the courtyard, under the call */
+  .closing,
+  .error-page {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: #121110;
+    color: var(--text);
+  }
+  .closing-art,
+  .error-art {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .closing-shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(ellipse 60% 55% at 50% 52%, rgb(18 17 16 / 0.72), rgb(18 17 16 / 0.2) 70%),
+      linear-gradient(to bottom, #121110 0%, rgb(18 17 16 / 0.35) 22%, rgb(18 17 16 / 0.35) 75%, #121110 100%);
+  }
+  .closing-title {
+    margin-top: 26px;
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 500;
+    font-size: clamp(44px, 7.4vw, 116px);
+    line-height: 0.98;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+  }
+  main:has(> .closing:last-child) + .site-footer {
+    margin-top: 0;
+    border-top-color: transparent;
+  }
+
+  /* error pages: at the gate */
+  .error-art {
+    object-position: 70% center;
+  }
+  .error-shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(to right, rgb(18 17 16 / 0.92) 0%, rgb(18 17 16 / 0.7) 38%, rgb(18 17 16 / 0.15) 75%),
+      linear-gradient(to bottom, rgb(18 17 16 / 0.7) 0%, transparent 30%, transparent 70%, #121110 100%);
+  }
+  .error-title {
+    margin-top: 22px;
+    max-width: 16ch;
+    font-family: var(--font-display);
+    font-stretch: 104%;
+    font-weight: 400;
+    font-size: clamp(40px, 6.2vw, 88px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+  @media (max-width: 47.99rem) {
+    .error-shade {
+      background: linear-gradient(to bottom, rgb(18 17 16 / 0.85), rgb(18 17 16 / 0.6) 55%, #121110);
+    }
+  }
+
+  /* footer: the word again, cut by the page edge */
+  .site-footer {
+    position: relative;
+    overflow: hidden;
+    margin-top: 8rem;
+    border-top: 1px solid var(--line);
+  }
+  .footer-word {
+    margin: 0 0 -0.24em;
+    padding: 0 0 0 1.5vw;
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 600;
+    font-size: 21.5vw;
+    line-height: 0.9;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+    color: color-mix(in srgb, var(--text) 7%, transparent);
+    user-select: none;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .trap-inner,
+    .flow-line,
+    .flow-step,
+    .doctor-paste > span,
+    .doctor-answer,
+    .poll-bar {
+      transition: none !important;
+    }
+  }
+
+  /* ------------------------------------------------------------------ check */
+  .check-input {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    background: var(--surface);
+    padding: 6px 6px 6px 22px;
+    box-shadow: var(--shadow-float);
+    transition: border-color 0.18s var(--ease-out);
+  }
+  .check-input:focus-within {
+    border-color: var(--accent);
+  }
+  .check-input.is-error {
+    border-color: var(--error);
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--surface);
+    padding: 11px 14px;
+    transition:
+      border-color 0.18s var(--ease-out),
+      background-color 0.18s var(--ease-out);
+  }
+  .check-row:hover {
+    border-color: var(--line-strong);
+    background: var(--raised);
+  }
+
+  /* identifiers in prose: mono, so I and l never read alike */
+  .ident {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    letter-spacing: -0.01em;
+  }
+
+  /* ------------------------------------------------------------------ doctor */
+  .doctor-field {
+    display: block;
+    width: 100%;
+    resize: vertical;
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    background: var(--bg);
+    padding: 12px 14px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.18s var(--ease-out);
+  }
+  .doctor-field::placeholder {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .doctor-field:focus {
+    border-color: var(--accent);
+  }
+  .doctor-chip {
+    display: inline-flex;
+    height: 32px;
+    align-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    padding: 0 12px;
+    font-size: 13px;
+    transition:
+      border-color 0.18s var(--ease-out),
+      background-color 0.18s var(--ease-out);
+  }
+  .doctor-chip:hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    background: var(--raised);
+  }
+  .doctor-chip:disabled {
+    opacity: 0.5;
+  }
+  .doctor-working {
+    animation: fade-in 0.4s var(--ease-out) both;
+    animation-delay: calc(var(--i) * 350ms);
+  }
+}
