@@ -16,6 +16,10 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --locked
+      - name: Rustdoc on every public item (RUST-08)
+        run: cargo doc -p shipyard-me-id --no-deps --features mock --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
       - name: Build contracts to wasm
         run: cargo wasm --locked
       - name: Optimize wasm (signext lowering for ME Hub's wasmvm)

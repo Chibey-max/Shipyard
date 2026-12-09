@@ -26,3 +26,30 @@ jobs:
       - run: pnpm -r test
       # DOC-06: Doctor's score on the 30-case test set; fails under 24 of 30.
       - run: pnpm --filter @shipyard-me/doctor eval
+
+  # SDK and CLI on macOS and Windows too (Linux runs above).
+  cli-os:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      # The CLI's deploy test deploys the real MeIdRegistry on Anvil.
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge build
+        working-directory: contracts/solidity
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @shipyard-me/sdk --filter @shipyard-me/cli test
+      - name: Run the CLI binary
+        run: |
+          node packages/cli/bin/shipyard.mjs --help
+          node packages/cli/bin/shipyard.mjs convert me1q30g0n5fe3e2lgsxwsdgt8qn44ajjxseehxhzl --json

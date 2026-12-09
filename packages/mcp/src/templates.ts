@@ -7,8 +7,8 @@ export interface Template {
   requirement: string;
   languages: Language[];
   summary: string;
-  /** what the agent can change with --args at deploy time */
-  instantiate: string;
+  /** Deploy args per language: the instantiate message (Rust) or constructor args (Solidity). */
+  instantiate: Partial<Record<Language, string>>;
 }
 
 export const TEMPLATES: Template[] = [
@@ -16,9 +16,9 @@ export const TEMPLATES: Template[] = [
     id: "membership",
     name: "ME ID membership",
     requirement: "TPL-01",
-    languages: ["rust"],
+    languages: ["rust", "solidity"],
     summary: "Only verified humans join; one ME ID, one seat.",
-    instantiate: '{"min_level":"one","max_members":100}',
+    instantiate: { rust: '{"min_level":"one"}', solidity: "[registry, minLevel]" },
   },
   {
     id: "poll",
@@ -26,7 +26,7 @@ export const TEMPLATES: Template[] = [
     requirement: "TPL-02",
     languages: ["solidity"],
     summary: "Each ME ID votes once, however many wallets it has. Uses MeIdRegistry and oneHumanOneSeat.",
-    instantiate: '[registry, "question", ["yes","no"], closesAt, minLevel]',
+    instantiate: { solidity: '[registry, "question", ["yes","no"], minLevel, endsAt]' },
   },
   {
     id: "escrow",
@@ -34,7 +34,7 @@ export const TEMPLATES: Template[] = [
     requirement: "TPL-03",
     languages: ["rust"],
     summary: "Payment held until release or refund; buyer and seller both need an ME ID.",
-    instantiate: '{"min_level":"one"}',
+    instantiate: { rust: '{"min_level":"one"}' },
   },
   {
     id: "savings-circle",
@@ -42,7 +42,9 @@ export const TEMPLATES: Template[] = [
     requirement: "TPL-04",
     languages: ["rust"],
     summary: "Members take turns receiving the pot; one human, one seat; a fixed-deposit bond backs each seat.",
-    instantiate: '{"contribution":"100000000","round_seconds":604800,"max_members":5,"min_bond":"500000000","min_level":"one"}',
+    instantiate: {
+      rust: '{"min_level":"one","contribution":"100000000","max_members":5,"round_seconds":604800,"bond_min":"500000000"}',
+    },
   },
 ];
 

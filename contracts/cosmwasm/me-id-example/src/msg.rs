@@ -1,6 +1,6 @@
 use cosmwasm_schema::{cw_serde, QueryResponses};
 use cosmwasm_std::{Timestamp, Uint128};
-use shipyard_me_id::{FixedDeposit, KycLevel, MeIdInfo, RegionInfo};
+use shipyard_me_id::KycLevel;
 
 #[cw_serde]
 pub struct InstantiateMsg {
@@ -22,7 +22,7 @@ pub enum QueryMsg {
     #[returns(ConfigResponse)]
     Config {},
     /// `me_id`: the raw ME ID record. No ME ID comes back with an empty `did`.
-    #[returns(MeIdInfo)]
+    #[returns(shipyard_me_id::MeIdInfo)]
     MeId { address: String },
     /// `require_me_id`: whether `address` passes, and the typed reason when not.
     #[returns(CheckResponse)]
@@ -38,7 +38,7 @@ pub enum QueryMsg {
         min_level: KycLevel,
     },
     /// `fixed_deposit`: one deposit by owner and ID.
-    #[returns(FixedDeposit)]
+    #[returns(shipyard_me_id::FixedDeposit)]
     FixedDeposit { address: String, id: u64 },
     /// `require_bond`: whether the deposit is owned, large enough and locked long enough.
     #[returns(CheckResponse)]
@@ -49,7 +49,7 @@ pub enum QueryMsg {
         until: Timestamp,
     },
     /// `region`: a region (country zone) by ID.
-    #[returns(RegionInfo)]
+    #[returns(shipyard_me_id::RegionInfo)]
     Region { region_id: String },
 }
 
