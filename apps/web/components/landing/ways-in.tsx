@@ -56,7 +56,7 @@ contract Poll is MeIdGated {
     title: "~/my-dao",
     lang: "bash",
     highlight: [],
-    code: `npx create-me-app my-dao --template poll
+    code: `npx create-me-dapp my-dao --template poll
 shipyard meid ${HOLDER}
 shipyard deploy`,
   },
