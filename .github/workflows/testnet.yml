@@ -35,3 +35,16 @@ jobs:
         env:
           SHIPYARD_TEST_ADDRESS: ${{ vars.SHIPYARD_TEST_ADDRESS }}
           SHIPYARD_TEST_TX: ${{ vars.SHIPYARD_TEST_TX }}
+
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Reads a real ME ID through the deployed Rust kit, checks each error case, and calls the
+      # templates, the registry and the poll. Read-only.
+      - run: node scripts/testnet-contracts.mjs
+        env:
+          SHIPYARD_TEST_ADDRESS: ${{ vars.SHIPYARD_TEST_ADDRESS }}

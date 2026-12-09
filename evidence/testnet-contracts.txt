@@ -1,0 +1,14 @@
+# node scripts/testnet-contracts.mjs, 2026-12-09T15:41Z
+
+PASS  Rust kit reads a real ME ID: did 0000000000001, level two
+PASS  require_me_id passes an active ME ID: ok
+PASS  require_me_id refuses an address with no ME ID: me1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqsdk92 has no ME ID
+PASS  require_me_id refuses a level too low: ME ID level too low: has Two, needs Five
+PASS  region query: CHN
+PASS  membership template answers: min level one, 0 members
+PASS  escrow template answers: {"min_level":"one","escrow_count":0}
+PASS  savings circle template answers: {"min_level":"one","contribution":"1000000","max_members":3,"round_seconds":3600,"bond_min":"1000000"}
+PASS  registry threshold is 2: 2 of 3
+PASS  poll refuses an unverified voter: NotVerified
+
+10 of 10 passed
