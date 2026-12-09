@@ -4,7 +4,7 @@ import { CopyButton } from "@/components/shipyard/copy-button";
 import { FORGE } from "@/lib/forge";
 import { GET_STARTED } from "@/lib/site";
 
-const INSTALL = "npx create-me-app my-dao";
+const INSTALL = "npx create-me-dapp my-dao";
 
 /** The closing call, back in the courtyard. Always dark: it sits on the art. */
 export function Closing() {
@@ -20,7 +20,7 @@ export function Closing() {
         <h2 id="closing-title" className="closing-title">
           Lay your keel.
         </h2>
-        <p className="mx-auto mt-6 max-w-[44ch] text-[17px] leading-relaxed text-text/85">One command gives you a project wired for ME testnet, with ME ID checks, tests and a deploy script.</p>
+        <p className="mx-auto mt-6 max-w-[44ch] text-[17px] leading-relaxed text-text/85">One command gives you an ME testnet project with ME ID checks, tests and network settings already in place.</p>
         <div className="mx-auto mt-9 inline-flex h-12 max-w-full items-center gap-3 border border-line-strong bg-[#121110]/70 pl-5 pr-1.5 font-mono text-[14px]">
           <span className="select-none text-accent-text">$</span>
           <span className="truncate">{INSTALL}</span>
