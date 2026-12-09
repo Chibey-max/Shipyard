@@ -190,7 +190,10 @@ announcements, chain alerts). Their setup goes here with that work.
 node scripts/day1-checks.mjs <me1-with-ME-ID> <me1-with-fixed-deposit>
 SHIPYARD_TESTNET=1 SHIPYARD_TEST_ADDRESS=me1... pnpm --filter @shipyard-me/sdk test:testnet
 SHIPYARD_TESTNET=1 SHIPYARD_TEST_ADDRESS=me1... SHIPYARD_TEST_TX=<hash> pnpm --filter @shipyard-me/doctor test:testnet
+node scripts/testnet-contracts.mjs [me1-with-ME-ID]   # calls every deployed contract, read-only
 ```
+
+The same checks run nightly in [`testnet.yml`](.github/workflows/testnet.yml).
 
 Run records (transactions, addresses, logs) are in [`evidence/`](evidence).
 
