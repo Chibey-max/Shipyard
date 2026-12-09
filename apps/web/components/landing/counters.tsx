@@ -41,7 +41,7 @@ export function Counters() {
     <div className="grid grid-cols-1 gap-3 min-[30rem]:grid-cols-2 lg:grid-cols-5">
       <LiveCounter label="ME IDs on testnet" value={stats?.meIds ?? null} updatedAt={stats?.updatedAt} error={err("meIds")} />
       <LiveCounter label="Proofs issued" value={stats?.proofs ?? null} updatedAt={stats?.updatedAt} error={err("proofs")} />
-      <LiveCounter label="Projects created" value={null} pending="from create-me-app" />
+      <LiveCounter label="Projects created" value={null} pending="from create-me-dapp" />
       <LiveCounter label="Errors fixed by Doctor" value={null} pending="from the Doctor API" />
       <LiveCounter label="Groups protected" value={null} pending="from the Telegram bot" />
     </div>
