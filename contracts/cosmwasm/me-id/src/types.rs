@@ -9,16 +9,23 @@ use cosmwasm_std::{Coin, Timestamp};
 #[cw_serde]
 #[derive(Copy, Eq, PartialOrd, Ord, Hash, Default)]
 pub enum KycLevel {
+    /// No ME ID, or one that is not active.
     #[default]
     None,
+    /// Real person: face check in ME Pass.
     One,
+    /// Advanced: ID document check.
     Two,
+    /// Level 3, unused on ME today.
     Three,
+    /// Level 4, unused on ME today.
     Four,
+    /// Level 5, unused on ME today.
     Five,
 }
 
 impl KycLevel {
+    /// The level for a number from 0 to 5, or `None` for anything else.
     pub fn from_number(n: u64) -> Option<Self> {
         Some(match n {
             0 => KycLevel::None,
@@ -48,10 +55,12 @@ impl KycLevel {
         })
     }
 
+    /// The level as a number from 0 to 5.
     pub fn as_number(&self) -> u8 {
         *self as u8
     }
 
+    /// The proto enum name, for example `KYC_LEVEL_ONE`.
     pub fn proto_name(&self) -> &'static str {
         match self {
             KycLevel::None => "KYC_LEVEL_NONE",
@@ -68,12 +77,15 @@ impl KycLevel {
 #[cw_serde]
 #[derive(Copy, Eq, Hash, Default)]
 pub enum DidStatus {
+    /// Inactive: never counts as verified.
     #[default]
     Inactive,
+    /// Active: the only status that counts.
     Active,
 }
 
 impl DidStatus {
+    /// Parses the proto enum name (`DID_STATUS_ACTIVE`) or a number (`"1"`).
     pub fn from_proto_name(s: &str) -> Option<Self> {
         match s.trim() {
             "DID_STATUS_INACTIVE" | "0" => Some(DidStatus::Inactive),
@@ -82,6 +94,7 @@ impl DidStatus {
         }
     }
 
+    /// The proto enum name, for example `DID_STATUS_ACTIVE`.
     pub fn proto_name(&self) -> &'static str {
         match self {
             DidStatus::Inactive => "DID_STATUS_INACTIVE",
@@ -98,7 +111,9 @@ pub struct MeIdInfo {
     pub did: String,
     /// The address that was looked up.
     pub address: String,
+    /// Whether the ME ID is active.
     pub status: DidStatus,
+    /// The stored level. Use `effective_level` or `meets`, which ignore inactive ME IDs.
     pub kyc_level: KycLevel,
     /// The sub-account linked to this ME ID, if any. Empty when none.
     pub sub_account: String,
@@ -118,6 +133,7 @@ impl MeIdInfo {
         !self.did.is_empty()
     }
 
+    /// True when the address has an ME ID and it is active.
     pub fn is_active(&self) -> bool {
         self.exists() && self.status == DidStatus::Active
     }
@@ -140,11 +156,17 @@ impl MeIdInfo {
 /// A fixed deposit: MEC locked in ME staking until `end_time`.
 #[cw_serde]
 pub struct FixedDeposit {
+    /// The deposit ID, unique per owner.
     pub id: u64,
+    /// The owner's address.
     pub account: String,
+    /// The amount locked.
     pub principal: Coin,
+    /// The interest the deposit earns.
     pub interest: Coin,
+    /// When the deposit was made.
     pub start_time: Timestamp,
+    /// When the deposit unlocks.
     pub end_time: Timestamp,
     /// Term as ME stores it.
     pub term: i64,
@@ -159,11 +181,18 @@ pub struct FixedDeposit {
 #[cw_serde]
 #[derive(Default)]
 pub struct RegionInfo {
+    /// The region ID, for example `chn`.
     pub region_id: String,
+    /// Display name.
     pub name: String,
+    /// The address that created the region.
     pub creator: String,
+    /// The region's validator operator address (`mevaloper...`).
     pub operator_address: String,
+    /// The class ID of the region's NFT.
     pub nft_class_id: String,
+    /// The region treasury address.
     pub region_treasure_addr: String,
+    /// The address that pays deposit interest in this region.
     pub deposit_interest_addr: String,
 }
