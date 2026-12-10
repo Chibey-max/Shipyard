@@ -23,6 +23,18 @@
       "chainId": 400,
       "deployedAt": "2026-12-08T20:49:54.521Z",
       "explorer": "https://www.explorer-testnet.me/en_US/transactions/FCBDB7EC455123D5B411C7C24DC0988E39F4482AA2FE8B00F61529C20B603396?netType=hub"
+    },
+    {
+      "name": "MeIdMembership",
+      "kind": "solidity",
+      "address": "0xD0607842676e753c7458f7141aaf16B0F95f119B",
+      "txHash": "0xdc6f56682205852ca16187b9a6ea6e7d2cd964c6fa95be0c7369cc28ab95366c",
+      "cosmosTxHash": "E7A5899EC3DA769F442AB6B36FF7D359C8670CB3AE774D8FBFA5697C6777CCB5",
+      "deployer": "0x43e5c98b19C9f0A5dFcAF45154282103C2eaF0a3",
+      "network": "testnet",
+      "chainId": 400,
+      "deployedAt": "2026-12-09T15:58:56.052Z",
+      "explorer": "https://www.explorer-testnet.me/en_US/transactions/E7A5899EC3DA769F442AB6B36FF7D359C8670CB3AE774D8FBFA5697C6777CCB5?netType=hub"
     }
   ]
 }
