@@ -9,6 +9,7 @@ EVM `0x43e5c98b19C9f0A5dFcAF45154282103C2eaF0a3`, CosmWasm `me13uvj3u48lsxmp9g6k
 | --- | --- | --- | --- |
 | MeIdRegistry (2 of 3) | SOL-06 | [`0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F`](https://www.explorer-testnet.me/en_US/accountDetails/me1ww36frz0ntjeaqg9m5rt77rvesdpk930tm0gvk) | EVM `0x58722905d03be125c7ef17daf735661927a6b3cd65f254677ff9d45db4dbac28`, [Cosmos E1F171F4...](https://www.explorer-testnet.me/en_US/transactions/E1F171F4FB25300B0D3B21F9A6F5538F125768A1ADBAC5BC6C9FDF04D728A94E?netType=hub) |
 | OneHumanOneVotePoll | TPL-02 | [`0xc128B226B6e872c49019C954513449F703171D4c`](https://www.explorer-testnet.me/en_US/accountDetails/me1cy5tyf4kum3vjyqe9g2y2dzflupnz82vs5ax2c) | EVM `0x43087e5de73cb9c685f483cc7de6a20cbcc9206208ff31f047d48b5ec393c630`, [Cosmos FCBDB7EC...](https://www.explorer-testnet.me/en_US/transactions/FCBDB7EC455123D5B411C7C24DC0988E39F4482AA2FE8B00F61529C20B603396?netType=hub) |
+| MeIdMembership (Dec 9) | TPL-01 | [`0xD0607842676e753c7458f7141aaf16B0F95f119B`](https://www.explorer-testnet.me/en_US/accountDetails/me16ps8ssn8de6ncazc7u2p4tckkru47yvm0se3k6) | EVM `0xdc6f56682205852ca16187b9a6ea6e7d2cd964c6fa95be0c7369cc28ab95366c`, [Cosmos E7A5899E...](https://www.explorer-testnet.me/en_US/transactions/E7A5899EC3DA769F442AB6B36FF7D359C8670CB3AE774D8FBFA5697C6777CCB5?netType=hub) |
 | me-id-example (code 83) | RUST-02, RUST-08 | [`me1hf9sthktjpdd84fruely0pdqlv8gcxhpx2rm5rhmt42gt64v8g7swxgrg5`](https://www.explorer-testnet.me/en_US/accountDetails/me1hf9sthktjpdd84fruely0pdqlv8gcxhpx2rm5rhmt42gt64v8g7swxgrg5) | [AABA35F4...](https://www.explorer-testnet.me/en_US/transactions/AABA35F48ED67E5E803A17A0BF18538BBC15C89729A6D03F20C0A5C9A0A1F406?netType=hub) |
 | me-gated-membership (code 84) | TPL-01 | [`me13c0qymncwge9y7d6jz8eyp5fj9cxm83yezycavf5k4g5t2pywwksmy3p9n`](https://www.explorer-testnet.me/en_US/accountDetails/me13c0qymncwge9y7d6jz8eyp5fj9cxm83yezycavf5k4g5t2pywwksmy3p9n) | [319C73AD...](https://www.explorer-testnet.me/en_US/transactions/319C73AD29F666F49B961FAAE15D6704A034D5D8BDADA82FA08278959209F713?netType=hub) |
 | me-escrow (code 85) | TPL-03 | [`me19lnz6jqczuwcersayv0mplgk47qzfaql0832d4la2hny4l4su9tsu46pt3`](https://www.explorer-testnet.me/en_US/accountDetails/me19lnz6jqczuwcersayv0mplgk47qzfaql0832d4la2hny4l4su9tsu46pt3) | [B35004D8...](https://www.explorer-testnet.me/en_US/transactions/B35004D8ED8838E6A11A3FC333F75BCA014FD790F104A1A26E4A6C43058F3C4E?netType=hub) |
@@ -35,6 +36,22 @@ $ cast call 0xc128B226B6e872c49019C954513449F703171D4c 'options()(string[])'
 $ cast call 0xc128B226B6e872c49019C954513449F703171D4c 'isOpen()(bool)'
 true
 $ cast call 0xc128B226B6e872c49019C954513449F703171D4c 'vote(uint256)' 0 --from 0x43e5...f0a3   # a wallet the registry has not verified
+Error: server returned an error response: error code 3: execution reverted, data: "0x1415d0a100000000000000000000000043e5c98b19c9f0a5dfcaf45154282103c2eaf0a300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
+# 0x1415d0a1 = NotVerified(address account, uint8 have, uint8 need): have 0, need 1
+```
+
+## MeIdMembership, read back (Dec 9)
+
+Minimum level 1, on the registry above.
+
+```
+$ cast call 0xD0607842676e753c7458f7141aaf16B0F95f119B 'meIdRegistry()(address)'
+0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F
+$ cast call 0xD0607842676e753c7458f7141aaf16B0F95f119B 'minLevel()(uint8)'
+1
+$ cast call 0xD0607842676e753c7458f7141aaf16B0F95f119B 'memberCount()(uint256)'
+0
+$ cast call 0xD0607842676e753c7458f7141aaf16B0F95f119B 'join()' --from 0x43e5...f0a3   # a wallet the registry has not verified
 Error: server returned an error response: error code 3: execution reverted, data: "0x1415d0a100000000000000000000000043e5c98b19c9f0a5dfcaf45154282103c2eaf0a300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
 # 0x1415d0a1 = NotVerified(address account, uint8 have, uint8 need): have 0, need 1
 ```
