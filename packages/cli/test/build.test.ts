@@ -40,7 +40,7 @@ describe("shipyard compile and test (CLI-04)", () => {
     expect(r.code).toBe(0);
     expect(JSON.parse(r.stdout).artifacts).toEqual([{ name: "my_contract", bytes: 1000, floats: false }]);
     expect(runner.calls[0]).toBe("cargo build --release --lib --target wasm32-unknown-unknown");
-    expect(runner.calls[1]).toMatch(/^npx -y -p binaryen@116 wasm-opt -Oz --signext-lowering --strip-debug .*my_contract\.wasm -o .*artifacts\/my_contract\.wasm$/);
+    expect(runner.calls[1]).toMatch(/^npx -y -p binaryen@116 wasm-opt -Oz --signext-lowering --strip-debug .*my_contract\.wasm -o .*artifacts[\\/]my_contract\.wasm$/);
   });
 
   it("flags wasm with float instructions, which ME rejects", async () => {
