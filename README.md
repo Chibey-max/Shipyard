@@ -203,6 +203,7 @@ Run records (transactions, addresses, logs) are in [`evidence/`](evidence).
 | --- | --- |
 | MeIdRegistry (2 of 3 attesters) | `0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F` |
 | OneHumanOneVotePoll | `0xc128B226B6e872c49019C954513449F703171D4c` |
+| MeIdMembership | `0xD0607842676e753c7458f7141aaf16B0F95f119B` |
 | me-id-example (code 83) | `me1hf9sthktjpdd84fruely0pdqlv8gcxhpx2rm5rhmt42gt64v8g7swxgrg5` |
 | me-gated-membership (code 84) | `me13c0qymncwge9y7d6jz8eyp5fj9cxm83yezycavf5k4g5t2pywwksmy3p9n` |
 | me-escrow (code 85) | `me19lnz6jqczuwcersayv0mplgk47qzfaql0832d4la2hny4l4su9tsu46pt3` |
