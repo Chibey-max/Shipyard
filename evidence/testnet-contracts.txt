@@ -1,4 +1,4 @@
-# node scripts/testnet-contracts.mjs, 2026-12-09T15:41Z
+# node scripts/testnet-contracts.mjs, 2026-12-10T03:02Z
 
 PASS  Rust kit reads a real ME ID: did 0000000000001, level two
 PASS  require_me_id passes an active ME ID: ok
@@ -9,6 +9,7 @@ PASS  membership template answers: min level one, 0 members
 PASS  escrow template answers: {"min_level":"one","escrow_count":0}
 PASS  savings circle template answers: {"min_level":"one","contribution":"1000000","max_members":3,"round_seconds":3600,"bond_min":"1000000"}
 PASS  registry threshold is 2: 2 of 3
+PASS  Solidity membership uses the registry: registry set
 PASS  poll refuses an unverified voter: NotVerified
 
-10 of 10 passed
+11 of 11 passed
