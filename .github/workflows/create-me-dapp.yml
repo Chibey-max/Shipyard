@@ -1,0 +1,83 @@
+name: create-me-dapp
+
+# CLI-02: every generated template compiles and passes its tests. Each job makes a project with
+# the real bin, outside the repo, then builds and tests it with the toolchain the project pins.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  solidity:
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [membership, poll]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: pnpm install --frozen-lockfile
+      - name: Generate
+        working-directory: ${{ runner.temp }}
+        run: node "$GITHUB_WORKSPACE/packages/create-me-dapp/bin/create-me-dapp.mjs" app --template ${{ matrix.template }} --lang solidity --network testnet --yes
+      - name: Format, build and test
+        working-directory: ${{ runner.temp }}/app
+        run: |
+          forge fmt --check
+          forge build --sizes
+          forge test -vvv
+
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [membership, escrow, savings-circle]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generate
+        working-directory: ${{ runner.temp }}
+        run: node "$GITHUB_WORKSPACE/packages/create-me-dapp/bin/create-me-dapp.mjs" app --template ${{ matrix.template }} --lang rust --network testnet --yes
+      # The project's rust-toolchain.toml pins Rust 1.78 with the wasm32 target.
+      - name: Toolchain
+        working-directory: ${{ runner.temp }}/app
+        run: rustup show
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ runner.temp }}/app -> target
+          key: ${{ matrix.template }}
+      - name: Format, lint and test
+        working-directory: ${{ runner.temp }}/app
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo test --locked
+      - name: Build for ME Hub (wasm-opt -Oz --signext-lowering)
+        working-directory: ${{ runner.temp }}/app
+        run: |
+          cargo wasm --locked
+          mkdir -p artifacts
+          npx -y -p binaryen@116 wasm-opt -Oz --signext-lowering --strip-debug target/wasm32-unknown-unknown/release/app.wasm -o artifacts/app.wasm
+          ls -l artifacts
+      - name: Under 800 KB and no float instructions
+        working-directory: ${{ runner.temp }}/app
+        run: |
+          size=$(stat -c %s artifacts/app.wasm)
+          if [ "$size" -gt 819200 ]; then echo "app.wasm is $size bytes, over 800 KB"; exit 1; fi
+          n=$(npx -y -p binaryen@116 wasm-opt artifacts/app.wasm --print | grep -cE '\((f32|f64)\.' || true)
+          if [ "$n" -gt 0 ]; then echo "app.wasm has $n float instructions"; exit 1; fi
