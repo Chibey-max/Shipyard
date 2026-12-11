@@ -10,7 +10,7 @@
       "network": "testnet",
       "chainId": "mechain_400-1",
       "deployedAt": "2026-12-08T20:33:25.222Z",
-      "explorer": "https://www.explorer-testnet.me/en_US/transactions/AABA35F48ED67E5E803A17A0BF18538BBC15C89729A6D03F20C0A5C9A0A1F406?netType=hub"
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/AABA35F48ED67E5E803A17A0BF18538BBC15C89729A6D03F20C0A5C9A0A1F406?netType=hub"
     },
     {
       "name": "me_gated_membership",
@@ -22,7 +22,7 @@
       "network": "testnet",
       "chainId": "mechain_400-1",
       "deployedAt": "2026-12-08T20:56:21.318Z",
-      "explorer": "https://www.explorer-testnet.me/en_US/transactions/319C73AD29F666F49B961FAAE15D6704A034D5D8BDADA82FA08278959209F713?netType=hub"
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/319C73AD29F666F49B961FAAE15D6704A034D5D8BDADA82FA08278959209F713?netType=hub"
     },
     {
       "name": "me_escrow",
@@ -34,7 +34,7 @@
       "network": "testnet",
       "chainId": "mechain_400-1",
       "deployedAt": "2026-12-08T21:01:15.897Z",
-      "explorer": "https://www.explorer-testnet.me/en_US/transactions/B35004D8ED8838E6A11A3FC333F75BCA014FD790F104A1A26E4A6C43058F3C4E?netType=hub"
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/B35004D8ED8838E6A11A3FC333F75BCA014FD790F104A1A26E4A6C43058F3C4E?netType=hub"
     },
     {
       "name": "me_savings_circle",
@@ -46,7 +46,7 @@
       "network": "testnet",
       "chainId": "mechain_400-1",
       "deployedAt": "2026-12-08T21:06:51.203Z",
-      "explorer": "https://www.explorer-testnet.me/en_US/transactions/D2BAA25A3DC356C2C301CFF60EAC7FA158448F93E38CD368187E319564BCD3FC?netType=hub"
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/D2BAA25A3DC356C2C301CFF60EAC7FA158448F93E38CD368187E319564BCD3FC?netType=hub"
     }
   ]
 }
