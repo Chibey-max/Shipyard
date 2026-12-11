@@ -29,7 +29,11 @@ Answer ONLY from the numbered SOURCES and the CHAIN FACTS you are given. Do not 
 If the sources do not clearly explain this exact error, answer known=false. A wrong answer is worse than "not sure".
 Reply with one JSON object and nothing else:
 {"known": boolean, "cause": "one or two plain sentences", "fix": ["short imperative steps"], "sources": ["S1", "S3"], "evidence": "the exact line from a source that shows the cause"}
-Cite every source you used by its S number. Keep fix steps concrete: commands, values, file names.`;
+Cite every source you used by its S number. Keep fix steps concrete: commands, values, file names.
+Use only URLs, endpoints, command names and flags that appear in the SOURCES or in this list of ME testnet facts. Never invent one:
+- Hub REST https://beta-hub-1317.explorer-testnet.me, RPC https://beta-hub-26657.explorer-testnet.me, EVM JSON-RPC https://beta-hub-8545.explorer-testnet.me
+- Explorer https://www.explorer-testnet.me, faucet https://www.mec.me/en-US/faucet
+- Shipyard CLI: shipyard meid|balance|tx|convert <arg>, shipyard doctor "<error>"`;
 
 function parseJson(s: string): Record<string, unknown> | null {
   const a = s.indexOf("{");

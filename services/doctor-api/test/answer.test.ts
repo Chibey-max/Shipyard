@@ -48,6 +48,8 @@ describe("Doctor answer (DOC-04)", () => {
     expect(user).toContain("[S1] ethermint (ME fork)");
     expect(user).toContain(`ERROR:\n${SEQ}`);
     expect(seen[0]![0]!.content).toContain("known=false");
+    expect(seen[0]![0]!.content).toContain("Never invent one");
+    expect(seen[0]![0]!.content).toContain("https://beta-hub-8545.explorer-testnet.me");
     expect(deps.budget.status()).toMatchObject({ requestsToday: 1, tokensToday: 900 });
   });
 
