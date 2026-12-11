@@ -76,7 +76,9 @@ export function isDidNotFound(body: unknown, text: string): boolean {
 export class HubClient {
   constructor(
     readonly baseUrl: string,
-    private readonly fetchImpl: Fetch = fetch,
+    // A wrapper, not `fetch` itself: Cloudflare Workers throws "Illegal invocation" when the global
+    // fetch is called as a method of another object.
+    private readonly fetchImpl: Fetch = (input, init) => fetch(input, init),
     private readonly timeoutMs = 8000,
   ) {}
 
