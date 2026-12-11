@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { answer, evidenceFrom, groundedStep, type DoctorDeps } from "../src/answer.ts";
-import { GroqLimitError, groqChat, type Chat, type ChatMessage } from "../src/groq.ts";
+import { GroqLimitError, groqChat, groqKeys, type Chat, type ChatMessage } from "../src/groq.ts";
 import { Budget, FREE_TIER, fingerprint } from "../src/limits.ts";
 import { Store } from "../src/store.ts";
 
@@ -157,16 +157,19 @@ describe("free-tier budget", () => {
 });
 
 describe("groqChat", () => {
-  type Reply = (model: string, json: boolean) => Response;
+  type Reply = (model: string, json: boolean, key: string) => Response;
   function groq(available: string[] | null, reply: Reply) {
     const calls: string[] = [];
+    const keyed: string[] = [];
     const f = (async (url: string, init?: RequestInit) => {
       if (url.endsWith("/models")) return available ? Response.json({ data: available.map((id) => ({ id })) }) : new Response("", { status: 500 });
       const body = JSON.parse(String(init!.body)) as { model: string; response_format?: unknown };
+      const key = ((init!.headers as Record<string, string>).authorization ?? "").replace("Bearer ", "");
       calls.push(`${body.model}${body.response_format ? "" : " (no json)"}`);
-      return reply(body.model, Boolean(body.response_format));
+      keyed.push(`${key}:${body.model}`);
+      return reply(body.model, Boolean(body.response_format), key);
     }) as unknown as typeof fetch;
-    return { f, calls };
+    return { f, calls, keyed };
   }
   const ok = (content = '{"known":false}') => Response.json({ choices: [{ message: { content } }], usage: { total_tokens: 321 } });
 
@@ -199,5 +202,35 @@ describe("groqChat", () => {
     await expect(groqChat("k", down.f)([])).rejects.toThrow(/gpt-oss-120b 500.*\| llama-3.1-8b-instant 500/);
     const limited = groq(null, () => new Response("", { status: 429 }));
     await expect(groqChat("k", limited.f)([])).rejects.toBeInstanceOf(GroqLimitError);
+  });
+
+  it("reads GROQ_API_KEY and GROQ_API_KEY_1 to _9, in order and without repeats", () => {
+    expect(groqKeys({ GROQ_API_KEY_2: "b", GROQ_API_KEY: "a", GROQ_API_KEY_1: " c ", GROQ_API_KEY_3: "a", GROQ_API_KEY_4: "" })).toEqual(["a", "c", "b"]);
+    expect(groqKeys({})).toEqual([]);
+  });
+
+  it("hands over to the next key on the best model before falling back to a smaller model", async () => {
+    const tpd = () => new Response("", { status: 429, headers: { "retry-after": "3600" } });
+    const { f, keyed } = groq(["openai/gpt-oss-120b", "openai/gpt-oss-20b"], (m, _j, key) => (key === "a" ? tpd() : ok()));
+    let t = 0;
+    const chat = groqChat(["a", "b"], f, undefined, async () => undefined, () => t);
+    expect((await chat([])).model).toBe("openai/gpt-oss-120b");
+    expect(keyed).toEqual(["a:openai/gpt-oss-120b", "b:openai/gpt-oss-120b"]);
+    // the spent key rests until its retry-after passes
+    await chat([]);
+    expect(keyed.slice(2)).toEqual(["b:openai/gpt-oss-120b"]);
+    t = 3_601_000;
+    await chat([]);
+    expect(keyed.slice(3)).toEqual(["a:openai/gpt-oss-120b", "b:openai/gpt-oss-120b"]);
+  });
+
+  it("is busy only when every key is limited on every model", async () => {
+    const { f, keyed } = groq(["openai/gpt-oss-120b", "openai/gpt-oss-20b"], () => new Response("", { status: 429, headers: { "retry-after": "600" } }));
+    const chat = groqChat(["a", "b"], f, undefined, async () => undefined, () => 0);
+    await expect(chat([])).rejects.toBeInstanceOf(GroqLimitError);
+    expect(keyed).toEqual(["a:openai/gpt-oss-120b", "b:openai/gpt-oss-120b", "a:openai/gpt-oss-20b", "b:openai/gpt-oss-20b"]);
+    // while they rest, no call is spent
+    await expect(chat([])).rejects.toBeInstanceOf(GroqLimitError);
+    expect(keyed).toHaveLength(4);
   });
 });
