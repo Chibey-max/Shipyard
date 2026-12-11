@@ -76,7 +76,9 @@ export function isDidNotFound(body: unknown, text: string): boolean {
 export class HubClient {
   constructor(
     readonly baseUrl: string,
-    private readonly fetchImpl: Fetch = fetch,
+    // A wrapper, not `fetch` itself: Cloudflare Workers throws "Illegal invocation" when the global
+    // fetch is called as a method of another object.
+    private readonly fetchImpl: Fetch = (input, init) => fetch(input, init),
     private readonly timeoutMs = 8000,
   ) {}
 
@@ -84,7 +86,8 @@ export class HubClient {
     let res: Response;
     try {
       res = await this.fetchImpl(this.baseUrl.replace(/\/$/, "") + path, {
-        headers: { accept: "application/json" },
+        // ME's gateways answer 403 to requests without a User-Agent, which Workers does not add.
+        headers: { accept: "application/json", "user-agent": "shipyard-attester/0.1.0" },
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (e) {
