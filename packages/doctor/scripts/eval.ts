@@ -35,13 +35,22 @@ export function loadCases(file = CASES_FILE): Case[] {
 
 export const localAnswer: Answer = async (error) => diagnoseError(error).rule ?? "unknown";
 
-export function apiAnswer(baseUrl: string, fetchImpl: typeof fetch = fetch): Answer {
+/**
+ * The API allows each IP 10 requests a minute and answers 429 ("busy") over that or over the free AI
+ * budget, so the eval waits and retries instead of failing a case.
+ */
+export function apiAnswer(baseUrl: string, fetchImpl: typeof fetch = fetch, sleep = (ms: number) => new Promise((r) => setTimeout(r, ms)), retries = 8): Answer {
   return async (error) => {
-    const res = await fetchImpl(new URL("/diagnose", baseUrl), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ error, source: "eval" }),
-    });
+    let res: Response;
+    for (let attempt = 0; ; attempt++) {
+      res = await fetchImpl(new URL("/diagnose", baseUrl), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ error, source: "eval" }),
+      });
+      if (res.status !== 429 || attempt >= retries) break;
+      await sleep(15_000);
+    }
     if (!res.ok) throw new Error(`Doctor API answered ${res.status}`);
     const b = (await res.json()) as { rule?: string; known?: boolean; cause?: string };
     if (b.rule) return b.rule;
