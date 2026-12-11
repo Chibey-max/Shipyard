@@ -1,0 +1,23 @@
+{
+  "network": "ME testnet",
+  "chainId": 400,
+  "rpc": "https://beta-hub-8545.explorer-testnet.me",
+  "MeIdRegistry": {
+    "address": "0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F",
+    "threshold": 2,
+    "attesters": [
+      "0xE55555AFec56305C46A8E8c0751b4B77697752b5",
+      "0x0c2d9F539800cFe39441A151939f972c3d41B21F",
+      "0x32858135366Ae485Fc97E4251A937b2ce787a7e1"
+    ],
+    "deployTx": "0x58722905d03be125c7ef17daf735661927a6b3cd65f254677ff9d45db4dbac28"
+  },
+  "OneHumanOneVotePoll": {
+    "address": "0xc128B226B6e872c49019C954513449F703171D4c",
+    "deployTx": "0x43087e5de73cb9c685f483cc7de6a20cbcc9206208ff31f047d48b5ec393c630"
+  },
+  "MeIdMembership": {
+    "address": "0xD0607842676e753c7458f7141aaf16B0F95f119B",
+    "deployTx": "0xdc6f56682205852ca16187b9a6ea6e7d2cd964c6fa95be0c7369cc28ab95366c"
+  }
+}
