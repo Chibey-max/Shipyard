@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { gzipSync } from "node:zlib";
 import { Readable } from "node:stream";
 import { readTar, gunzip } from "../src/tar.ts";
-import { chunkFile, ingestSource, OVERLAP, WINDOW } from "../src/ingest.ts";
+import { chunkFile, chunkMarkdown, ingestSource, OVERLAP, WINDOW } from "../src/ingest.ts";
 import { keepFile } from "../src/sources.ts";
 import { Store } from "../src/store.ts";
 import { ftsQuery, retrieve, terms } from "../src/search.ts";
@@ -91,11 +91,46 @@ describe("index build (DOC-02)", () => {
   });
 });
 
+describe("upstream sources and the casebook", () => {
+  it("reads a tag tarball and keeps only the files a source includes", async () => {
+    const gz = gzipSync(tar({ "wasmd-0.43.0/x/wasm/types/errors.go": 'ErrExecuteFailed = errorsmod.Register(DefaultCodespace, 5, "execute wasm contract failed")\n'.repeat(2), "wasmd-0.43.0/x/wasm/keeper/genesis.go": "package keeper // not wanted here at all" }));
+    const f = (async (url: string) => {
+      expect(url).toBe("https://codeload.github.com/CosmWasm/wasmd/tar.gz/refs/tags/v0.43.0");
+      return new Response(gz);
+    }) as unknown as typeof fetch;
+    const store = new Store();
+    const src = { kind: "repo" as const, repo: "CosmWasm/wasmd", branch: "v0.43.0", tag: true, include: /^x\/wasm\/types\/errors\.go$/, label: "wasmd 0.43" };
+    expect(await ingestSource(src, store, { root: ".", fetch: f })).toEqual({ files: 1, chunks: 1 });
+    expect(store.search('"execute"')[0]!.url).toBe("https://github.com/CosmWasm/wasmd/blob/v0.43.0/x/wasm/types/errors.go#L1-L3");
+  });
+
+  it("splits markdown at its ## headings so each entry is one passage", () => {
+    const md = "# Casebook\nintro text that is long enough to keep around here\n\n## nonce too low\nCause: the nonce was already used by this account.\n\n## Pausable: paused\nCause: the contract is paused by its owner right now.\n";
+    const chunks = chunkMarkdown(md, (a, b) => `c#L${a}-L${b}`, "Shipyard casebook", "docs/doctor-casebook.md");
+    expect(chunks.map((c) => c.url)).toEqual(["c#L1-L3", "c#L4-L6", "c#L7-L9"]);
+    expect(chunks[2]!.text).toContain("## Pausable: paused\nCause: the contract is paused");
+  });
+
+  it("knows which CLI commands an indexed cobra source defines", () => {
+    const store = new Store();
+    store.insert([
+      { source: "Cosmos SDK", path: "x/auth/client/cli/query.go", url: "u", text: 'cmd := &cobra.Command{\n Use: "account [address]",\n Short: "Query for account by address"' },
+      { source: "me-hub", path: "x/wstaking/client/cli/query_fixed_deposit_cfg.go", url: "u2", text: 'Use: "fixed-deposit-cfg-by-term [region-id] [term]",' },
+      { source: "notes", path: "docs/call.md", url: "u3", text: 'Use: "call" is not a cobra file' },
+    ]);
+    expect(store.hasCliCommand("account")).toBe(true);
+    expect(store.hasCliCommand("fixed-deposit-cfg-by-term")).toBe(true);
+    expect(store.hasCliCommand("call")).toBe(false);
+    expect(store.hasCliCommand("bad name")).toBe(false);
+  });
+});
+
 describe("search", () => {
   it("pulls terms from an error and drops noise, hashes and numbers", () => {
     expect(terms("rpc error: code = Unknown desc = account sequence mismatch, expected 12, got 11 0xABCDEF0123456789ABCDEF")).toEqual(["account", "sequence", "mismatch"]);
     expect(terms("ErrDidNotFound did_not_found")).toEqual(["ErrDidNotFound", "Err", "Did", "Found", "did_not_found"]);
     expect(ftsQuery(["a\"b", "c"])).toBe('"ab" OR "c"');
+    expect(terms('execution reverted (unknown custom error) (data="0xd93c0665")')).toEqual(["0xd93c0665", "execution", "reverted", "custom"]);
   });
 
   it("only calls hits strong when they share enough of the error", () => {
@@ -109,5 +144,17 @@ describe("search", () => {
     expect(r.strong).toBe(true);
     expect(r.hits.map((h) => h.url)).toEqual(["u1", "u2"]);
     expect(retrieve(store, "unrelated wasm panic in my contract").strong).toBe(false);
+  });
+
+  it("puts the matching casebook entry first even when bigger files share more words", () => {
+    const store = new Store();
+    const noise = "parsing variant balance token_info minter allowance cw20_base QueryMsg expected";
+    store.insert([
+      { source: "me-docs", path: "a.md", url: "u1", text: `${noise} one` },
+      { source: "me-docs", path: "b.md", url: "u2", text: `${noise} two` },
+      { source: "Shipyard casebook", path: "docs/doctor-casebook.md", url: "c", text: "## Error parsing into type ...: unknown variant\nUse snake_case names." },
+    ]);
+    const r = retrieve(store, "Error parsing into type cw20_base::msg::QueryMsg: unknown variant `Balance`, expected one of `balance`, `token_info`, `minter`, `allowance`");
+    expect(r.hits[0]!.url).toBe("c");
   });
 });

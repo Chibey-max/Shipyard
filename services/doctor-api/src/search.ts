@@ -22,6 +22,8 @@ export function terms(text: string, max = 24): string[] {
     seen.add(k);
     out.push(t);
   };
+  // a 4-byte 0x value is a Solidity error selector, which names the error; longer hex is noise
+  for (const m of text.matchAll(/\b0x[0-9a-fA-F]{8}\b/g)) add(m[0].toLowerCase());
   const clean = text.replace(/\b0x[0-9a-fA-F]+\b/g, " ").replace(/\b[0-9a-fA-F]{16,}\b/g, " ").replace(/\bme1[0-9a-z]{30,}\b/g, " ");
   for (const m of clean.matchAll(/[A-Za-z_][A-Za-z0-9_]*/g)) {
     // split camelCase and snake_case too, but keep the whole identifier first
@@ -44,21 +46,40 @@ export interface Retrieval {
   strong: boolean;
 }
 
+/** Labels of Shipyard's own sources start with this. */
+export const SHIPYARD_SOURCE = "Shipyard";
+
 /** Hits must share at least this many distinct terms with the error to count. */
 export const MIN_MATCHED = 3;
 
 export function retrieve(store: Store, text: string, limit = 8): Retrieval {
   const ts = terms(text);
   if (!ts.length) return { terms: ts, hits: [], strong: false };
-  const raw = store.search(ftsQuery(ts), limit * 3);
   const lower = ts.map((t) => t.toLowerCase());
-  const hits = raw
-    .map((h) => {
-      const body = h.text.toLowerCase();
-      return { ...h, matched: lower.filter((t) => body.includes(t)).length };
-    })
+  const score = (h: Hit) => {
+    const body = h.text.toLowerCase();
+    // an error selector names one error exactly, so it outweighs several shared words
+    return { ...h, matched: lower.reduce((n, t) => n + (body.includes(t) ? (t.startsWith("0x") ? 5 : 1) : 0), 0) };
+  };
+  const hits = store
+    .search(ftsQuery(ts), limit * 3)
+    .map(score)
     .filter((h) => h.matched >= Math.min(MIN_MATCHED, Math.max(2, ts.length - 1), ts.length))
     .sort((a, b) => b.matched - a.matched || a.rank - b.rank)
     .slice(0, limit);
+  // Shipyard's casebook and findings are written for exactly these errors, but a short entry shares
+  // fewer words with a long error than big source files do. Its best entry goes first when it shares
+  // at least two terms, so the model always sees the verified fix.
+  const book = store
+    .search(ftsQuery(ts), 5, SHIPYARD_SOURCE)
+    .map(score)
+    .sort((a, b) => b.matched - a.matched || a.rank - b.rank)[0];
+  if (book && book.matched >= Math.min(2, ts.length) && !hits.some((h) => h.url === book.url)) {
+    hits.unshift(book);
+    if (hits.length > limit) hits.pop();
+  } else if (book) {
+    const i = hits.findIndex((h) => h.url === book.url);
+    if (i > 0) hits.unshift(...hits.splice(i, 1));
+  }
   return { terms: ts, hits, strong: hits.length >= 2 || (hits.length === 1 && hits[0]!.matched >= Math.min(5, ts.length)) };
 }
