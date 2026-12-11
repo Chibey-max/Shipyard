@@ -91,7 +91,7 @@ async function retrievalReport(cases: AiCase[]): Promise<void> {
   console.log(`\nretrieval: ${ok} of ${cases.length} cases have the right passage (or a rule)`);
 }
 
-async function localAsk(key: string, gapMs: number): Promise<Ask> {
+async function localAsk(keys: string[], gapMs: number): Promise<Ask> {
   const { Store } = await import("../src/store.ts");
   const { Budget, FREE_TIER } = await import("../src/limits.ts");
   const { groqChat } = await import("../src/groq.ts");
@@ -103,7 +103,7 @@ async function localAsk(key: string, gapMs: number): Promise<Ask> {
   // a fresh cache each run, so every case really asks the model
   Object.assign(index, { cached: () => null, cache: () => undefined });
   // no daily budget here: the eval measures answers, and Groq itself still enforces its limits
-  const deps = { store: index, budget: new Budget({ ...FREE_TIER, perDay: 1e9, tokensPerDay: 1e12, perMinute: 1e9 }), chat: groqChat(key), tools: new ChainTools({ net: TESTNET, fetch: withUa }) };
+  const deps = { store: index, budget: new Budget({ ...FREE_TIER, perDay: 1e9, tokensPerDay: 1e12, perMinute: 1e9 }), chat: groqChat(keys), tools: new ChainTools({ net: TESTNET, fetch: withUa }) };
   return async (c) => {
     const r = await answer({ error: c.error }, deps);
     // Groq's free tier gives each model about 8,000 tokens a minute; space the cases so each is
@@ -118,9 +118,10 @@ async function main(): Promise<void> {
   let cases = loadAiCases();
   if (values.only) cases = cases.filter((c) => values.only!.split(",").includes(c.id));
   if (values.retrieval) return retrievalReport(cases);
-  const key = process.env.GROQ_API_KEY;
-  if (!values.api && !key) throw new Error("pass --api <url>, --retrieval, or set GROQ_API_KEY");
-  const ask = values.api ? apiAsk(values.api) : await localAsk(key!, Number(values.gap) * 1_000);
+  const { groqKeys } = await import("../src/groq.ts");
+  const keys = groqKeys(process.env);
+  if (!values.api && !keys.length) throw new Error("pass --api <url>, --retrieval, or set GROQ_API_KEY");
+  const ask = values.api ? apiAsk(values.api) : await localAsk(keys, Number(values.gap) * 1_000);
   const rows: Graded[] = [];
   for (const c of cases) {
     const g = grade(c, await ask(c));

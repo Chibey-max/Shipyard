@@ -66,7 +66,12 @@ New Web Service from this repo:
 | Build command | `corepack enable && pnpm install --frozen-lockfile && pnpm --filter @shipyard-me/doctor-api build-index` |
 | Start command | `pnpm --filter @shipyard-me/doctor-api start` |
 | Health check path | `/health` |
-| Environment | `NODE_VERSION=22`, `GROQ_API_KEY` (from console.groq.com, free) |
+| Environment | `NODE_VERSION=22`, `GROQ_API_KEY` (from console.groq.com, free), optionally `GROQ_API_KEY_1` to `GROQ_API_KEY_9` |
+
+Each Groq account gets about 200,000 tokens a day per model, roughly 40 AI answers. Extra keys add
+capacity only when they come from different Groq accounts, since Groq counts limits per account. With
+several keys, Doctor tries the best model on every key before it falls back to a smaller model, and a
+key that hits a limit rests for as long as Groq's `retry-after` says.
 
 The nightly `doctor-index` workflow rebuilds the index and, when the `RENDER_DOCTOR_DEPLOY_HOOK`
 secret holds the service's deploy hook URL, redeploys it so the live index is never more than a day old.

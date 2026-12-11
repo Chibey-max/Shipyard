@@ -5,7 +5,7 @@ import { cors } from "hono/cors";
 import { ChainTools, type DiagnoseRequest } from "@shipyard-me/doctor";
 import { TESTNET } from "@shipyard-me/sdk";
 import { answer, type DoctorDeps } from "./answer.ts";
-import { groqChat } from "./groq.ts";
+import { groqChat, groqKeys } from "./groq.ts";
 import { Budget, FREE_TIER } from "./limits.ts";
 import { Store } from "./store.ts";
 
@@ -49,15 +49,18 @@ export function createApp(deps: DoctorDeps & { now?: () => number }) {
   return app;
 }
 
-/** Wires the app from the environment: GROQ_API_KEY, DOCTOR_INDEX (default data/index.sqlite). */
+/** Wires the app from the environment: GROQ_API_KEY and GROQ_API_KEY_1 to _9, DOCTOR_INDEX (default data/index.sqlite). */
 export function createAppFromEnv(env: NodeJS.ProcessEnv) {
   const file = env.DOCTOR_INDEX ?? new URL("../data/index.sqlite", import.meta.url).pathname;
   if (!existsSync(file)) throw new Error(`no knowledge index at ${file}; run pnpm build-index first`);
   const withUa: typeof fetch = (url, init) => fetch(url, { ...init, headers: { ...(init?.headers as Record<string, string>), "user-agent": `shipyard-doctor/${VERSION}` } });
+  const keys = groqKeys(env);
+  // each Groq account has its own daily allowance, so the daily budget grows with the keys
+  const n = Math.max(1, keys.length);
   return createApp({
     store: new Store(file),
-    budget: new Budget(FREE_TIER),
-    chat: env.GROQ_API_KEY ? groqChat(env.GROQ_API_KEY) : undefined,
+    budget: new Budget({ ...FREE_TIER, perDay: FREE_TIER.perDay * n, tokensPerDay: FREE_TIER.tokensPerDay * n }),
+    chat: keys.length ? groqChat(keys) : undefined,
     tools: new ChainTools({ net: TESTNET, fetch: withUa }),
   });
 }
