@@ -142,21 +142,35 @@ describe("free-tier budget", () => {
 });
 
 describe("groqChat", () => {
-  it("falls back to the second model and reports tokens", async () => {
-    const models: string[] = [];
-    const f = (async (_u: string, init: RequestInit) => {
-      const body = JSON.parse(String(init.body)) as { model: string; response_format: unknown };
-      models.push(body.model);
-      expect(body.response_format).toEqual({ type: "json_object" });
-      if (body.model === "openai/gpt-oss-120b") return new Response("{}", { status: 503 });
-      return Response.json({ choices: [{ message: { content: "{\"known\":false}" } }], usage: { total_tokens: 321 } });
+  type Reply = (model: string, json: boolean) => Response;
+  function groq(available: string[] | null, reply: Reply) {
+    const calls: string[] = [];
+    const f = (async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/models")) return available ? Response.json({ data: available.map((id) => ({ id })) }) : new Response("", { status: 500 });
+      const body = JSON.parse(String(init!.body)) as { model: string; response_format?: unknown };
+      calls.push(`${body.model}${body.response_format ? "" : " (no json)"}`);
+      return reply(body.model, Boolean(body.response_format));
     }) as unknown as typeof fetch;
-    expect(await groqChat("k", f)([{ role: "user", content: "x" }])).toEqual({ model: "llama-3.3-70b-versatile", content: "{\"known\":false}", tokens: 321 });
-    expect(models).toEqual(["openai/gpt-oss-120b", "llama-3.3-70b-versatile"]);
+    return { f, calls };
+  }
+  const ok = (content = '{"known":false}') => Response.json({ choices: [{ message: { content } }], usage: { total_tokens: 321 } });
+
+  it("falls back to the next model the key can use, and reports tokens", async () => {
+    const { f, calls } = groq(["openai/gpt-oss-120b", "openai/gpt-oss-20b"], (m) => (m === "openai/gpt-oss-120b" ? new Response("{}", { status: 503 }) : ok()));
+    expect(await groqChat("k", f)([{ role: "user", content: "x" }])).toEqual({ model: "openai/gpt-oss-20b", content: '{"known":false}', tokens: 321 });
+    expect(calls).toEqual(["openai/gpt-oss-120b", "openai/gpt-oss-20b"]);
   });
 
-  it("raises GroqLimitError when every model is rate limited", async () => {
-    const f = (async () => new Response("", { status: 429 })) as unknown as typeof fetch;
-    await expect(groqChat("k", f)([])).rejects.toBeInstanceOf(GroqLimitError);
+  it("asks again without JSON mode when Groq rejects the reply's JSON", async () => {
+    const { f, calls } = groq(null, (_m, json) => (json ? Response.json({ error: { code: "json_validate_failed" } }, { status: 400 }) : ok("```json\n{}\n```")));
+    expect((await groqChat("k", f)([])).content).toContain("{}");
+    expect(calls).toEqual(["openai/gpt-oss-120b", "openai/gpt-oss-120b (no json)"]);
+  });
+
+  it("reports every model's error, and GroqLimitError when all are rate limited", async () => {
+    const down = groq(["openai/gpt-oss-120b", "llama-3.1-8b-instant"], (m) => Response.json({ error: { message: `${m} broke` } }, { status: 500 }));
+    await expect(groqChat("k", down.f)([])).rejects.toThrow(/gpt-oss-120b 500.*\| llama-3.1-8b-instant 500/);
+    const limited = groq(null, () => new Response("", { status: 429 }));
+    await expect(groqChat("k", limited.f)([])).rejects.toBeInstanceOf(GroqLimitError);
   });
 });

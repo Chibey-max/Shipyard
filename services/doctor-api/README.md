@@ -17,7 +17,7 @@ GET  /health     index size, build time, AI on or off, today's budget
    casebook (`docs/findings.md`). Generated protobuf clients are left out.
 3. **Not sure beats wrong.** If the best passages share too little with the error, Doctor answers
    "unknown" and spends no AI budget.
-4. **Cited AI answer.** Otherwise Groq (`openai/gpt-oss-120b`, then `llama-3.3-70b-versatile`) gets
+4. **Cited AI answer.** Otherwise Groq (`openai/gpt-oss-120b`, then the next model the key can use) gets
    the error, live chain facts (the transaction or ME ID the error names) and the passages, and may
    answer only from them. An answer that cites no passage is dropped as "unknown". Each source is a
    GitHub link to the exact lines.
