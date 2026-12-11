@@ -11,7 +11,8 @@
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "vectors": "tsx scripts/gen-vectors.ts"
+    "vectors": "tsx scripts/gen-vectors.ts",
+    "vercel-build": "npx -y -p esbuild@0.28.2 esbuild src/vercel.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/vercel.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" && mkdir -p public && echo 'User-agent: *' > public/robots.txt"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
