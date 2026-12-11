@@ -47,4 +47,12 @@ describe("Doctor test set and eval (DOC-06)", () => {
     const r = await evaluate([{ id: 1, expect: "unknown", origin: "t", error: "account sequence mismatch" }], answer);
     expect(r.correct).toBe(1);
   });
+
+  it("waits and retries when the API is busy", async () => {
+    let calls = 0;
+    const waits: number[] = [];
+    const busyOnce = (async () => (++calls === 1 ? new Response("{}", { status: 429 }) : Response.json({ rule: "GAS_PRICE" }))) as unknown as typeof globalThis.fetch;
+    expect(await apiAnswer("https://doctor.test", busyOnce, async (ms) => void waits.push(ms))("insufficient fee")).toBe("GAS_PRICE");
+    expect(waits).toEqual([15_000]);
+  });
 });
