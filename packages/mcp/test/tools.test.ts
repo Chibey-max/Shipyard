@@ -124,7 +124,7 @@ describe("read tools", () => {
         },
       });
     const ok = await (await connect({ fetch: answer(0) })).callTool("get_tx", { hash: HASH });
-    expect(ok.text).toContain(`https://www.explorer-testnet.me/en_US/transactions/${HASH}?netType=hub`);
+    expect(ok.text).toContain(`https://www.explorer-testnet.me/en-US/transactions/${HASH}?netType=hub`);
     expect(ok.text).not.toContain("doctor");
     const bad = await (await connect({ fetch: answer(13) })).callTool("get_tx", { hash: HASH });
     expect(bad.text).toContain("Call the doctor tool");
@@ -242,7 +242,7 @@ describe("deploy refusals (MCP-02)", () => {
     expect(res.isError).toBe(false);
     expect(sent).toEqual(["upload", "instantiate"]);
     expect(res.data).toMatchObject({ deployed: true, address: "me1contract", codeId: 7 });
-    expect(res.text).toContain("https://www.explorer-testnet.me/en_US/transactions/");
+    expect(res.text).toContain("https://www.explorer-testnet.me/en-US/transactions/");
     expect(existsSync(join(d, "deployments.json"))).toBe(true);
   });
 });
