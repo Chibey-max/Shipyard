@@ -86,7 +86,8 @@ export class HubClient {
     let res: Response;
     try {
       res = await this.fetchImpl(this.baseUrl.replace(/\/$/, "") + path, {
-        headers: { accept: "application/json" },
+        // ME's gateways answer 403 to requests without a User-Agent, which Workers does not add.
+        headers: { accept: "application/json", "user-agent": "shipyard-attester/0.1.0" },
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (e) {
