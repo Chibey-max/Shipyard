@@ -103,6 +103,13 @@ if (meetsLevel(id, 1)) console.log("verified person");
 
 ## CLI
 
+```bash
+npm install -g @shipyard-me/cli     # gives you the `shipyard` command
+npx @shipyard-me/cli meid me1...    # or run it once without installing
+```
+
+`npx shipyard` (without the scope) is an unrelated npm package; use the scoped name.
+
 Run from a project folder (Foundry or CosmWasm). Add `--json` to any command for machine output;
 `--network mainnet` works for reads only.
 
@@ -154,6 +161,22 @@ a tiny MEC transfer with a one-time memo.
 | `POST /attest` | Checks the proof and the ME ID, returns an EIP-712 signature valid 30 days |
 | `POST /relay` | Submits 2 signatures to the registry; the relayer pays the gas |
 | `GET /health` | Signer address, chain and registry; `?deep=1` also pings ME Hub |
+
+Live testnet signers (registry `0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F`):
+
+| Signer | Host | URL |
+| --- | --- | --- |
+| 1, also the relayer | Render | `https://shipyard-attester-render.onrender.com` |
+| 2 | Cloudflare Workers | `https://shipyard-attester.shipyard-me-attester.workers.dev` |
+| 3 | Vercel | `https://shipyard-attester.vercel.app` |
+
+```bash
+export SHIPYARD_SIGNERS=https://shipyard-attester-render.onrender.com,https://shipyard-attester.shipyard-me-attester.workers.dev,https://shipyard-attester.vercel.app
+export SHIPYARD_RELAYER=https://shipyard-attester-render.onrender.com
+shipyard attest 0xYourAddress --min-level 1 --relay
+```
+
+Render's free tier sleeps when idle, so the first request after a quiet spell can take about a minute.
 
 Request and error formats, sub-accounts, rate limits and how to run a signer:
 [`services/attester/README.md`](services/attester/README.md).
