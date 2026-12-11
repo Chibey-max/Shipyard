@@ -1,6 +1,6 @@
 {
   "name": "@shipyard-me/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "shipyard: ME Network chain commands (meid, balance, tx, convert, compile, test, deploy, attest)",
   "license": "MIT",
   "type": "module",
