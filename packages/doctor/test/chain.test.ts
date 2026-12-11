@@ -35,7 +35,7 @@ describe("Doctor chain tools (DOC-03)", () => {
 
   it("tx_lookup: code, codespace, log and explorer link", async () => {
     const r = await new ChainTools({ fetch: hub() }).run("tx_lookup", { hash: HASH });
-    expect(r).toMatchObject({ height: 77, ok: false, code: 13, codespace: "sdk", rawLog: "insufficient fees", explorer: `https://www.explorer-testnet.me/en_US/transactions/${HASH}?netType=hub` });
+    expect(r).toMatchObject({ height: 77, ok: false, code: 13, codespace: "sdk", rawLog: "insufficient fees", explorer: `https://www.explorer-testnet.me/en-US/transactions/${HASH}?netType=hub` });
   });
 
   it("chain_params: chain ID and module params; missing modules are left out", async () => {
