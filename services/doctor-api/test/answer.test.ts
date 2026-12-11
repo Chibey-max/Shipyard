@@ -170,6 +170,18 @@ describe("groqChat", () => {
   }
   const ok = (content = '{"known":false}') => Response.json({ choices: [{ message: { content } }], usage: { total_tokens: 321 } });
 
+  it("waits out a short rate limit on the best model instead of falling back", async () => {
+    let n = 0;
+    const waits: number[] = [];
+    const { f, calls } = groq(["openai/gpt-oss-120b", "openai/gpt-oss-20b"], () => (n++ === 0 ? new Response("", { status: 429, headers: { "retry-after": "7" } }) : ok()));
+    const r = await groqChat("k", f, undefined, async (ms) => void waits.push(ms))([]);
+    expect(r.model).toBe("openai/gpt-oss-120b");
+    expect(waits).toEqual([7_000]);
+    expect(calls).toEqual(["openai/gpt-oss-120b", "openai/gpt-oss-120b"]);
+    const long = groq(["openai/gpt-oss-120b", "openai/gpt-oss-20b"], (m) => (m === "openai/gpt-oss-120b" ? new Response("", { status: 429, headers: { "retry-after": "50" } }) : ok()));
+    expect((await groqChat("k", long.f, undefined, async () => undefined)([])).model).toBe("openai/gpt-oss-20b");
+  });
+
   it("falls back to the next model the key can use, and reports tokens", async () => {
     const { f, calls } = groq(["openai/gpt-oss-120b", "openai/gpt-oss-20b"], (m) => (m === "openai/gpt-oss-120b" ? new Response("{}", { status: 503 }) : ok()));
     expect(await groqChat("k", f)([{ role: "user", content: "x" }])).toEqual({ model: "openai/gpt-oss-20b", content: '{"known":false}', tokens: 321 });
