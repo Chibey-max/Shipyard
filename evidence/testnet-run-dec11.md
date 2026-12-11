@@ -142,3 +142,25 @@ tester wallet beyond fees.
   main address or its linked sub-account, and linking a sub-account is done in ME Pass. Covered by
   Foundry tests (`test_secondWalletOfSamePersonIsBlocked`) until a linked sub-account exists.
 - MetaMask, Keplr and ME Pass in a browser (ATT-02): needs the website's Verify page.
+
+## 5. Hosted signers (ATT-03, ATT-05)
+
+Signer s1 on Render (`https://shipyard-attester-render.onrender.com`, also the relayer) and s2 on
+Cloudflare Workers (`https://shipyard-attester.shipyard-me-attester.workers.dev`). Both report
+`"hub":"ok"` on `/health?deep=1`. The first Workers deploy failed to read ME Hub ("Illegal invocation",
+then HTTP 403): the hub client now calls `fetch` unbound and sends a User-Agent.
+
+```
+$ SHIPYARD_SIGNERS=<render>,<cloudflare> SHIPYARD_RELAYER=<render> shipyard attest 0xA303...Fa84 --min-level 1 --relay
+Proof signed by 2 of 2 signers
+Subject   0xA303cDd810eCeFc14Fc6Fd8830d22A106b20Fa84
+Level     1
+Expires   2027-01-10T07:58:20.000Z
+Nonce     0x886694cc8f452b861fc2c1fd2f6d12a4795daaa7feef2a2232bec042ff9877b6
+Submitted to MeIdRegistry: 0xaf23715d96dee7b50def6f8ddbd48a3e0b72c272b19f94ea49d2881587f47da8
+Explorer  https://www.explorer-testnet.me/en_US/transactions/4D1923A584A96DFF9CFEE6FB8922CB46A84FD70721AED9066FC6D72729EB170C?netType=hub
+```
+
+## 6. Published
+
+- `shipyard-me-id` 0.1.0 on crates.io (RUST-08), Dec 11.
