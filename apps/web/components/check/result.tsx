@@ -204,7 +204,7 @@ export async function ContractSees({ addr }: { addr: Addresses }) {
         <h2 id="sees-title" className="text-[22px] font-semibold tracking-[-0.02em]">
           What your contract sees
         </h2>
-        <a href={`https://www.explorer-testnet.me/en_US/accountDetails/${addr.me1}`} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1.5 text-[14px] text-muted hover:text-text">
+        <a href={`https://www.explorer-testnet.me/en-US/accountDetails/${addr.me1}`} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1.5 text-[14px] text-muted hover:text-text">
           Open in the explorer
           <ExternalIcon className="size-3.5" />
         </a>
