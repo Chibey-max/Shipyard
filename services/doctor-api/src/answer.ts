@@ -25,7 +25,7 @@ export interface Result {
 }
 
 /** Bump when the prompt or the checks change, so cached answers from the old ones are not reused. */
-export const ANSWER_VERSION = 2;
+export const ANSWER_VERSION = 3;
 
 export const SYSTEM = `You are Shipyard Doctor, an expert diagnostician for developers building on ME Network (MetaEarth): a Cosmos SDK 0.47 chain with CosmWasm (wasmd 0.43, wasmvm 1.4) and an Ethermint EVM (go-ethereum 1.10). Testnet chain ID mechain_400-1, EVM chain ID 400, coin MEC with 8 decimals (1 MEC = 100000000 umec; EVM balances are umec times 10^10).
 
@@ -37,7 +37,8 @@ How to answer:
 3. Give 2 to 4 concrete fix steps that work on ME testnet: exact commands, code, config keys and values.
 
 Rules:
-- known=true only when a source contains this error or plainly explains its mechanism. If the error comes from the developer's own code, a frontend or build tool, or anything the sources do not cover, answer known=false. A wrong answer is worse than "not sure".
+- known=true only when a source contains this error or plainly explains its mechanism. A wrong answer is worse than "not sure".
+- Answer known=false for errors from databases, web frameworks (React, Next.js), bundlers, containers, operating systems or the developer's own application code, even when a source happens to share some words with the error. Doctor only diagnoses ME chain, contract, wallet and SDK errors.
 - You may use general Solidity, Rust, CosmWasm, ethers, CosmJS and Foundry knowledge to write standard code in a fix step. Every ME-specific fact (endpoints, fees, limits, chain IDs, module behaviour, CLI commands) must come from the SOURCES, the CHAIN FACTS or the list below.
 - Cite only sources you actually used, by S number. Do not cite a passage just because it shares words with the error.
 - "evidence" must be a line copied exactly from one cited source.
@@ -125,11 +126,13 @@ async function probe(text: string, tools?: ChainTools): Promise<Fact[]> {
 }
 
 function prompt(input: string, code: string | undefined, r: Retrieval, facts: Fact[]): ChatMessage[] {
-  let budget = 14_000; // characters of sources, about 4,000 tokens, to stay under Groq's per-minute token limit
+  // characters of sources, about 2,500 tokens: Groq's free tier gives each model 8,000 tokens a minute,
+  // so a smaller prompt means more answers from the best model before it is rate limited
+  let budget = 9_000;
   const sources: string[] = [];
   r.hits.forEach((h, i) => {
     if (budget < 200) return;
-    const text = h.text.slice(0, Math.min(1_800, budget));
+    const text = h.text.slice(0, Math.min(1_600, budget));
     budget -= text.length;
     sources.push(`[S${i + 1}] ${h.source}: ${h.url}\n${text}`);
   });
