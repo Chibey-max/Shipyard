@@ -1,6 +1,6 @@
 import { FetchRequest, JsonRpcProvider, type JsonRpcApiProviderOptions } from "ethers";
 
-export const USER_AGENT = "shipyard/0.1.0";
+export const USER_AGENT = "shipyard/0.1.1";
 
 /**
  * A JSON-RPC provider that sends a User-Agent. ME's public gateways answer 403 Forbidden to
