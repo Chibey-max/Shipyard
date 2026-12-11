@@ -75,9 +75,11 @@ Checked live while running the SDK, CLI, MCP and Doctor testnet suites.
   `transfer.sender` works. The attester's ME Pass transfer proof now searches on `transfer.sender`.
 - **EVM balances are 18 decimals.** `eth_getBalance` for an account with 393460151 umec returns
   3934601510000000000: umec times 10^10. Divide by 10^18 for MEC on the EVM side.
-- **Explorer links.** The explorer is a single-page app routed as `/en_US/transactions/<HASH>?netType=hub`
-  and `/en_US/accountDetails/<me1>`. Its search only takes 64-hex Cosmos hashes and me1 addresses.
-  The SDK's `explorerTx` and `explorerAddress` now build these.
+- **Explorer links.** The explorer is a single-page app routed as `/en-US/transactions/<HASH>?netType=hub`
+  and `/en-US/accountDetails/<me1>`. Its search only takes 64-hex Cosmos hashes and me1 addresses.
+  The SDK's `explorerTx` and `explorerAddress` build these. On Dec 11 the explorer changed its
+  language segment from `en_US` to `en-US`: old `/en_US/...` links now land on "Page Not Found".
+  Checked in a browser with deploy tx `766EFD5F...F49B` and a me1 account page.
 - **Mainnet port 1317** on 118.175.0.247 is a different chain, `gc_20-1`, with prefix `gc`: an me1
   address there fails with `invalid Bech32 prefix; expected gc, got me`. Use 11317.
 - **Slow reads.** An ME ID read takes about 4 seconds and now and then passes 10. SDK reads now get

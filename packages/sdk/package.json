@@ -1,6 +1,6 @@
 {
   "name": "@shipyard-me/sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "ME Network SDK: chain client, ME ID reads, address and MEC conversion, attest client",
   "license": "MIT",
   "type": "module",

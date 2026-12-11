@@ -57,9 +57,10 @@ export const DEFAULT_GAS_LIMIT = 500_000;
 /**
  * Explorer links. The explorer is a single-page app routed as `/:lang/transactions/:hash` and
  * `/:lang/accountDetails/:address` (read from its route table, Dec 7 2026). Its search only
- * takes 64-hex Cosmos hashes and me1 addresses.
+ * takes 64-hex Cosmos hashes and me1 addresses. The language segment changed from `en_US` to
+ * `en-US` on Dec 11 2026; the old form now shows "Page Not Found".
  */
-const EXPLORER_LANG = "en_US";
+const EXPLORER_LANG = "en-US";
 
 export function explorerTx(net: Network, hash: string): string {
   return `${net.explorer}/${EXPLORER_LANG}/transactions/${hash.replace(/^0x/i, "").toUpperCase()}?netType=hub`;
