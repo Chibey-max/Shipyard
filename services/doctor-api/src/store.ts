@@ -60,11 +60,25 @@ export class Store {
   }
 
   /** Full-text search. `query` is an FTS5 expression. */
-  search(query: string, limit = 8): Hit[] {
+  search(query: string, limit = 8, sourcePrefix?: string): Hit[] {
     if (!query) return [];
+    const only = sourcePrefix ? "and source like ? " : "";
+    const args: (string | number)[] = sourcePrefix ? [query, `${sourcePrefix}%`, limit] : [query, limit];
     return this.db
-      .prepare("select source, path, url, text, bm25(chunks, 0, 2, 0, 1) as rank from chunks where chunks match ? order by rank limit ?")
-      .all(query, limit) as unknown as Hit[];
+      .prepare(`select source, path, url, text, bm25(chunks, 0, 2, 0, 1) as rank from chunks where chunks match ? ${only}order by rank limit ?`)
+      .all(...args) as unknown as Hit[];
+  }
+
+  /**
+   * True when an indexed CLI source (a cobra command under client/cli) defines a command named
+   * `name`, so an answer may tell the developer to run `med ... <name>`.
+   */
+  hasCliCommand(name: string): boolean {
+    if (!/^[a-z][a-z0-9-]*$/.test(name)) return false;
+    const phrase = `"${name.split("-").join(" ")}"`;
+    const use = new RegExp(`Use:\\s*"${name}(\\s|")`);
+    const rows = this.db.prepare("select path, text from chunks where chunks match ? limit 200").all(`use ${phrase}`) as { path: string; text: string }[];
+    return rows.some((r) => /client\/cli\//.test(r.path) && use.test(r.text));
   }
 
   stats(): IndexStats {
