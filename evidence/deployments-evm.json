@@ -10,7 +10,7 @@
       "network": "testnet",
       "chainId": 400,
       "deployedAt": "2026-12-08T18:55:11.784Z",
-      "explorer": "https://www.explorer-testnet.me/en_US/transactions/E1F171F4FB25300B0D3B21F9A6F5538F125768A1ADBAC5BC6C9FDF04D728A94E?netType=hub"
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/E1F171F4FB25300B0D3B21F9A6F5538F125768A1ADBAC5BC6C9FDF04D728A94E?netType=hub"
     },
     {
       "name": "OneHumanOneVotePoll",
@@ -22,7 +22,7 @@
       "network": "testnet",
       "chainId": 400,
       "deployedAt": "2026-12-08T20:49:54.521Z",
-      "explorer": "https://www.explorer-testnet.me/en_US/transactions/FCBDB7EC455123D5B411C7C24DC0988E39F4482AA2FE8B00F61529C20B603396?netType=hub"
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/FCBDB7EC455123D5B411C7C24DC0988E39F4482AA2FE8B00F61529C20B603396?netType=hub"
     },
     {
       "name": "MeIdMembership",
@@ -34,7 +34,7 @@
       "network": "testnet",
       "chainId": 400,
       "deployedAt": "2026-12-09T15:58:56.052Z",
-      "explorer": "https://www.explorer-testnet.me/en_US/transactions/E7A5899EC3DA769F442AB6B36FF7D359C8670CB3AE774D8FBFA5697C6777CCB5?netType=hub"
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/E7A5899EC3DA769F442AB6B36FF7D359C8670CB3AE774D8FBFA5697C6777CCB5?netType=hub"
     }
   ]
 }
