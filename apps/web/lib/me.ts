@@ -61,12 +61,12 @@ export function shorten(s: string, head = 6, tail = 5): string {
 
 /** Explorer routes, read from its route table (see the SDK's networks.ts). */
 export function explorerTx(hash: string): string {
-  return `${TESTNET.explorer}/en_US/transactions/${hash.replace(/^0x/i, "").toUpperCase()}?netType=hub`;
+  return `${TESTNET.explorer}/en-US/transactions/${hash.replace(/^0x/i, "").toUpperCase()}?netType=hub`;
 }
 
 /** The explorer resolves me1 addresses only. */
 export function explorerAddress(address: string): string {
-  return `${TESTNET.explorer}/en_US/accountDetails/${isMe1(address) ? address : toMe1(address)}`;
+  return `${TESTNET.explorer}/en-US/accountDetails/${isMe1(address) ? address : toMe1(address)}`;
 }
 
 export const LEVEL_NAMES: Record<number, string> = { 0: "Unverified", 1: "Real person", 2: "Advanced" };
