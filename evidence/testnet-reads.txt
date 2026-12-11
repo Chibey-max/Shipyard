@@ -33,13 +33,13 @@ Testnet ME IDs: https://www.mec.me/en-US/faucet
 $ shipyard balance me1penezqay9fp9fl2y2we02za79jvz97lynscn6y
 3.93460151 MEC  (393460151 umec)
 Address  me1penezqay9fp9fl2y2we02za79jvz97lynscn6y
-Explorer https://www.explorer-testnet.me/en_US/accountDetails/me1penezqay9fp9fl2y2we02za79jvz97lynscn6y
+Explorer https://www.explorer-testnet.me/en-US/accountDetails/me1penezqay9fp9fl2y2we02za79jvz97lynscn6y
 [exit 0]
 
 $ shipyard balance 0x0e679103a42a4254fd4453B2f50bBe2c9822FBE4
 3.93460151 MEC  (393460151 umec)
 Address  me1penezqay9fp9fl2y2we02za79jvz97lynscn6y
-Explorer https://www.explorer-testnet.me/en_US/accountDetails/me1penezqay9fp9fl2y2we02za79jvz97lynscn6y
+Explorer https://www.explorer-testnet.me/en-US/accountDetails/me1penezqay9fp9fl2y2we02za79jvz97lynscn6y
 [exit 0]
 
 $ shipyard tx 371A6A8A619149DDE267F185BD291397A59192397B9DC2DB4825E07F35277331
@@ -49,7 +49,7 @@ Height   5725680
 Time     2026-12-07T19:42:02Z
 Gas      126157 / 290553
 Messages MsgSend
-Explorer https://www.explorer-testnet.me/en_US/transactions/371A6A8A619149DDE267F185BD291397A59192397B9DC2DB4825E07F35277331?netType=hub
+Explorer https://www.explorer-testnet.me/en-US/transactions/371A6A8A619149DDE267F185BD291397A59192397B9DC2DB4825E07F35277331?netType=hub
 [exit 0]
 
 ## shipyard-mcp over stdio
@@ -63,7 +63,7 @@ DID hash 0xef16654c6be1e088934b709b4fcadd54e933d53b6b17e9afba6d90248faa94a0 (one
 ## get_balance {"address":"me1penezqay9fp9fl2y2we02za79jvz97lynscn6y"}
 3.93460151 MEC  (393460151 umec)
 Address  me1penezqay9fp9fl2y2we02za79jvz97lynscn6y
-Explorer https://www.explorer-testnet.me/en_US/accountDetails/me1penezqay9fp9fl2y2we02za79jvz97lynscn6y
+Explorer https://www.explorer-testnet.me/en-US/accountDetails/me1penezqay9fp9fl2y2we02za79jvz97lynscn6y
 
 ## get_tx {"hash":"371A6A8A619149DDE267F185BD291397A59192397B9DC2DB4825E07F35277331"}
 Success
@@ -72,7 +72,7 @@ Height   5725680
 Time     2026-12-07T19:42:02Z
 Gas      126157 / 290553
 Messages MsgSend
-Explorer https://www.explorer-testnet.me/en_US/transactions/371A6A8A619149DDE267F185BD291397A59192397B9DC2DB4825E07F35277331?netType=hub
+Explorer https://www.explorer-testnet.me/en-US/transactions/371A6A8A619149DDE267F185BD291397A59192397B9DC2DB4825E07F35277331?netType=hub
 
 ## chain_query {"path":"/cosmos/base/tendermint/v1beta1/node_info"}
 {"default_node_info":{"protocol_version":{"p2p":"8","block":"11","app":"0"},"default_node_id":"de03ac9fa04bbee305ed3c025996cfbf34801a9e","listen_addr":"tcp://0.0.0.0:26656","network":"mechain_400-1","version":"0.37.5","channels":"QCAhIiMwOGBhAA==","moniker":"node2","other":{"tx_index":"on","rpc_address":"tcp://0.0.0.0:26657"}},"application_version":{"name":"me-hub","app_name":"med","version":"v2.0.18-8-g11ff9c02","git_commit":"11ff9c02982d421e5224ac1c759fabf900795e77","build_tags":"netgo,ledger","go_version":"go version go1.24.11 linux/amd64","build_deps":[{"path":"cloud.google.com/go","versio
