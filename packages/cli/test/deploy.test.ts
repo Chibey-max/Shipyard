@@ -129,7 +129,7 @@ describe("shipyard deploy CosmWasm", () => {
     await deploy(ctx({ cwd: d, run: cosmRunner(d).run, env: { SHIPYARD_MNEMONIC: "x" } }), { args: "{}", yes: true }, deployers);
     const file = JSON.parse(readFileSync(join(d, "deployments.json"), "utf8"));
     expect(file.deployments).toHaveLength(2);
-    expect(file.deployments[0].explorer).toBe(`https://www.explorer-testnet.me/en_US/transactions/${"1A57".repeat(16)}?netType=hub`);
+    expect(file.deployments[0].explorer).toBe(`https://www.explorer-testnet.me/en-US/transactions/${"1A57".repeat(16)}?netType=hub`);
   });
 });
 
@@ -168,7 +168,7 @@ describe.skipIf(!haveAnvil)("shipyard deploy Solidity on Anvil (chain 400)", () 
     expect(out).toMatchObject({ deployed: true, kind: "solidity", chainId: 400, name: "MeIdRegistry" });
     // the explorer cannot open 0x hashes: the link uses the Cosmos hash that carried the EVM tx
     expect(out.cosmosTxHash).toBe("C".repeat(64));
-    expect(out.explorer).toBe(`https://www.explorer-testnet.me/en_US/transactions/${"C".repeat(64)}?netType=hub`);
+    expect(out.explorer).toBe(`https://www.explorer-testnet.me/en-US/transactions/${"C".repeat(64)}?netType=hub`);
     expect(r.calls).toEqual(["forge test", "forge build"]);
     const p = new JsonRpcProvider(rpc, 400, { staticNetwork: true });
     expect(await p.getCode(out.address)).not.toBe("0x");
