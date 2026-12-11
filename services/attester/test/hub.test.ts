@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { HubClient, HubError, isDidNotFound, parseLevel } from "../src/hub.ts";
 import { FakeHub } from "./helpers.ts";
 
@@ -42,6 +42,26 @@ describe("HubClient.meId", () => {
     expect(parseLevel("KYC_LEVEL_FIVE")).toBe(5);
     expect(parseLevel(3)).toBe(3);
     expect(parseLevel("bogus")).toBe(0);
+  });
+});
+
+describe("HubClient default fetch", () => {
+  it("calls the global fetch unbound, as Cloudflare Workers requires", async () => {
+    // Workers throws "Illegal invocation" when fetch runs with another object as `this`.
+    const strict = vi.fn(function (this: unknown, _url: string, _init?: RequestInit) {
+      if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+      return Promise.resolve(Response.json({ info: { did: "d", address: "me1x", status: 1, kyc_level: "1" } }));
+    });
+    vi.stubGlobal("fetch", strict);
+    try {
+      const r = await new HubClient("https://hub.test").meId(ADDR);
+      expect(r).toMatchObject({ active: true, level: 1 });
+      expect(strict).toHaveBeenCalledOnce();
+      const init = (strict.mock.calls[0] as unknown[])[1] as RequestInit;
+      expect((init.headers as Record<string, string>)["user-agent"]).toMatch(/^shipyard-attester\//);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
