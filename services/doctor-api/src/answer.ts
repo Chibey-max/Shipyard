@@ -33,7 +33,6 @@ Cite every source you used by its S number. Keep fix steps concrete: commands, v
 Use only URLs, endpoints, command names and flags that appear in the SOURCES or in this list of ME testnet facts. Never invent one:
 - Hub REST https://beta-hub-1317.explorer-testnet.me, RPC https://beta-hub-26657.explorer-testnet.me, EVM JSON-RPC https://beta-hub-8545.explorer-testnet.me
 - Explorer https://www.explorer-testnet.me, faucet https://www.mec.me/en-US/faucet
-- Shipyard CLI, read-only lookups only: shipyard meid <address>, shipyard balance <address>, shipyard tx <hash>, shipyard convert <address>
 - ME Hub's own CLI binary is med (for example med query account <address>)`;
 
 /** Hosts an answer may link to besides its cited sources. */
@@ -178,7 +177,8 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
     steps.push({ label: "AI answer", status: "done", note: `${reply.model}, cites ${cited.length} source${cited.length === 1 ? "" : "s"}${dropped ? `; ${dropped} unbacked step${dropped === 1 ? "" : "s"} removed` : ""}` });
     result = { status: 200, body: withFlat({ state: "answered", diagnosis, findings: [], facts, steps, input: local.input, via: "api" }) };
   } else {
-    result = unknown([{ label: "AI answer", status: "done", note: `${reply.model} found no backed answer, so Doctor will not guess` }], facts);
+    const why = j?.known !== true ? "said the sources do not explain it" : !cited.length ? "cited no source" : !fix.length ? "gave no fix step Doctor could back" : "gave no cause";
+    result = unknown([{ label: "AI answer", status: "done", note: `${reply.model} ${why}, so Doctor will not guess` }], facts);
   }
   deps.store.cache(key, JSON.stringify(result.body));
   return result;
