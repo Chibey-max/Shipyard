@@ -147,6 +147,8 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
     reply = await deps.chat(prompt(local.input, code, r, facts));
   } catch (e) {
     if (e instanceof GroqLimitError) return { status: 429, body: { state: "busy" } };
+    // the AI service's own error, never the user's input
+    console.log(JSON.stringify({ event: "ai_failed", message: (e as Error).message.slice(0, 300) }));
     return unknown([{ label: "AI answer", status: "failed", note: "the AI service did not answer" }], facts);
   }
   deps.budget.spend(reply.tokens);
