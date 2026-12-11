@@ -122,3 +122,18 @@ Found while deploying the registry, the poll and the CosmWasm templates.
   `1788228745701` (main `me1q6r98...x5p`, sub-account `me1ya7x...yrc`) and refuses another ME ID's
   sub-account with `NotSubAccount` (RUST-04). The sub-account itself has no ME ID record of its own,
   which confirms section 2. Output in `evidence/testnet-deploys.md`.
+
+## 9. A real testnet ME ID end to end (Dec 11, 2026)
+
+- **ME Pass shows mainnet.** A wallet with the ME ID badge in ME Pass had its ME ID and balance on
+  mainnet only (testnet: no ME ID, 0 MEC). Testnet ME IDs come from the "Testnet ME ID" tab of
+  https://www.mec.me/en-US/faucet (email code), which gave a fresh address a level-1 ME ID at once.
+- **ME Pass keys are eth_secp256k1.** ME Pass labels its addresses "Keccak-256": the me1 address is
+  the last 20 bytes of keccak256 of the public key, the same bytes as the 0x address. Cosmos
+  transactions from such a key need `/ethermint.crypto.v1.ethsecp256k1.PubKey` and a signature over
+  keccak256 of the sign doc; CosmJS's default secp256k1 signer gives a different address.
+- **SCT deposits work.** `MsgDoFixedDepositForSctPrompt { account, principal, term }` with 0.01 MEC,
+  term 1 from a level-1 ME ID went through (deposit 23, region `me_earth`, rate 0.3, unlocks after one
+  day). The contract-allowed `FixedDepositForSctPrompt` query then returns it, and `require_bond`
+  passes, refuses a larger minimum, a later lock date and another owner (RUST-05).
+- Output: `evidence/testnet-run-dec11.md`.
