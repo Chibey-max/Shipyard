@@ -80,6 +80,9 @@ importers:
       '@cosmjs/stargate':
         specifier: ~0.38.1
         version: 0.38.1
+      '@shipyard-me/doctor':
+        specifier: workspace:*
+        version: link:../doctor
       '@shipyard-me/sdk':
         specifier: workspace:*
         version: link:../sdk
@@ -223,6 +226,34 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  services/doctor-api:
+    dependencies:
+      '@hono/node-server':
+        specifier: ^2.1.11
+        version: 2.1.11(hono@4.13.23)
+      '@shipyard-me/doctor':
+        specifier: workspace:*
+        version: link:../../packages/doctor
+      '@shipyard-me/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      hono:
+        specifier: ^4.13.23
+        version: 4.13.23
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15))
 
 packages:
 

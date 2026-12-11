@@ -1,7 +1,7 @@
 # @shipyard-me/cli
 
-The `shipyard` chain commands for ME Network (CLI-03, CLI-04, CLI-05). Patrick's CLI shell
-(help, config, `login`, `notify`, `doctor`) and the `create-me-dapp` scaffolder wrap these.
+The `shipyard` command for ME Network: chain commands (CLI-03 to CLI-05), Doctor (CLI-06) and the
+shell around them: help, a config file and colour (CLI-08). `create-me-dapp` starts a project.
 
 Start a project with `npx create-me-dapp my-app`, then run these commands from inside it.
 
@@ -17,8 +17,40 @@ Start a project with `npx create-me-dapp my-app`, then run these commands from i
 | `shipyard test` | `forge test` or `cargo test`. |
 | `shipyard deploy` | Testnet only. Runs tests, compiles, asks to confirm, deploys, appends to `deployments.json`. |
 | `shipyard attest <address>` | Gets a 2-of-3 ME ID attestation for `MeIdRegistry`, optionally relays it. |
+| `shipyard doctor [folder \| "<error>" \| --tx <hash>]` | ME traps in a project, or the cause and fix of an error or failed transaction. |
+| `shipyard config [list \| get \| set \| unset \| path]` | Defaults for network, signers, relayer, doctorUrl and color. |
 
 Add `--json` to any command for machine output. `--network mainnet` works for reads only.
+`shipyard help <command>` explains each command; `--version` prints the version.
+
+## Doctor
+
+```
+shipyard doctor                                   # scan this project for ME traps
+shipyard doctor "Stargate queries are disabled"   # cause, fix steps, evidence, sources
+shipyard doctor --tx 766EFD5F...F49B              # why a transaction failed
+```
+
+The 21 rules answer known ME traps instantly and offline. An error no rule knows goes to the Doctor
+API (`SHIPYARD_DOCTOR_URL`, or the hosted one), which searches ME's own code and docs and answers only
+with cited sources, the same answer the website gives. Doctor says it is not sure rather than guess.
+`--offline` keeps it to the rules. When any other command fails in a terminal, the CLI offers to ask
+Doctor about the error.
+
+## Config and colour
+
+```
+shipyard config set signers https://a.example,https://b.example,https://c.example
+shipyard config set doctorUrl https://doctor.example
+shipyard config            # every setting and where it comes from
+```
+
+The file lives at `~/.config/shipyard/config.json` (`%APPDATA%\shipyard\config.json` on Windows, or
+`SHIPYARD_CONFIG`). Flags beat environment variables, which beat the file. Keys and mnemonics are never
+stored there; they stay in `SHIPYARD_EVM_KEY` and `SHIPYARD_MNEMONIC`.
+
+Colour is on in a terminal and off in CI, with `NO_COLOR`, `TERM=dumb`, `--no-color`, `--json` or
+`shipyard config set color never`. `FORCE_COLOR=1` or `color always` turns it on.
 
 ## Deploy
 

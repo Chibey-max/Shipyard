@@ -22,7 +22,9 @@ export function fakeRunner(codes: Record<string, number> = {}, onRun?: (cmd: str
 }
 
 export function ctx(over: Partial<Context> = {}): Context {
-  return { net: TESTNET, cwd: tempDir(), env: {}, run: fakeRunner().run, confirm: null, log: () => {}, ...over };
+  // a config file of its own, so a developer's real ~/.config/shipyard never leaks into tests
+  const env = { SHIPYARD_CONFIG: join(tempDir(), "config.json") };
+  return { net: TESTNET, cwd: tempDir(), run: fakeRunner().run, confirm: null, log: () => {}, ...over, env: { ...env, ...over.env } };
 }
 
 export function mockFetch(routes: Record<string, unknown | ((u: URL) => Response)>): typeof fetch {
