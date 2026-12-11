@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import { answer, type DoctorDeps } from "../src/answer.ts";
+import { GroqLimitError, groqChat, type Chat, type ChatMessage } from "../src/groq.ts";
+import { Budget, FREE_TIER, fingerprint } from "../src/limits.ts";
+import { Store } from "../src/store.ts";
+
+const SEQ = "account sequence mismatch, expected 12, got 11: incorrect account sequence";
+
+function store(): Store {
+  const s = new Store();
+  s.insert([
+    { source: "ethermint (ME fork)", path: "app/ante/sigverify.go", url: "https://github.com/openmetaearth/ethermint/blob/main/app/ante/sigverify.go#L1-L40", text: "app/ante/sigverify.go\nif sig.Sequence != acc.GetSequence() { return errorsmod.Wrapf(ErrWrongSequence, \"account sequence mismatch, expected %d, got %d\") } // incorrect account sequence" },
+    { source: "me-docs", path: "docs/tx.md", url: "https://github.com/openmetaearth/me-docs/blob/main/docs/tx.md#L1-L40", text: "docs/tx.md\nEach account sequence must match; on a mismatch wait for the pending transaction and query the account again. incorrect" },
+  ]);
+  return s;
+}
+
+function chatSaying(reply: unknown, seen: ChatMessage[][] = []): Chat {
+  return async (m) => {
+    seen.push(m);
+    return { model: "openai/gpt-oss-120b", content: typeof reply === "string" ? reply : JSON.stringify(reply), tokens: 900 };
+  };
+}
+
+const good = { known: true, cause: "Two transactions from one account used the same sequence.", fix: ["Wait for the pending transaction", "Query the account sequence and resend"], sources: ["S1", "S2"], evidence: "account sequence mismatch, expected %d, got %d" };
+
+describe("Doctor answer (DOC-04)", () => {
+  it("answers from rules without touching search or the AI", async () => {
+    let called = 0;
+    const r = await answer({ error: "Stargate queries are disabled" }, { store: store(), budget: new Budget(), chat: async () => (called++, Promise.reject(new Error())) });
+    expect(r.body).toMatchObject({ state: "answered", via: "rules", known: true, rule: "STARGATE_OFF" });
+    expect(called).toBe(0);
+  });
+
+  it("gives a cited AI answer when no rule matches", async () => {
+    const seen: ChatMessage[][] = [];
+    const deps: DoctorDeps = { store: store(), budget: new Budget(), chat: chatSaying(good, seen) };
+    const r = await answer({ error: SEQ, source: "cli" }, deps);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      state: "answered",
+      via: "api",
+      known: true,
+      cause: good.cause,
+      diagnosis: { title: "From ME's code and docs", fix: good.fix, sources: ["https://github.com/openmetaearth/ethermint/blob/main/app/ante/sigverify.go#L1-L40", "https://github.com/openmetaearth/me-docs/blob/main/docs/tx.md#L1-L40"], evidence: [{ file: "app/ante/sigverify.go" }] },
+    });
+    const user = seen[0]![1]!.content;
+    expect(user).toContain("[S1] ethermint (ME fork)");
+    expect(user).toContain(`ERROR:\n${SEQ}`);
+    expect(seen[0]![0]!.content).toContain("known=false");
+    expect(deps.budget.status()).toMatchObject({ requestsToday: 1, tokensToday: 900 });
+  });
+
+  it("reuses the answer for the same error with other numbers", async () => {
+    let calls = 0;
+    const deps: DoctorDeps = { store: store(), budget: new Budget(), chat: async (m) => (calls++, chatSaying(good)(m)) };
+    await answer({ error: SEQ }, deps);
+    const again = await answer({ error: SEQ.replace("12", "99").replace("11", "98") }, deps);
+    expect(calls).toBe(1);
+    expect(again.body.state === "answered" && again.body.steps.at(-1)).toMatchObject({ label: "Answer reused" });
+  });
+
+  it("says not sure when the model cannot back an answer or cites nothing", async () => {
+    for (const reply of [{ known: false, cause: "", fix: [], sources: [] }, { ...good, sources: [] }, { ...good, sources: ["S9"] }, "not json at all"]) {
+      const r = await answer({ error: SEQ }, { store: store(), budget: new Budget(), chat: chatSaying(reply) });
+      expect(r.body).toMatchObject({ state: "unknown", via: "api", known: false });
+    }
+  });
+
+  it("says not sure without spending AI budget when the sources are thin", async () => {
+    const deps: DoctorDeps = { store: store(), budget: new Budget(), chat: chatSaying(good) };
+    const r = await answer({ error: "my wasm contract panicked in instantiate" }, deps);
+    expect(r.body).toMatchObject({ state: "unknown", steps: [{}, { label: "ME repositories searched", note: expect.stringContaining("will not guess") }] });
+    expect(deps.budget.status().requestsToday).toBe(0);
+  });
+
+  it("is busy when the free tier is used up or Groq limits us (DOC-05)", async () => {
+    const full = new Budget({ ...FREE_TIER, perDay: 0 });
+    expect(await answer({ error: SEQ }, { store: store(), budget: full, chat: chatSaying(good) })).toEqual({ status: 429, body: { state: "busy" } });
+    const limited: Chat = async () => Promise.reject(new GroqLimitError("x"));
+    expect(await answer({ error: SEQ }, { store: store(), budget: new Budget(), chat: limited })).toEqual({ status: 429, body: { state: "busy" } });
+  });
+
+  it("answers from search alone as unknown when no AI key is set", async () => {
+    const r = await answer({ error: SEQ }, { store: store(), budget: new Budget() });
+    expect(r.body).toMatchObject({ state: "unknown", steps: [{}, {}, { label: "AI answer", status: "skipped" }] });
+  });
+});
+
+describe("free-tier budget", () => {
+  it("allows 30 a minute, 1,000 a day and 200,000 tokens a day, reset at midnight UTC", () => {
+    let now = Date.UTC(2026, 11, 11, 12, 0, 0);
+    const b = new Budget(FREE_TIER, () => now);
+    for (let i = 0; i < 30; i++) expect(b.take()).toBe(true);
+    expect(b.take()).toBe(false);
+    now += 61_000;
+    expect(b.take()).toBe(true);
+    b.spend(200_000);
+    now += 1_000;
+    expect(b.take()).toBe(false);
+    now = Date.UTC(2026, 11, 12, 0, 5, 0);
+    expect(b.take()).toBe(true);
+    expect(b.status()).toMatchObject({ requestsToday: 1, tokensToday: 0 });
+  });
+
+  it("limits each IP to 10 a minute", () => {
+    const b = new Budget();
+    for (let i = 0; i < 10; i++) expect(b.allowIp("1.2.3.4")).toBe(true);
+    expect(b.allowIp("1.2.3.4")).toBe(false);
+    expect(b.allowIp("5.6.7.8")).toBe(true);
+  });
+
+  it("fingerprints errors without their hashes, addresses and numbers", () => {
+    const a = fingerprint("error", "tx 0xABCDEF failed at height 12 for me1wzvhjux9rqfdcwspp37srdgwp5tac7wgc9jya3");
+    const b = fingerprint("error", "TX 0x1234 failed at height 99 for me1hts45hdwxtp49f6zkvx6aeq7627794y9z4hv4s");
+    expect(a).toBe(b);
+    expect(fingerprint("code", "x")).not.toBe(fingerprint("error", "x"));
+  });
+});
+
+describe("groqChat", () => {
+  it("falls back to the second model and reports tokens", async () => {
+    const models: string[] = [];
+    const f = (async (_u: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body)) as { model: string; response_format: unknown };
+      models.push(body.model);
+      expect(body.response_format).toEqual({ type: "json_object" });
+      if (body.model === "openai/gpt-oss-120b") return new Response("{}", { status: 503 });
+      return Response.json({ choices: [{ message: { content: "{\"known\":false}" } }], usage: { total_tokens: 321 } });
+    }) as unknown as typeof fetch;
+    expect(await groqChat("k", f)([{ role: "user", content: "x" }])).toEqual({ model: "llama-3.3-70b-versatile", content: "{\"known\":false}", tokens: 321 });
+    expect(models).toEqual(["openai/gpt-oss-120b", "llama-3.3-70b-versatile"]);
+  });
+
+  it("raises GroqLimitError when every model is rate limited", async () => {
+    const f = (async () => new Response("", { status: 429 })) as unknown as typeof fetch;
+    await expect(groqChat("k", f)([])).rejects.toBeInstanceOf(GroqLimitError);
+  });
+});
