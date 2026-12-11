@@ -24,16 +24,31 @@ export interface Result {
   body: ApiAnswer;
 }
 
-const SYSTEM = `You are Shipyard Doctor, a diagnostician for developers building on ME Network (MetaEarth): a Cosmos SDK chain with CosmWasm and an Ethermint EVM, testnet chain ID mechain_400-1, EVM chain ID 400, coin MEC with 8 decimals (1 MEC = 100000000 umec).
-Answer ONLY from the numbered SOURCES and the CHAIN FACTS you are given. Do not use outside knowledge about other chains.
-If the sources do not clearly explain this exact error, answer known=false. A wrong answer is worse than "not sure".
+/** Bump when the prompt or the checks change, so cached answers from the old ones are not reused. */
+export const ANSWER_VERSION = 2;
+
+export const SYSTEM = `You are Shipyard Doctor, an expert diagnostician for developers building on ME Network (MetaEarth): a Cosmos SDK 0.47 chain with CosmWasm (wasmd 0.43, wasmvm 1.4) and an Ethermint EVM (go-ethereum 1.10). Testnet chain ID mechain_400-1, EVM chain ID 400, coin MEC with 8 decimals (1 MEC = 100000000 umec; EVM balances are umec times 10^10).
+
+You get numbered SOURCES: ME's own code and docs, the upstream code ME runs (Cosmos SDK fork, wasmd, CosmWasm, go-ethereum, OpenZeppelin Contracts), and Shipyard's casebook and findings, which hold verified fixes for ME testnet. You also get CHAIN FACTS read live from ME testnet.
+
+How to answer:
+1. Find the source passage that raises or explains this exact error: the same message text, error name, error code or selector. Shipyard casebook entries are written for these errors; prefer them for fix steps when one matches.
+2. Explain the cause in one or two plain sentences for this developer's case, using the details in their error (numbers, names, addresses) and the chain facts.
+3. Give 2 to 4 concrete fix steps that work on ME testnet: exact commands, code, config keys and values.
+
+Rules:
+- known=true only when a source contains this error or plainly explains its mechanism. If the error comes from the developer's own code, a frontend or build tool, or anything the sources do not cover, answer known=false. A wrong answer is worse than "not sure".
+- You may use general Solidity, Rust, CosmWasm, ethers, CosmJS and Foundry knowledge to write standard code in a fix step. Every ME-specific fact (endpoints, fees, limits, chain IDs, module behaviour, CLI commands) must come from the SOURCES, the CHAIN FACTS or the list below.
+- Cite only sources you actually used, by S number. Do not cite a passage just because it shares words with the error.
+- "evidence" must be a line copied exactly from one cited source.
+- Only use URLs, endpoints and CLI commands that appear in the SOURCES or in this list. Never invent one:
+  - Hub REST https://beta-hub-1317.explorer-testnet.me, RPC https://beta-hub-26657.explorer-testnet.me, EVM JSON-RPC https://beta-hub-8545.explorer-testnet.me
+  - Explorer https://www.explorer-testnet.me, faucet https://www.mec.me/en-US/faucet
+  - ME Hub's CLI binary is med; only use med subcommands shown in the SOURCES (for example med query auth account <address>)
+  - Shipyard CLI commands: shipyard meid, balance, tx (reads a transaction), convert, compile, test, deploy, attest, doctor
+
 Reply with one JSON object and nothing else:
-{"known": boolean, "cause": "one or two plain sentences", "fix": ["short imperative steps"], "sources": ["S1", "S3"], "evidence": "the exact line from a source that shows the cause"}
-Cite every source you used by its S number. Keep fix steps concrete: commands, values, file names.
-Use only URLs, endpoints, command names and flags that appear in the SOURCES or in this list of ME testnet facts. Never invent one:
-- Hub REST https://beta-hub-1317.explorer-testnet.me, RPC https://beta-hub-26657.explorer-testnet.me, EVM JSON-RPC https://beta-hub-8545.explorer-testnet.me
-- Explorer https://www.explorer-testnet.me, faucet https://www.mec.me/en-US/faucet
-- ME Hub's own CLI binary is med (for example med query account <address>)`;
+{"known": boolean, "cause": "one or two plain sentences", "fix": ["short imperative steps"], "sources": ["S1", "S3"], "evidence": "exact line from a cited source"}`;
 
 /** Hosts an answer may link to besides its cited sources. */
 const ALLOWED_URL = /^https:\/\/(beta-hub-(1317|26657|8545)\.explorer-testnet\.me|www\.explorer-testnet\.me|www\.mec\.me|docs\.mec\.me|github\.com\/(openmetaearth|Chibey-max)\/)/;
@@ -44,7 +59,13 @@ const SHIPYARD_COMMANDS = new Set(["meid", "balance", "tx", "convert", "compile"
  * send anything (it only reads), or links a URL that is neither an ME endpoint nor in the cited text.
  * Prompt rules alone did not stop the model inventing these on ME testnet (Dec 11).
  */
-export function groundedStep(step: string, sourceText: string): boolean {
+export function groundedStep(step: string, sourceText: string, knownCli?: (name: string) => boolean): boolean {
+  // med <tx|query|q> <module> <command>: the command must exist in an indexed CLI source, or be quoted
+  // in the cited text. The model invented "med tx evm call" on Dec 11.
+  for (const m of step.matchAll(/\bmed\s+(tx|query|q)\s+([a-z][a-z0-9-]*)\s+([a-z][a-z0-9-]*)/g)) {
+    if (sourceText.includes(m[0])) continue;
+    if (!knownCli || !knownCli(m[3]!)) return false;
+  }
   for (const m of step.matchAll(/\bshipyard\s+([a-z][a-z-]*)(?:\s+([a-z]+))?/g)) {
     if (!SHIPYARD_COMMANDS.has(m[1]!)) return false;
     if (m[1] === "tx" && m[2] && /^(call|send|sign|broadcast|submit|exec|execute)$/.test(m[2])) return false;
@@ -54,6 +75,21 @@ export function groundedStep(step: string, sourceText: string): boolean {
     if (!ALLOWED_URL.test(url) && !sourceText.includes(url)) return false;
   }
   return true;
+}
+
+const squash = (t: string) => t.replace(/\s+/g, " ").trim();
+
+/** Keeps the model's evidence line only if it really is in a cited source, and names that file. */
+export function evidenceFrom(ev: unknown, cited: { path: string; text: string }[]): { text: string; file: string }[] {
+  if (typeof ev !== "string") return [];
+  const raw = squash(ev);
+  // the model sometimes wraps the line in quotes of its own
+  for (const line of [raw, raw.replace(/^(["'`])(.*)\1$/, "$2")]) {
+    if (line.length < 8) continue;
+    const hit = cited.find((h) => squash(h.text).includes(line));
+    if (hit) return [{ text: line.slice(0, 300), file: hit.path }];
+  }
+  return [];
 }
 
 function parseJson(s: string): Record<string, unknown> | null {
@@ -121,7 +157,7 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
 
   const mode = req.mode ?? "error";
   const code = req.code?.trim() ? req.code : undefined;
-  const key = fingerprint(mode, `${local.input}\n${code ?? ""}`);
+  const key = fingerprint(`${mode}@${ANSWER_VERSION}`, `${local.input}\n${code ?? ""}`);
   const hit = deps.store.cached(key, deps.cacheMs ?? 7 * 86_400_000);
   if (hit) {
     const r = JSON.parse(hit) as DiagnoseResponse;
@@ -159,7 +195,7 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
     .filter((h): h is NonNullable<typeof h> => Boolean(h));
   const sourceText = cited.map((h) => h.text).join("\n");
   const proposed = Array.isArray(j?.fix) ? j.fix.map(String).filter(Boolean).slice(0, 6) : [];
-  const fix = proposed.filter((f) => groundedStep(f, sourceText));
+  const fix = proposed.filter((f) => groundedStep(f, sourceText, (n) => deps.store.hasCliCommand(n)));
   const dropped = proposed.length - fix.length;
   const cause = typeof j?.cause === "string" ? j.cause.trim() : "";
 
@@ -171,7 +207,7 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
       cause,
       fix,
       sources: [...new Set(cited.map((h) => h.url))],
-      evidence: typeof j.evidence === "string" && j.evidence.trim() ? [{ text: j.evidence.trim().slice(0, 300), file: cited[0]!.path }] : [],
+      evidence: evidenceFrom(j.evidence, cited),
       also: [],
     };
     steps.push({ label: "AI answer", status: "done", note: `${reply.model}, cites ${cited.length} source${cited.length === 1 ? "" : "s"}${dropped ? `; ${dropped} unbacked step${dropped === 1 ? "" : "s"} removed` : ""}` });

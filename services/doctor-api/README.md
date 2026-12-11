@@ -12,15 +12,26 @@ GET  /health     index size, build time, AI on or off, today's budget
 
 1. **Rules first.** Doctor's 21 rules (`@shipyard-me/doctor`) answer known ME traps instantly, with no
    AI cost. A transaction hash is read from ME testnet and its log is checked against the rules.
-2. **Search.** If no rule matches, the error is searched in a full-text index of ME's own code and
-   docs: me-hub, ME's ethermint fork, me-docs, the JS and Python SDKs, openroll, and Shipyard's
-   casebook (`docs/findings.md`). Generated protobuf clients are left out.
+2. **Search.** If no rule matches, the error is searched in a full-text index of:
+   - ME's own code and docs: me-hub, ME's ethermint fork, me-docs, the JS and Python SDKs, openroll.
+   - The upstream code ME runs, at the versions in me-hub's go.mod: ME's Cosmos SDK 0.47 fork, wasmd
+     0.43, CosmWasm 1.5, go-ethereum 1.10.26, and OpenZeppelin Contracts 4.9 and 5.0. Only the files
+     that raise errors (error registries, ante handlers, the tx pool, CLI commands, the contracts).
+   - Shipyard's own docs: the casebook (`docs/doctor-casebook.md`, 32 common errors with verified
+     ME fixes), `docs/findings.md` and the package READMEs.
+
+   The best casebook entry is always passed first, and a Solidity error selector (`0xd93c0665`)
+   counts as a strong match. Generated protobuf clients are left out.
 3. **Not sure beats wrong.** If the best passages share too little with the error, Doctor answers
    "unknown" and spends no AI budget.
 4. **Cited AI answer.** Otherwise Groq (`openai/gpt-oss-120b`, then the next model the key can use) gets
-   the error, live chain facts (the transaction or ME ID the error names) and the passages, and may
-   answer only from them. An answer that cites no passage is dropped as "unknown". Each source is a
-   GitHub link to the exact lines.
+   the error, live chain facts (the transaction or ME ID the error names) and the passages. It must
+   find the passage that raises the error, explain the cause for this case and give fix steps that
+   work on ME testnet. Every ME-specific fact must come from the passages.
+5. **Checked before it is shown.** An answer that cites no passage is dropped as "unknown". A fix
+   step is removed if it names a `shipyard` command that does not exist, a `med` command no indexed
+   CLI source defines, or a URL that is neither an ME endpoint nor in the cited text. The evidence
+   line is kept only if it really is in a cited source. Each source is a GitHub link to the exact lines.
 
 The response is the website's shape (`state`, `diagnosis`, `facts`, `steps`, `via`) plus the flat
 `known`, `rule`, `cause`, `fix`, `sources` fields that shipyard-mcp 0.1.x and the eval script read.
@@ -65,4 +76,17 @@ Point the website at it with `DOCTOR_API_URL`, and the CLI and MCP server with `
 ## Test
 
 `pnpm --filter @shipyard-me/doctor-api test` covers the tar reader, the index build, search, the
-answer pipeline with a fake model, the budget and every API state.
+answer pipeline with a fake model, the grounding checks, the budget and every API state.
+
+## AI eval
+
+`eval/ai-cases.json` holds 40 errors no rule covers: 34 that ME's code explains (Cosmos SDK, EVM,
+OpenZeppelin and CosmWasm errors, one ME module error) and 6 it does not (React, Next.js, Python,
+Postgres, Docker). An answer passes when its cause and fix name the right things and it cites the
+right source; a decline case passes only when Doctor says it is not sure.
+
+```bash
+pnpm --filter @shipyard-me/doctor-api eval-ai --retrieval          # search only, no key
+pnpm --filter @shipyard-me/doctor-api eval-ai --api <doctor url>   # a running service
+GROQ_API_KEY=... pnpm --filter @shipyard-me/doctor-api eval-ai     # this checkout, no cache
+```

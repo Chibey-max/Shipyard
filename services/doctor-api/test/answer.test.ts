@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answer, groundedStep, type DoctorDeps } from "../src/answer.ts";
+import { answer, evidenceFrom, groundedStep, type DoctorDeps } from "../src/answer.ts";
 import { GroqLimitError, groqChat, type Chat, type ChatMessage } from "../src/groq.ts";
 import { Budget, FREE_TIER, fingerprint } from "../src/limits.ts";
 import { Store } from "../src/store.ts";
@@ -98,6 +98,21 @@ describe("grounding checks on fix steps", () => {
     expect(groundedStep("shipyard unpause <contract>", "")).toBe(false);
     expect(groundedStep("cast send --rpc-url https://rpc.mechain.testnet", "")).toBe(false);
     expect(groundedStep("see https://example.com/x", "docs at https://example.com/x")).toBe(true);
+  });
+
+  it("keeps med commands only when an indexed CLI defines them or a cited source shows them", () => {
+    const known = (n: string) => n === "account";
+    expect(groundedStep("med query auth account <address> --node https://beta-hub-26657.explorer-testnet.me", "", known)).toBe(true);
+    expect(groundedStep("med tx evm call <contract> <calldata> --from admin", "", known)).toBe(false);
+    expect(groundedStep("med query wstaking fixed-deposit-cfg-by-term me_earth 1", "run med query wstaking fixed-deposit-cfg-by-term", known)).toBe(true);
+    expect(groundedStep("med tx evm call x", "")).toBe(false);
+  });
+
+  it("keeps the evidence line only when a cited source really contains it", () => {
+    const cited = [{ path: "x/auth/ante/sigverify.go", text: "return errorsmod.Wrapf(\n  sdkerrors.ErrWrongSequence,   \"account sequence mismatch, expected %d, got %d\")" }];
+    expect(evidenceFrom('sdkerrors.ErrWrongSequence, "account sequence mismatch, expected %d, got %d"', cited)).toEqual([{ text: 'sdkerrors.ErrWrongSequence, "account sequence mismatch, expected %d, got %d"', file: "x/auth/ante/sigverify.go" }]);
+    expect(evidenceFrom("the chain checks your nonce carefully", cited)).toEqual([]);
+    expect(evidenceFrom(42, cited)).toEqual([]);
   });
 
   it("removes unbacked steps and says so, and gives up when none are left", async () => {
