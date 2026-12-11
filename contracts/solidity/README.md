@@ -27,6 +27,49 @@ contract Poll is MeIdGated {
 | `src/IMeIdRegistry.sol` | Interface, events and errors |
 | `src/MeIdGated.sol` | `onlyMeId(minLevel)`, `withMeId(att, sigs, minLevel)`, `oneHumanOneSeat(didHash)` (SOL-04) |
 
+## Install
+
+The kit is on npm as `@shipyard-me/contracts`. It ships the `.sol` sources, ABIs with bytecode
+under `abi/`, and the ME testnet addresses under `deployments/testnet.json`.
+
+```bash
+npm i @shipyard-me/contracts
+```
+
+In Foundry, add the remappings and keep the EVM target at `paris`:
+
+```toml
+[profile.default]
+libs = ["node_modules", "lib"]
+solc_version = "0.8.24"
+evm_version = "paris"
+remappings = [
+  "@shipyard-me/contracts/=node_modules/@shipyard-me/contracts/",
+  "@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/",
+]
+```
+
+Hardhat resolves both imports from `node_modules` with no extra config. From JavaScript:
+
+```js
+import deployments from "@shipyard-me/contracts/deployments/testnet.json" with { type: "json" };
+import registry from "@shipyard-me/contracts/abi/MeIdRegistry.json" with { type: "json" };
+// deployments.MeIdRegistry.address, registry.abi
+```
+
+Templates (`OneHumanOneVotePoll`, `MeIdMembership`) are under `@shipyard-me/contracts/templates/`.
+
+To build the package from this folder: `forge build && node scripts/build-npm.mjs`. It writes
+`dist/npm`, ready for `npm publish --access public`.
+
+## Deployed on ME testnet
+
+| Contract | Address |
+| --- | --- |
+| `MeIdRegistry` (2 of 3) | `0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F` |
+
+The full list, with attesters and deploy transactions, is in `deployments/testnet.json`.
+
 ## Signed statement
 
 ```solidity
