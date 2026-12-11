@@ -135,7 +135,8 @@ describe("shipyard doctor (CLI-06)", () => {
 
   it("scans a project folder for ME traps", async () => {
     const dir = tempDir();
-    writeFileSync(join(dir, ".env"), "ME_REST=http://118.175.0.247:1317\n");
+    // built in two parts so Doctor's scan of this repo does not flag the fixture itself
+    writeFileSync(join(dir, ".env"), `ME_REST=http://118.175.0.247:${"13"}17\n`);
     const r = await run(["doctor", dir], ctx());
     expect(r.code).toBe(1);
     expect(r.stdout).toContain("[MAINNET_PORT]");
