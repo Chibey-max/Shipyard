@@ -25,7 +25,8 @@ All notable changes to Shipyard. Versions follow [Semantic Versioning](https://s
 - Send a User-Agent to ME's public gateways, which answer 403 without one.
 - The attester's transfer search uses `transfer.sender`; ME testnet returns nothing for
   `transfer.recipient` with `message.sender`.
-- Explorer links use the explorer's real routes (`/en_US/transactions/<hash>`, `/en_US/accountDetails/<me1>`).
+- Explorer links use the explorer's real routes (`/en-US/transactions/<hash>`, `/en-US/accountDetails/<me1>`).
+  The explorer moved from `en_US` to `en-US` on Dec 11; the SDK, CLI, MCP server and Doctor 0.1.1 link the new form.
 - Release wasm is stripped of debug info, which took contracts from about 1.6 MB to about 230 KB,
   under ME's 800 KB upload limit.
 - SDK reads get 15 seconds and one retry on ME's slow gateways.
