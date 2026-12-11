@@ -161,6 +161,28 @@ Submitted to MeIdRegistry: 0xaf23715d96dee7b50def6f8ddbd48a3e0b72c272b19f94ea49d
 Explorer  https://www.explorer-testnet.me/en_US/transactions/4D1923A584A96DFF9CFEE6FB8922CB46A84FD70721AED9066FC6D72729EB170C?netType=hub
 ```
 
+## 5b. All three signers hosted (ATT-03)
+
+Signer s3 on Vercel (`https://shipyard-attester.vercel.app`). Three hosts, three keys, each reading
+ME Hub on its own (`"hub":"ok"`).
+
+```
+$ SHIPYARD_SIGNERS=<render>,<cloudflare>,<vercel> SHIPYARD_RELAYER=<render> shipyard attest 0xA303...Fa84 --min-level 1 --relay
+Proof signed by 3 of 3 signers
+Subject   0xA303cDd810eCeFc14Fc6Fd8830d22A106b20Fa84
+Level     1
+Expires   2027-01-10T08:25:06.000Z
+Nonce     0x07451da189a8dcd0770bc8d9fd8d678b52cec1a2322abfae66beb7be32e6d78a
+Submitted to MeIdRegistry: 0xb4c96838e15a984348f0a32c36e53d2a699aad00ef420ce94e9973ffaee33569
+Explorer  https://www.explorer-testnet.me/en_US/transactions/4B6EB653CAC07B1BF6802723AB021375A3FE2D003801C96D04754C7C8A3499FD?netType=hub
+
+$ SHIPYARD_SIGNERS=<cloudflare>,<vercel> shipyard attest 0xA303...Fa84 --min-level 1   # Render left out
+Proof signed by 2 of 2 signers
+Subject   0xA303cDd810eCeFc14Fc6Fd8830d22A106b20Fa84
+Level     1
+```
+
 ## 6. Published
 
 - `shipyard-me-id` 0.1.0 on crates.io (RUST-08), Dec 11.
+- `@shipyard-me/doctor` 0.1.0 and `shipyard-mcp` 0.1.0 on npm, Dec 11.
