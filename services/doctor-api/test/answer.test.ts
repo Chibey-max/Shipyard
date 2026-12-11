@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answer, type DoctorDeps } from "../src/answer.ts";
+import { answer, groundedStep, type DoctorDeps } from "../src/answer.ts";
 import { GroqLimitError, groqChat, type Chat, type ChatMessage } from "../src/groq.ts";
 import { Budget, FREE_TIER, fingerprint } from "../src/limits.ts";
 import { Store } from "../src/store.ts";
@@ -86,6 +86,27 @@ describe("Doctor answer (DOC-04)", () => {
   it("answers from search alone as unknown when no AI key is set", async () => {
     const r = await answer({ error: SEQ }, { store: store(), budget: new Budget() });
     expect(r.body).toMatchObject({ state: "unknown", steps: [{}, {}, { label: "AI answer", status: "skipped" }] });
+  });
+});
+
+describe("grounding checks on fix steps", () => {
+  it("keeps real commands and ME endpoints, drops invented ones", () => {
+    expect(groundedStep("Run shipyard tx 766E... to read the result", "")).toBe(true);
+    expect(groundedStep("Query it with med query account <address>", "")).toBe(true);
+    expect(groundedStep("Send it to https://beta-hub-8545.explorer-testnet.me.", "")).toBe(true);
+    expect(groundedStep('shipyard tx call <contract> "unpause()"', "")).toBe(false);
+    expect(groundedStep("shipyard unpause <contract>", "")).toBe(false);
+    expect(groundedStep("cast send --rpc-url https://rpc.mechain.testnet", "")).toBe(false);
+    expect(groundedStep("see https://example.com/x", "docs at https://example.com/x")).toBe(true);
+  });
+
+  it("removes unbacked steps and says so, and gives up when none are left", async () => {
+    const mixed = { ...good, fix: ['shipyard tx call c "unpause()"', "Wait for the pending transaction"] };
+    const r = await answer({ error: SEQ }, { store: store(), budget: new Budget(), chat: chatSaying(mixed) });
+    expect(r.body).toMatchObject({ state: "answered", diagnosis: { fix: ["Wait for the pending transaction"] } });
+    expect(r.body.state === "answered" && r.body.steps.at(-1)!.note).toContain("1 unbacked step removed");
+    const none = await answer({ error: SEQ }, { store: store(), budget: new Budget(), chat: chatSaying({ ...good, fix: ["shipyard fixit"] }) });
+    expect(none.body).toMatchObject({ state: "unknown" });
   });
 });
 

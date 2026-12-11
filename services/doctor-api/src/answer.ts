@@ -33,7 +33,29 @@ Cite every source you used by its S number. Keep fix steps concrete: commands, v
 Use only URLs, endpoints, command names and flags that appear in the SOURCES or in this list of ME testnet facts. Never invent one:
 - Hub REST https://beta-hub-1317.explorer-testnet.me, RPC https://beta-hub-26657.explorer-testnet.me, EVM JSON-RPC https://beta-hub-8545.explorer-testnet.me
 - Explorer https://www.explorer-testnet.me, faucet https://www.mec.me/en-US/faucet
-- Shipyard CLI: shipyard meid|balance|tx|convert <arg>, shipyard doctor "<error>"`;
+- Shipyard CLI, read-only lookups only: shipyard meid <address>, shipyard balance <address>, shipyard tx <hash>, shipyard convert <address>
+- ME Hub's own CLI binary is med (for example med query account <address>)`;
+
+/** Hosts an answer may link to besides its cited sources. */
+const ALLOWED_URL = /^https:\/\/(beta-hub-(1317|26657|8545)\.explorer-testnet\.me|www\.explorer-testnet\.me|www\.mec\.me|docs\.mec\.me|github\.com\/(openmetaearth|Chibey-max)\/)/;
+const SHIPYARD_COMMANDS = new Set(["meid", "balance", "tx", "convert", "compile", "test", "deploy", "attest", "doctor", "config", "help"]);
+
+/**
+ * A fix step is dropped when it names a shipyard subcommand that does not exist, uses shipyard tx to
+ * send anything (it only reads), or links a URL that is neither an ME endpoint nor in the cited text.
+ * Prompt rules alone did not stop the model inventing these on ME testnet (Dec 11).
+ */
+export function groundedStep(step: string, sourceText: string): boolean {
+  for (const m of step.matchAll(/\bshipyard\s+([a-z][a-z-]*)(?:\s+([a-z]+))?/g)) {
+    if (!SHIPYARD_COMMANDS.has(m[1]!)) return false;
+    if (m[1] === "tx" && m[2] && /^(call|send|sign|broadcast|submit|exec|execute)$/.test(m[2])) return false;
+  }
+  for (const m of step.matchAll(/https?:\/\/[^\s)`'"<>]+/g)) {
+    const url = m[0].replace(/[.,;:]+$/, "");
+    if (!ALLOWED_URL.test(url) && !sourceText.includes(url)) return false;
+  }
+  return true;
+}
 
 function parseJson(s: string): Record<string, unknown> | null {
   const a = s.indexOf("{");
@@ -134,7 +156,10 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
     .map((s) => /S(\d+)/.exec(String(s))?.[1])
     .map((n) => (n ? r.hits[Number(n) - 1] : undefined))
     .filter((h): h is NonNullable<typeof h> => Boolean(h));
-  const fix = Array.isArray(j?.fix) ? j.fix.map(String).filter(Boolean).slice(0, 6) : [];
+  const sourceText = cited.map((h) => h.text).join("\n");
+  const proposed = Array.isArray(j?.fix) ? j.fix.map(String).filter(Boolean).slice(0, 6) : [];
+  const fix = proposed.filter((f) => groundedStep(f, sourceText));
+  const dropped = proposed.length - fix.length;
   const cause = typeof j?.cause === "string" ? j.cause.trim() : "";
 
   let result: Result;
@@ -148,7 +173,7 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
       evidence: typeof j.evidence === "string" && j.evidence.trim() ? [{ text: j.evidence.trim().slice(0, 300), file: cited[0]!.path }] : [],
       also: [],
     };
-    steps.push({ label: "AI answer", status: "done", note: `${reply.model}, cites ${cited.length} source${cited.length === 1 ? "" : "s"}` });
+    steps.push({ label: "AI answer", status: "done", note: `${reply.model}, cites ${cited.length} source${cited.length === 1 ? "" : "s"}${dropped ? `; ${dropped} unbacked step${dropped === 1 ? "" : "s"} removed` : ""}` });
     result = { status: 200, body: withFlat({ state: "answered", diagnosis, findings: [], facts, steps, input: local.input, via: "api" }) };
   } else {
     result = unknown([{ label: "AI answer", status: "done", note: `${reply.model} found no backed answer, so Doctor will not guess` }], facts);
