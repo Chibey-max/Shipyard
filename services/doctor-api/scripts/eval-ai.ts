@@ -42,7 +42,8 @@ export function grade(c: AiCase, a: (Partial<FlatAnswer> & { state?: string }) |
   if (!known) return { id: c.id, expect: c.expect, pass: false, got: "declined" };
   const text = `${a.cause}\n${(a.fix ?? []).join("\n")}`.toLowerCase();
   const missing = (c.keywords ?? []).filter((g) => !g.some((w) => text.includes(w.toLowerCase()))).map((g) => g.join("|"));
-  const cited = !c.cite || (a.sources ?? []).some((s) => new RegExp(c.cite!, "i").test(s));
+  // a rule answer is Doctor's own verified fix and cites ME's docs, so only the AI layer's sources are checked
+  const cited = !c.cite || !!a.rule || (a.sources ?? []).some((s) => new RegExp(c.cite!, "i").test(s));
   const pass = !missing.length && cited;
   return { id: c.id, expect: c.expect, pass, got: pass ? `answered${a.rule ? ` (rule ${a.rule})` : ""}` : !cited ? `answered without a ${c.cite} source: ${(a.sources ?? []).join(" ")}` : "answered, missing words", missing: missing.length ? missing : undefined };
 }

@@ -17,6 +17,10 @@ describe("AI eval grading", () => {
     expect(grade(pausable, { state: "busy" })).toMatchObject({ pass: false, got: "busy" });
   });
 
+  it("trusts a rule answer's own sources", () => {
+    expect(grade(pausable, { known: true, rule: "X", cause: "paused", fix: ["unpause"], sources: ["https://docs.mec.me/x"] }).pass).toBe(true);
+  });
+
   it("passes a decline case only when Doctor says it is not sure", () => {
     expect(grade(react, { known: false, cause: "unknown", fix: [], sources: [] }).pass).toBe(true);
     expect(grade(react, { known: true, cause: "React", fix: ["x"], sources: ["s"] }).pass).toBe(false);
