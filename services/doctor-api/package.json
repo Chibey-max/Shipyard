@@ -9,6 +9,7 @@
   "scripts": {
     "start": "tsx src/server.ts",
     "build-index": "tsx scripts/build-index.ts",
+    "eval-ai": "tsx scripts/eval-ai.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
