@@ -3,7 +3,8 @@
 //   pnpm --filter @shipyard-me/doctor-api eval-ai --retrieval      search only, no AI key needed
 //   pnpm --filter @shipyard-me/doctor-api eval-ai --api <url>      a running Doctor API
 //   GROQ_API_KEY=... pnpm --filter @shipyard-me/doctor-api eval-ai  this checkout, with its local index
-// Options: --only <id,id>, --json, --min <percent> (exit 1 below it, default 80).
+// Options: --only <id,id>, --json, --min <percent> (exit 1 below it, default 80), --gap <seconds>
+// between local cases (default 20).
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
@@ -90,7 +91,7 @@ async function retrievalReport(cases: AiCase[]): Promise<void> {
   console.log(`\nretrieval: ${ok} of ${cases.length} cases have the right passage (or a rule)`);
 }
 
-async function localAsk(key: string): Promise<Ask> {
+async function localAsk(key: string, gapMs: number): Promise<Ask> {
   const { Store } = await import("../src/store.ts");
   const { Budget, FREE_TIER } = await import("../src/limits.ts");
   const { groqChat } = await import("../src/groq.ts");
@@ -101,22 +102,25 @@ async function localAsk(key: string): Promise<Ask> {
   const withUa: typeof fetch = (url, init) => fetch(url, { ...init, headers: { ...(init?.headers as Record<string, string>), "user-agent": "shipyard-doctor-eval" } });
   // a fresh cache each run, so every case really asks the model
   Object.assign(index, { cached: () => null, cache: () => undefined });
-  const deps = { store: index, budget: new Budget(FREE_TIER), chat: groqChat(key), tools: new ChainTools({ net: TESTNET, fetch: withUa }) };
+  // no daily budget here: the eval measures answers, and Groq itself still enforces its limits
+  const deps = { store: index, budget: new Budget({ ...FREE_TIER, perDay: 1e9, tokensPerDay: 1e12, perMinute: 1e9 }), chat: groqChat(key), tools: new ChainTools({ net: TESTNET, fetch: withUa }) };
   return async (c) => {
     const r = await answer({ error: c.error }, deps);
-    await new Promise((res) => setTimeout(res, 2_500)); // stay under 30 requests a minute
+    // Groq's free tier gives each model about 8,000 tokens a minute; space the cases so each is
+    // answered by the best model, which is what the eval measures
+    await new Promise((res) => setTimeout(res, gapMs));
     return r.body as Partial<FlatAnswer> & { state?: string };
   };
 }
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { api: { type: "string" }, retrieval: { type: "boolean" }, only: { type: "string" }, json: { type: "boolean" }, min: { type: "string", default: "80" } } });
+  const { values } = parseArgs({ options: { api: { type: "string" }, retrieval: { type: "boolean" }, only: { type: "string" }, json: { type: "boolean" }, min: { type: "string", default: "80" }, gap: { type: "string", default: "20" } } });
   let cases = loadAiCases();
   if (values.only) cases = cases.filter((c) => values.only!.split(",").includes(c.id));
   if (values.retrieval) return retrievalReport(cases);
   const key = process.env.GROQ_API_KEY;
   if (!values.api && !key) throw new Error("pass --api <url>, --retrieval, or set GROQ_API_KEY");
-  const ask = values.api ? apiAsk(values.api) : await localAsk(key!);
+  const ask = values.api ? apiAsk(values.api) : await localAsk(key!, Number(values.gap) * 1_000);
   const rows: Graded[] = [];
   for (const c of cases) {
     const g = grade(c, await ask(c));
