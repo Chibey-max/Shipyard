@@ -23,7 +23,10 @@ export type Chat = (messages: ChatMessage[]) => Promise<Completion>;
 /** At most two models are tried per answer, to stay inside the free tier. */
 const TRIES = 2;
 
-export function groqChat(apiKey: string, fetchImpl: typeof fetch = fetch, preferred: readonly string[] = MODELS): Chat {
+/** Longest wait, in seconds, for the first model's rate limit window before trying the next model. */
+export const MAX_WAIT_S = 20;
+
+export function groqChat(apiKey: string, fetchImpl: typeof fetch = fetch, preferred: readonly string[] = MODELS, sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): Chat {
   const auth = { authorization: `Bearer ${apiKey}` };
   let available: Promise<string[]> | null = null;
 
@@ -60,6 +63,19 @@ export function groqChat(apiKey: string, fetchImpl: typeof fetch = fetch, prefer
           continue;
         }
         res = await call(model, messages, false);
+      }
+      if (res instanceof Error) {
+        errors.push(`${model}: ${res.message}`);
+        continue;
+      }
+      if (res.status === 429) {
+        // The free tier allows each model about 8,000 tokens a minute, about two answers. When Groq says
+        // the window frees up soon, waiting beats falling back to a weaker model.
+        const wait = Number(res.headers.get("retry-after"));
+        if (model === list[0] && wait > 0 && wait <= MAX_WAIT_S) {
+          await sleep(wait * 1_000);
+          res = await call(model, messages, true);
+        }
       }
       if (res instanceof Error) {
         errors.push(`${model}: ${res.message}`);
