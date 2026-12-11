@@ -18,7 +18,7 @@ pub fn join(deps: DepsMut, info: MessageInfo) -> Result<Response, ContractError>
 | `require_me_id(q, addr, min_level)` | Fails unless the ME ID is active and at or above `min_level`. Typed errors: `NotFound`, `Inactive`, `LevelTooLow`. |
 | `require_me_id_via_main(q, api, main, sender, min_level)` | For sub-accounts: checks `main`'s ME ID and that its linked sub-account is `sender`. |
 | `fixed_deposit(q, addr, id)` | Reads one fixed deposit (MEC locked in ME staking). |
-| `require_bond(q, addr, id, min_umec, until)` | Fails unless the deposit belongs to `addr`, holds enough umec, and stays locked until `until`. |
+| `require_bond(q, addr, id, min_umec, until)` | Fails unless the deposit belongs to `addr`, holds enough umec, and stays locked until `until`. Only deposits made with `MsgDoFixedDepositForSctPrompt` can be read by contracts. |
 | `region(q, region_id)` | Reads a region (country zone). |
 
 Rules the crate enforces:
@@ -42,7 +42,14 @@ deps.querier.set_me_id("me1alice...", KycLevel::One);
 
 ## Toolchain
 
-Rust 1.78, cosmwasm-std 1.5, `wasm32-unknown-unknown`, then `wasm-opt -Oz --signext-lowering`.
-Keep `zeroize` at 1.8.1 and `base64ct` at 1.6.0 in your Cargo.lock.
+Rust 1.78, cosmwasm-std 1.5, `wasm32-unknown-unknown`, then `wasm-opt -Oz --signext-lowering --strip-debug`.
+ME rejects uploads over 800 KB and any wasm with float instructions; this crate links no float code.
+Keep `zeroize` at 1.8.1 and `base64ct` at 1.6.0 in your Cargo.lock:
+
+```bash
+cargo update -p zeroize --precise 1.8.1 && cargo update -p base64ct --precise 1.6.0
+```
+
+Every call was run against ME testnet: a real ME ID, a linked sub-account and an SCT bond.
 
 MIT licence. Part of [Shipyard](https://github.com/Chibey-max/Shipyard).
