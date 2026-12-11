@@ -186,3 +186,7 @@ Level     1
 
 - `shipyard-me-id` 0.1.0 on crates.io (RUST-08), Dec 11.
 - `@shipyard-me/doctor` 0.1.0 and `shipyard-mcp` 0.1.0 on npm, Dec 11.
+- `@shipyard-me/sdk`, `@shipyard-me/cli`, `@shipyard-me/contracts` (SOL-07) and `create-me-dapp` 0.1.0 on npm, Dec 11.
+- `@shipyard-me/sdk`, `@shipyard-me/doctor`, `@shipyard-me/cli` and `shipyard-mcp` 0.1.1 on npm, Dec 11:
+  explorer links under `en-US` after the explorer dropped `en_US`. Checked from a clean folder:
+  `npx -y shipyard-mcp@0.1.1` reports 0.1.1 with 12 tools, and `get_tx` links the working route.
