@@ -3,7 +3,7 @@
 Tester wallet `me15vpumkqsanhuzn7xlkyrp532zp4jp75yjxcjyw` (`0xA303cDd810eCeFc14Fc6Fd8830d22A106b20Fa84`):
 a throwaway eth_secp256k1 key, given testnet ME ID `2612117413907` (level 1) through the
 "Testnet ME ID" tab of https://www.mec.me/en-US/faucet. Funded with 0.3 testnet MEC from the deployer (EVM tx `0x45a83c152183e71c335f4ac6a94815eb3fad6c136ee8bf445f7ff786435d8087`)
-([account](https://www.explorer-testnet.me/en_US/accountDetails/me15vpumkqsanhuzn7xlkyrp532zp4jp75yjxcjyw)). Signers ran locally on ports 8787 to 8789.
+([account](https://www.explorer-testnet.me/en-US/accountDetails/me15vpumkqsanhuzn7xlkyrp532zp4jp75yjxcjyw)). Signers ran locally on ports 8787 to 8789.
 
 ## 1. Proof with one signer down (ATT-01, ATT-03, CLI-05)
 
@@ -18,7 +18,7 @@ Expires   2027-01-10T07:14:49.000Z
 Nonce     0xe9d67caf1acab2284f31eb6650e9462eecfed3ee99c20f27fa45cc79e777891a
 Signer down or refused: http://localhost:8789 (UNREACHABLE)
 Submitted to MeIdRegistry: 0x2f66fececa230fd558002be61d736f82cf8cb9f0ad54820989e6ba4fc860fbdd
-Explorer  https://www.explorer-testnet.me/en_US/transactions/00837F2F12327A9A6420235D326B755134A8920EB4A3814C3500EAB3EAD2F493?netType=hub
+Explorer  https://www.explorer-testnet.me/en-US/transactions/00837F2F12327A9A6420235D326B755134A8920EB4A3814C3500EAB3EAD2F493?netType=hub
 ```
 
 A second wallet cannot borrow this ME ID: the signers refuse a subject that is not the ME ID's main
@@ -158,7 +158,7 @@ Level     1
 Expires   2027-01-10T07:58:20.000Z
 Nonce     0x886694cc8f452b861fc2c1fd2f6d12a4795daaa7feef2a2232bec042ff9877b6
 Submitted to MeIdRegistry: 0xaf23715d96dee7b50def6f8ddbd48a3e0b72c272b19f94ea49d2881587f47da8
-Explorer  https://www.explorer-testnet.me/en_US/transactions/4D1923A584A96DFF9CFEE6FB8922CB46A84FD70721AED9066FC6D72729EB170C?netType=hub
+Explorer  https://www.explorer-testnet.me/en-US/transactions/4D1923A584A96DFF9CFEE6FB8922CB46A84FD70721AED9066FC6D72729EB170C?netType=hub
 ```
 
 ## 5b. All three signers hosted (ATT-03)
@@ -174,7 +174,7 @@ Level     1
 Expires   2027-01-10T08:25:06.000Z
 Nonce     0x07451da189a8dcd0770bc8d9fd8d678b52cec1a2322abfae66beb7be32e6d78a
 Submitted to MeIdRegistry: 0xb4c96838e15a984348f0a32c36e53d2a699aad00ef420ce94e9973ffaee33569
-Explorer  https://www.explorer-testnet.me/en_US/transactions/4B6EB653CAC07B1BF6802723AB021375A3FE2D003801C96D04754C7C8A3499FD?netType=hub
+Explorer  https://www.explorer-testnet.me/en-US/transactions/4B6EB653CAC07B1BF6802723AB021375A3FE2D003801C96D04754C7C8A3499FD?netType=hub
 
 $ SHIPYARD_SIGNERS=<cloudflare>,<vercel> shipyard attest 0xA303...Fa84 --min-level 1   # Render left out
 Proof signed by 2 of 2 signers
