@@ -7,7 +7,14 @@
   "repository": { "type": "git", "url": "https://github.com/Chibey-max/Shipyard", "directory": "packages/doctor" },
   "keywords": ["me-network", "metaearth", "doctor", "diagnostics"],
   "exports": { ".": "./src/index.ts" },
+  "files": ["dist"],
+  "publishConfig": {
+    "access": "public",
+    "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } }
+  },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:testnet": "SHIPYARD_TESTNET=1 vitest run test/chain.testnet.test.ts",
