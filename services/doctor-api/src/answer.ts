@@ -25,7 +25,7 @@ export interface Result {
 }
 
 /** Bump when the prompt or the checks change, so cached answers from the old ones are not reused. */
-export const ANSWER_VERSION = 8;
+export const ANSWER_VERSION = 9;
 
 /**
  * Errors from tools that are not ME, which the model sometimes "explains" from an unrelated passage
@@ -73,6 +73,8 @@ Reply with one JSON object and nothing else:
 /** Hosts an answer may link to besides its cited sources. */
 const ALLOWED_URL = /^https:\/\/(beta-hub-(1317|26657|8545)\.explorer-testnet\.me|www\.explorer-testnet\.me|www\.mec\.me|docs\.mec\.me|github\.com\/(openmetaearth|Chibey-max)\/)/;
 const SHIPYARD_COMMANDS = new Set(["meid", "balance", "tx", "convert", "compile", "test", "deploy", "attest", "doctor", "config", "help"]);
+/** Every flag the shipyard CLI parses (packages/cli/src/main.ts); the model invented --schema live on Dec 12. */
+const SHIPYARD_FLAGS = new Set(["json", "network", "contract", "args", "label", "rpc", "yes", "signers", "subject", "main", "min-level", "transfer", "relay", "error", "tx", "offline", "color", "no-color", "version", "help"]);
 
 /**
  * A fix step is dropped when it names a shipyard subcommand that does not exist, uses shipyard tx to
@@ -89,6 +91,9 @@ export function groundedStep(step: string, sourceText: string, knownCli?: (name:
   for (const m of step.matchAll(/\bshipyard\s+([a-z][a-z-]*)(?:\s+([a-z]+))?/g)) {
     if (!SHIPYARD_COMMANDS.has(m[1]!)) return false;
     if (m[1] === "tx" && m[2] && /^(call|send|sign|broadcast|submit|exec|execute)$/.test(m[2])) return false;
+    // the command runs to the closing backtick or the end of the line
+    const rest = step.slice(m.index! + m[0].length).split(/[`\n]/)[0]!;
+    for (const f of rest.matchAll(/(?:^|\s)--([a-z][a-z-]*)/g)) if (!SHIPYARD_FLAGS.has(f[1]!)) return false;
   }
   for (const m of step.matchAll(/https?:\/\/[^\s)`'"<>]+/g)) {
     const url = m[0].replace(/[.,;:]+$/, "");
