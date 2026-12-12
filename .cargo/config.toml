@@ -1,0 +1,6 @@
+[alias]
+wasm = "build --release --lib --target wasm32-unknown-unknown"
+
+# Keep Cargo.lock compatible with rust-version = 1.78 even when a newer cargo writes it.
+[resolver]
+incompatible-rust-versions = "fallback"

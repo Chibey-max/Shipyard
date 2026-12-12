@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+members = ["contracts/cosmwasm/me-id", "contracts/cosmwasm/me-gated-membership", "contracts/cosmwasm/me-id-example"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.78"
+license = "MIT"
+repository = "https://github.com/Chibey-max/Shipyard"
+
+[workspace.dependencies]
+cosmwasm-std = { version = "1.5", features = ["stargate"] }
+cosmwasm-schema = "1.5"
+cw-storage-plus = "1.2"
+schemars = "0.8"
+serde = { version = "1.0", default-features = false, features = ["derive"] }
+thiserror = "1.0"
+cw-multi-test = "0.20"
+# Pinned: newer versions need a newer Rust than 1.78 (see docs/project-spec.md, Toolchain)
+zeroize = "=1.8.1"
+base64ct = "=1.6.0"
+
+[profile.release]
+opt-level = "z"
+debug = false
+rpath = false
+lto = true
+debug-assertions = false
+codegen-units = 1
+panic = "abort"
+incremental = false
+overflow-checks = true
+# Rust ships std for wasm32 with debug info; without this a contract is about 1.6 MB, over ME's upload limit.
+strip = true

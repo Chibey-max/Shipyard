@@ -1,0 +1,11 @@
+target/
+artifacts/
+node_modules/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+dist/
+.next/
+.vercel/

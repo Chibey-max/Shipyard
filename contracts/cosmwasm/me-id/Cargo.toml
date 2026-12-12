@@ -1,0 +1,28 @@
+[package]
+name = "shipyard-me-id"
+description = "ME ID for CosmWasm on ME Network: check that a wallet belongs to a real, verified person in one call."
+keywords = ["cosmwasm", "me-network", "identity", "kyc", "did"]
+categories = ["cryptography::cryptocurrencies"]
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+# Exposes MockMeQuerier for unit tests and cw-multi-test.
+mock = []
+
+[dependencies]
+cosmwasm-std = { workspace = true }
+cosmwasm-schema = { workspace = true }
+schemars = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+
+[package.metadata.docs.rs]
+# Document MockMeQuerier too.
+features = ["mock"]

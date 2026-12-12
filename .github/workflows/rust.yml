@@ -1,0 +1,47 @@
+name: rust
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # rust-toolchain.toml pins Rust 1.78 with the wasm32 target.
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test --locked
+      - name: Rustdoc on every public item (RUST-08)
+        run: cargo doc -p shipyard-me-id --no-deps --features mock --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
+      - name: Build contracts to wasm
+        run: cargo wasm --locked
+      - name: Optimize wasm (signext lowering for ME Hub's wasmvm)
+        run: |
+          mkdir -p artifacts
+          for f in target/wasm32-unknown-unknown/release/*.wasm; do
+            npx -y -p binaryen@116 wasm-opt -Oz --signext-lowering --strip-debug "$f" -o "artifacts/$(basename "$f")"
+          done
+          ls -l artifacts
+      - name: Check wasm size (ME rejects uploads over 800 KB)
+        run: |
+          for f in artifacts/*.wasm; do
+            size=$(stat -c %s "$f")
+            if [ "$size" -gt 819200 ]; then echo "$f is $size bytes, over 800 KB"; exit 1; fi
+          done
+      - name: Check wasm has no float instructions (ME's runtime rejects them)
+        run: |
+          for f in artifacts/*.wasm; do
+            n=$(npx -y -p binaryen@116 wasm-opt "$f" --print | grep -cE '\((f32|f64)\.' || true)
+            if [ "$n" -gt 0 ]; then echo "$f has $n float instructions"; exit 1; fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm
+          path: artifacts/*.wasm
