@@ -7,6 +7,7 @@ import { compile, test } from "./commands/build.ts";
 import { deploy } from "./commands/deploy.ts";
 import { doctor } from "./commands/doctor.ts";
 import { balance, convert, meid, tx } from "./commands/read.ts";
+import { verify } from "./commands/verify.ts";
 import { configCommand, configPath, readConfig, withConfig } from "./config.ts";
 import { CliError, defaultContext, type Context } from "./context.ts";
 import { commandHelp, overview } from "./help.ts";
@@ -37,6 +38,9 @@ const OPTIONS = {
   error: { type: "string" },
   tx: { type: "string" },
   offline: { type: "boolean", default: false },
+  save: { type: "boolean", default: false },
+  claims: { type: "string" },
+  snapshot: { type: "string" },
   color: { type: "boolean" },
   "no-color": { type: "boolean", default: false },
   version: { type: "boolean", short: "v", default: false },
@@ -120,6 +124,9 @@ export async function run(argv: string[], ctx: Context = defaultContext(), opts:
         break;
       case "doctor":
         out = await doctor(ctx, arg, { error: values.error, tx: values.tx, offline: values.offline }, s);
+        break;
+      case "verify":
+        out = await verify(ctx, { offline: values.offline, save: values.save, claims: values.claims, snapshot: values.snapshot });
         break;
       case "config":
         out = configCommand(ctx.env, [arg, ...rest].filter((x): x is string => x !== undefined));
