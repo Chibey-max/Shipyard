@@ -74,7 +74,7 @@ minute. What changed because of this:
 
 Doctor now reads `GROQ_API_KEY` and `GROQ_API_KEY_1` to `_9`. For each model, best first, it tries
 every key before it falls back to a smaller model, and a key that hits a limit rests for as long as
-Groq's `retry-after` says. The live service runs with four keys, each from its own Groq account:
+Groq's `retry-after` says. The live service runs with four keys:
 `/health` shows a daily budget of 800,000 tokens and 4,000 requests.
 
 Local run with four keys, 5 seconds between cases: **39 of 40**, no "busy" answers. The one miss was
