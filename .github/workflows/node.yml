@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -28,7 +33,9 @@ jobs:
       - run: pnpm --filter @shipyard-me/doctor eval
 
   # SDK and CLI on macOS and Windows too (Linux runs above).
+  # macOS minutes count 10x and Windows 2x on a private repo, so this runs on main and by hand only.
   cli-os:
+    if: github.event_name != 'pull_request'
     strategy:
       fail-fast: false
       matrix:
