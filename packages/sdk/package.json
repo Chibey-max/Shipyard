@@ -1,0 +1,31 @@
+{
+  "name": "@shipyard-me/sdk",
+  "version": "0.1.2",
+  "description": "ME Network SDK: chain client, ME ID reads, address and MEC conversion, attest client",
+  "license": "MIT",
+  "type": "module",
+  "repository": { "type": "git", "url": "https://github.com/Chibey-max/Shipyard", "directory": "packages/sdk" },
+  "keywords": ["me-network", "metaearth", "me-id", "cosmos", "evm"],
+  "exports": { ".": "./src/index.ts" },
+  "files": ["dist"],
+  "publishConfig": {
+    "access": "public",
+    "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:testnet": "SHIPYARD_TESTNET=1 vitest run test/testnet.test.ts"
+  },
+  "dependencies": {
+    "@scure/base": "^2.4.0",
+    "ethers": "^6.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
