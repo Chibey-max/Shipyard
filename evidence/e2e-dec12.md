@@ -123,3 +123,14 @@ All TypeScript tests pass (316, plus 12 skipped live tests), typecheck clean.
 - **Found:** one `EnforcedPause()` answer came back as six pieces of one step. The model wrote
   unescaped quotes inside a step and the reply still parsed as JSON. Doctor now rejoins a piece
   onto an unfinished step before it. Local eval after the fix: 40 of 40.
+
+## Follow-up, 14:40 UTC: live Doctor on build 13:13 UTC
+
+- `EnforcedPause()` now comes back as three whole steps. The staking answer, a bare MetaMask hash
+  and the React decline are as before.
+- **Found:** `Error parsing into type escrow::msg::ExecuteMsg: unknown variant \`relase\`` was
+  declined: the casebook entry for it shares three terms, and one passage needed five to count.
+  A casebook entry now counts at three. With "expected one of ..." added it answered, but
+  suggested `shipyard compile --schema`, a flag the CLI does not have. Fix steps are now dropped
+  when a shipyard command carries a flag the CLI does not parse.
+- Local eval with the short variant error added: 41 of 41 (35 answered right, 6 declined right).
