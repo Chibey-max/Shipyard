@@ -25,7 +25,7 @@ export interface Result {
 }
 
 /** Bump when the prompt or the checks change, so cached answers from the old ones are not reused. */
-export const ANSWER_VERSION = 9;
+export const ANSWER_VERSION = 10;
 
 /**
  * Errors from tools that are not ME, which the model sometimes "explains" from an unrelated passage
@@ -65,7 +65,7 @@ Rules:
   - Hub REST https://beta-hub-1317.explorer-testnet.me (every GET path such as /cosmos/..., /metaearth/..., /cosmwasm/...), RPC https://beta-hub-26657.explorer-testnet.me (only for med --node), EVM JSON-RPC https://beta-hub-8545.explorer-testnet.me
   - Explorer https://www.explorer-testnet.me, faucet https://www.mec.me/en-US/faucet
   - ME Hub's CLI binary is med; only use med subcommands shown in the SOURCES (for example med query auth account <address>)
-  - Shipyard CLI commands: shipyard meid, balance, tx (reads a transaction), convert, compile, test, deploy, attest, doctor
+  - Shipyard CLI commands: shipyard meid, balance, tx (reads a transaction), convert, compile (builds the wasm or the Solidity; it makes no schema, use cargo schema), test, deploy, attest, doctor
 
 Reply with one JSON object and nothing else:
 {"known": boolean, "cause": "one or two plain sentences", "fix": ["short imperative steps"], "sources": ["S1", "S3"], "evidence": "exact line from a cited source"}`;
@@ -91,6 +91,8 @@ export function groundedStep(step: string, sourceText: string, knownCli?: (name:
   for (const m of step.matchAll(/\bshipyard\s+([a-z][a-z-]*)(?:\s+([a-z]+))?/g)) {
     if (!SHIPYARD_COMMANDS.has(m[1]!)) return false;
     if (m[1] === "tx" && m[2] && /^(call|send|sign|broadcast|submit|exec|execute)$/.test(m[2])) return false;
+    // shipyard compile builds; it does not make a CosmWasm schema (the model said it does, Dec 12)
+    if (m[1] === "compile" && /schema/i.test(step)) return false;
     // the command runs to the closing backtick or the end of the line
     const rest = step.slice(m.index! + m[0].length).split(/[`\n]/)[0]!;
     for (const f of rest.matchAll(/(?:^|\s)--([a-z][a-z-]*)/g)) if (!SHIPYARD_FLAGS.has(f[1]!)) return false;

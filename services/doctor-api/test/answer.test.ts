@@ -332,6 +332,8 @@ describe("groundedStep shipyard flags", () => {
   it("drops a shipyard command with a flag the CLI does not have", () => {
     expect(groundedStep("Regenerate the schema with `cargo schema` or `shipyard compile --schema`.", "")).toBe(false);
     expect(groundedStep("Run `shipyard attest 0xabc --min-level 2 --relay` again.", "")).toBe(true);
+    expect(groundedStep("Regenerate or view the contract schema (cargo schema or shipyard compile).", "")).toBe(false);
+    expect(groundedStep("Rebuild with `shipyard compile`, then deploy.", "")).toBe(true);
     expect(groundedStep("Run `shipyard doctor --tx 0xabc` and then `med tx wasm execute x y --gas auto`.", "", () => true)).toBe(true);
   });
 });
