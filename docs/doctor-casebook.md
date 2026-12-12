@@ -86,7 +86,7 @@ Cause: the account does not hold enough MEC for the amount plus the fee. Remembe
 decimals: 1 MEC is 100000000 umec, not 10^18.
 
 Fix:
-- Check the balance: `GET /cosmos/bank/v1beta1/balances/<me1 address>` on the REST endpoint.
+- Check the balance: `GET https://beta-hub-1317.explorer-testnet.me/cosmos/bank/v1beta1/balances/<me1 address>` on the REST endpoint.
 - Claim testnet MEC at https://www.mec.me/en-US/faucet (one claim per address per 24 hours).
 - Convert amounts with 8 decimals (1 MEC = 100000000 umec).
 
@@ -100,7 +100,7 @@ account number or sequence to sign with.
 
 Fix:
 - Send testnet MEC to the address first: https://www.mec.me/en-US/faucet.
-- Then retry. Check with `GET /cosmos/auth/v1beta1/accounts/<me1 address>`.
+- Then retry. Check with `GET https://beta-hub-1317.explorer-testnet.me/cosmos/auth/v1beta1/accounts/<me1 address>`.
 
 ## tx already exists in cache / mempool is full
 
@@ -111,7 +111,7 @@ that was already accepted). Code 20 means the node's mempool is full for now.
 
 Fix:
 - For code 19, do not resend: look the transaction up by hash at
-  `GET /cosmos/tx/v1beta1/txs/<hash>` or on the explorer; it is probably already in a block.
+  `GET https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/<hash>` or on the explorer; it is probably already in a block.
 - For code 20, wait a few blocks and send again with the next sequence.
 
 ## Transaction was submitted but was not yet found on the chain
@@ -413,7 +413,7 @@ contract's own error (its `ContractError` message or a `StdError`).
 
 Fix:
 - Read the inner message: it is the real cause. Look it up in the contract's `error.rs`.
-- Query the contract's state with `GET /cosmwasm/wasm/v1/contract/<me1 contract>/smart/<base64 query>`
+- Query the contract's state with `GET https://beta-hub-1317.explorer-testnet.me/cosmwasm/wasm/v1/contract/<me1 contract>/smart/<base64 query>`
   to check the precondition that failed.
 
 ## No such contract / no such code
@@ -426,7 +426,7 @@ local or other chain's address, or the store or instantiate transaction failed.
 
 Fix:
 - Check the address: `GET https://beta-hub-1317.explorer-testnet.me/cosmwasm/wasm/v1/contract/<me1 contract>`.
-- List your code IDs: `GET /cosmwasm/wasm/v1/code` and check the upload transaction succeeded.
+- List your code IDs: `GET https://beta-hub-1317.explorer-testnet.me/cosmwasm/wasm/v1/code` and check the upload transaction succeeded.
 
 ## migrate wasm contract failed: unauthorized
 
@@ -436,7 +436,7 @@ Cause: only the contract's admin can migrate it. A contract instantiated without
 `admin: undefined` in CosmJS) can never be migrated.
 
 Fix:
-- Check the admin: `GET /cosmwasm/wasm/v1/contract/<me1 contract>` (`contract_info.admin`).
+- Check the admin: `GET https://beta-hub-1317.explorer-testnet.me/cosmwasm/wasm/v1/contract/<me1 contract>` (`contract_info.admin`).
 - Send the migrate from that account; for a contract with no admin, instantiate a new one with an
   admin.
 
@@ -446,11 +446,11 @@ Seen as: `can not instantiate: unauthorized` or `can not create code: unauthoriz
 
 Cause: the code's instantiate permission or the chain's upload permission excludes the sender. On
 ME testnet both `code_upload_access` and `instantiate_default_permission` are `Everybody`
-(`GET /cosmwasm/wasm/v1/codes/params`, Dec 11, 2026), so the cause is a code stored with a
+(`GET https://beta-hub-1317.explorer-testnet.me/cosmwasm/wasm/v1/codes/params`, Dec 11, 2026), so the cause is a code stored with a
 restricted `instantiate_permission`.
 
 Fix:
-- Check the code's permission: `GET /cosmwasm/wasm/v1/code/<code id>` (`instantiate_permission`).
+- Check the code's permission: `GET https://beta-hub-1317.explorer-testnet.me/cosmwasm/wasm/v1/code/<code id>` (`instantiate_permission`).
 - Store the code again without a restriction, or instantiate from an allowed address.
 
 ## fixed deposit config status inactive / fixed deposit not found (staking)
@@ -470,9 +470,9 @@ region and the term you chose (`x/wstaking/keeper/msg_server_fixed_deposit.go`):
 - The principal must be at least 0.01 MEC (1000000umec), in umec.
 
 Fix:
-- List the configs per region: `GET /metaearth/wstaking/fixed_deposit_cfg`. On Dec 12, 2026 testnet
+- List the configs per region: `GET https://beta-hub-1317.explorer-testnet.me/metaearth/wstaking/fixed_deposit_cfg`. On Dec 12, 2026 testnet
   had an active term `1` in regions `chn` and `me_earth`, and none in `ind` or `experience_region`.
 - Pick a term whose status is `FIXED_DEPOSIT_CFG_ACTIVE` in your own region, then deposit again with
   `med tx staking deposit-fixed <principal> <term>`.
-- To withdraw, check the deposit first: `GET /metaearth/wstaking/fixed_deposit_by_acct/<me1 address>/NOT_EXPIRED`,
+- To withdraw, check the deposit first: `GET https://beta-hub-1317.explorer-testnet.me/metaearth/wstaking/fixed_deposit_by_acct/<me1 address>/NOT_EXPIRED`,
   and send `med tx staking withdraw-fixed <id>` from the depositor once it has expired.
