@@ -19,9 +19,24 @@ Start a project with `npx create-me-dapp my-app`, then run these commands from i
 | `shipyard attest <address>` | Gets a 2-of-3 ME ID attestation for `MeIdRegistry`, optionally relays it. |
 | `shipyard doctor [folder \| "<error>" \| --tx <hash>]` | ME traps in a project, or the cause and fix of an error or failed transaction. |
 | `shipyard config [list \| get \| set \| unset \| path]` | Defaults for network, signers, relayer, doctorUrl and color. |
+| `shipyard verify [--offline] [--save]` | Re-checks every deployment, proof and template Shipyard cites (48 claims) on ME testnet. `--offline` checks the saved snapshot. |
 
 Add `--json` to any command for machine output. `--network mainnet` works for reads only.
 `shipyard help <command>` explains each command; `--version` prints the version.
+
+## Verify
+
+```
+npx @shipyard-me/cli verify            # live, against ME testnet
+npx @shipyard-me/cli verify --offline  # the same claims against the saved snapshot, no network
+```
+
+The claims are [`evidence/claims.json`](../../evidence/claims.json): every contract address,
+transaction hash and expected answer Shipyard's records cite, from the registry's 2 of 3 threshold
+to a refused second vote and the Rust kit's sub-account check. Each claim is read from the chain and
+compared; any mismatch exits 1. `--save` rewrites
+[`evidence/verify-snapshot.json`](../../evidence/verify-snapshot.json) after a live run that fully
+passes. Both files ship inside the npm package.
 
 ## Doctor
 
