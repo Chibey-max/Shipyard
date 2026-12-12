@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answer, evidenceFrom, fixMinFee, fixRestPort, groundedStep, offTopic, type DoctorDeps } from "../src/answer.ts";
+import { answer, casebookFix, evidenceFrom, fixMinFee, fixRestPort, groundedStep, offTopic, type DoctorDeps } from "../src/answer.ts";
 import { GroqLimitError, groqChat, groqKeys, type Chat, type ChatMessage } from "../src/groq.ts";
 import { Budget, FREE_TIER, fingerprint } from "../src/limits.ts";
 import { Store } from "../src/store.ts";
@@ -284,5 +284,22 @@ describe("fixMinFee", () => {
     expect(fixMinFee("med tx staking deposit-fixed 1000000umec 1 --fees 2000umec")).toBe("med tx staking deposit-fixed 1000000umec 1 --fees 10000umec");
     expect(fixMinFee("--fees=500umec")).toBe("--fees 10000umec");
     expect(fixMinFee("--fees 20000umec")).toBe("--fees 20000umec");
+  });
+});
+
+describe("casebookFix", () => {
+  it("reads every casebook entry's Fix bullets, joining wrapped lines", async () => {
+    const { readFileSync } = await import("node:fs");
+    const book = readFileSync(new URL("../../../docs/doctor-casebook.md", import.meta.url), "utf8");
+    const entries = book.split(/^## /m).slice(1);
+    for (const e of entries) expect(casebookFix(e).length, e.split("\n")[0]).toBeGreaterThan(0);
+    const staking = entries.find((e) => e.startsWith("fixed deposit config status inactive"))!;
+    const fix = casebookFix(staking);
+    expect(fix.some((f) => f.includes("--fees 10000umec") && f.includes("deposit-fixed"))).toBe(true);
+    expect(fix.every((f) => !f.includes("\n"))).toBe(true);
+  });
+
+  it("returns nothing without a Fix list", () => {
+    expect(casebookFix("Cause: something.")).toEqual([]);
   });
 });
