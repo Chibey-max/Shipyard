@@ -1,0 +1,39 @@
+{
+  "name": "@shipyard-me/cli",
+  "version": "0.1.1",
+  "description": "shipyard: ME Network chain commands (meid, balance, tx, convert, compile, test, deploy, attest)",
+  "license": "MIT",
+  "type": "module",
+  "repository": { "type": "git", "url": "https://github.com/Chibey-max/Shipyard", "directory": "packages/cli" },
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": { "shipyard": "./bin/shipyard.mjs" },
+  "exports": { ".": "./src/index.ts" },
+  "files": ["dist", "bin"],
+  "publishConfig": {
+    "access": "public",
+    "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "shipyard": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@cosmjs/amino": "~0.38.1",
+    "@cosmjs/cosmwasm-stargate": "~0.38.1",
+    "@cosmjs/proto-signing": "~0.38.1",
+    "@cosmjs/stargate": "~0.38.1",
+    "@shipyard-me/sdk": "workspace:*",
+    "ethers": "^6.17.0",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
