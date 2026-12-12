@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answer, evidenceFrom, fixRestPort, groundedStep, offTopic, type DoctorDeps } from "../src/answer.ts";
+import { answer, evidenceFrom, fixMinFee, fixRestPort, groundedStep, offTopic, type DoctorDeps } from "../src/answer.ts";
 import { GroqLimitError, groqChat, groqKeys, type Chat, type ChatMessage } from "../src/groq.ts";
 import { Budget, FREE_TIER, fingerprint } from "../src/limits.ts";
 import { Store } from "../src/store.ts";
@@ -276,5 +276,13 @@ describe("fixRestPort", () => {
     expect(fixRestPort("GET https://beta-hub-26657.explorer-testnet.me/cosmos/auth/v1beta1/accounts/me1x")).toContain("beta-hub-1317");
     const node = "med query auth account me1x --node https://beta-hub-26657.explorer-testnet.me";
     expect(fixRestPort(node)).toBe(node);
+  });
+});
+
+describe("fixMinFee", () => {
+  it("raises fees below ME's 10000umec minimum and keeps larger ones", () => {
+    expect(fixMinFee("med tx staking deposit-fixed 1000000umec 1 --fees 2000umec")).toBe("med tx staking deposit-fixed 1000000umec 1 --fees 10000umec");
+    expect(fixMinFee("--fees=500umec")).toBe("--fees 10000umec");
+    expect(fixMinFee("--fees 20000umec")).toBe("--fees 20000umec");
   });
 });

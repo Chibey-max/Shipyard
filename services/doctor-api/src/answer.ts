@@ -25,7 +25,7 @@ export interface Result {
 }
 
 /** Bump when the prompt or the checks change, so cached answers from the old ones are not reused. */
-export const ANSWER_VERSION = 5;
+export const ANSWER_VERSION = 6;
 
 /**
  * Errors from tools that are not ME, which the model sometimes "explains" from an unrelated passage
@@ -103,6 +103,11 @@ export function groundedStep(step: string, sourceText: string, knownCli?: (name:
  */
 export function fixRestPort(step: string): string {
   return step.replace(/https:\/\/beta-hub-26657\.explorer-testnet\.me(?=\/(cosmos|metaearth|cosmwasm|ethermint|me)\/)/g, "https://beta-hub-1317.explorer-testnet.me");
+}
+
+/** Every Cosmos transaction on ME pays at least 10000umec; the model wrote --fees 2000umec live on Dec 12. */
+export function fixMinFee(step: string): string {
+  return step.replace(/--fees[ =](\d+)umec\b/g, (m, n: string) => (Number(n) < 10_000 ? "--fees 10000umec" : m));
 }
 
 const squash = (t: string) => t.replace(/\s+/g, " ").trim();
@@ -231,7 +236,7 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
     .filter((h): h is NonNullable<typeof h> => Boolean(h));
   const sourceText = cited.map((h) => h.text).join("\n");
   // the page numbers the steps itself, so drop the model's own "1." prefixes
-  const proposed = Array.isArray(j?.fix) ? j.fix.map((f) => fixRestPort(String(f).replace(/^\s*\d+[.)]\s*/, "").trim())).filter(Boolean).slice(0, 6) : [];
+  const proposed = Array.isArray(j?.fix) ? j.fix.map((f) => fixMinFee(fixRestPort(String(f).replace(/^\s*\d+[.)]\s*/, "").trim()))).filter(Boolean).slice(0, 6) : [];
   const fix = proposed.filter((f) => groundedStep(f, sourceText, (n) => deps.store.hasCliCommand(n)));
   const dropped = proposed.length - fix.length;
   const cause = typeof j?.cause === "string" ? j.cause.trim() : "";
