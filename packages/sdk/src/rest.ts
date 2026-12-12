@@ -105,20 +105,34 @@ export class RestClient {
     return body.tx_responses?.[0]?.txhash ?? null;
   }
 
+  /**
+   * A transaction by its Cosmos hash, or by the EVM hash MetaMask and ethers show. An EVM
+   * transaction that reverted is still a successful Cosmos transaction, so its `ethereum_tx` event
+   * decides `ok`.
+   */
   async tx(hash: string): Promise<TxSummary> {
     const h = hash.replace(/^0x/i, "").toUpperCase();
     if (!/^[0-9A-F]{64}$/.test(h)) throw new ShipyardError("INPUT", `not a transaction hash: ${hash}`);
-    const body = (await this.get(`/cosmos/tx/v1beta1/txs/${h}`)) as { tx_response?: Record<string, any>; tx?: Record<string, any> };
+    let body: { tx_response?: Record<string, any>; tx?: Record<string, any> };
+    try {
+      body = (await this.get(`/cosmos/tx/v1beta1/txs/${h}`)) as typeof body;
+    } catch (e) {
+      if (!(e instanceof ShipyardError && e.code === "NOT_FOUND")) throw e;
+      const cosmos = await this.cosmosHashForEvmTx(h);
+      if (!cosmos) throw e;
+      body = (await this.get(`/cosmos/tx/v1beta1/txs/${cosmos}`)) as typeof body;
+    }
     const t = body.tx_response;
     if (!t) throw new ShipyardError("BAD_RESPONSE", "no tx_response in answer");
     const txBody = (t.tx ?? body.tx)?.body ?? {};
+    const evmFailure = evmTxFailure(t.events);
     return {
       hash: String(t.txhash),
       height: Number(t.height),
       code: Number(t.code ?? 0),
-      ok: Number(t.code ?? 0) === 0,
-      rawLog: String(t.raw_log ?? ""),
-      codespace: String(t.codespace ?? ""),
+      ok: Number(t.code ?? 0) === 0 && evmFailure === null,
+      rawLog: evmFailure ?? String(t.raw_log ?? ""),
+      codespace: evmFailure !== null && Number(t.code ?? 0) === 0 ? "evm" : String(t.codespace ?? ""),
       gasUsed: Number(t.gas_used ?? 0),
       gasWanted: Number(t.gas_wanted ?? 0),
       time: String(t.timestamp ?? ""),
@@ -187,4 +201,15 @@ export class RestClient {
     const b = (await this.get(`/cosmwasm/wasm/v1/contract/${toMe1(address)}/smart/${encodeURIComponent(q)}`)) as { data?: unknown };
     return b.data;
   }
+}
+
+/** The VM error Ethermint records on the `ethereum_tx` event when an EVM transaction fails, or null. */
+function evmTxFailure(events: unknown): string | null {
+  if (!Array.isArray(events)) return null;
+  for (const ev of events as { type?: string; attributes?: { key?: string; value?: string }[] }[]) {
+    if (ev.type !== "ethereum_tx") continue;
+    const failed = ev.attributes?.find((a) => a.key === "ethereumTxFailed");
+    if (failed) return String(failed.value ?? "") || "EVM execution failed";
+  }
+  return null;
 }
