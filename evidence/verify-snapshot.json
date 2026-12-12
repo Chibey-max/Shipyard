@@ -1,5 +1,5 @@
 {
-  "savedAt": "2026-12-12T15:51:23.195Z",
+  "savedAt": "2026-12-12T16:19:46.140Z",
   "network": "testnet",
   "answers": {
     "registry-code": {
@@ -66,49 +66,57 @@
       "ok": true,
       "code": 0,
       "height": 5742663,
-      "hash": "E1F171F4FB25300B0D3B21F9A6F5538F125768A1ADBAC5BC6C9FDF04D728A94E"
+      "hash": "E1F171F4FB25300B0D3B21F9A6F5538F125768A1ADBAC5BC6C9FDF04D728A94E",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/ethermint.evm.v1.MsgEthereumTx\"},{\"key\":\"sender\",\"value\":\"me1g0junzcee8c2th7273g4g2ppq0pw4u9raxaj6c\"}]},{\"type\":\"ethereum_tx\",\"attributes\":[{\"key\":\"amount\",\"value\":\"0\"},{\"key\":\"ethereumTxHash\",\"value\":\"0x58722905d03be125c7ef17daf735661927a6b3cd65f254677ff9d45db4dbac28\"},{\"key\":\"txIndex\",\"value\":\"0\"},{\"key\":\"txGasUsed\",\"value\":\"1650541\"},{\"key\":\"txHash\",\"value\":\"E1F171F4FB25300B0D3B21F9A6F5538F125768A1ADBAC5BC6C9FDF04D728A94E\"}]},{\"type\":\"tx_log\",\"attributes\":[{\"key\":\"txLog\",\"value\":\"{\\\"address\\\":\\\"0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F\\\",\\\"topics\\\":[\\\"0x6ba7a3f25b8b53ecc6d1367a381fde6e7bd6ae793acb6b3f4726c425fc0caec7\\\",\\\"0x000000000000000000000000e55555afec56305c46a8e8c0751b4b77697752b5\\\"],\\\"blockNumber\\\":5742663,\\\"transactionHash\\\":\\\"0x58722905d03be125c7ef17daf735661927a6b3cd65f254677ff9d45db4dbac28\\\",\\\"transactionIndex\\\":0,\\\"blockHash\\\":\\\"0x3e9331ae53d0191f7ecd652c97ec436db5683171cbae0bcb1a4a639f65fd46af\\\",\\\"logIndex\\\":0}\"},{\"key\":\"txLog\",\"value\":\"{\\\"address\\\":\\\"0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F\\\",\\\"topics\\\":[\\\"0x6ba7a3f25b8b53ecc6d1367a381fde6e7bd6ae793acb6b3f4726c425fc0caec7\\\",\\\"0x0000000000000000000000000c2d9f539800cfe39441a151939f972c3d41b21f\\\"],\\\"blockNumber\\\":5742663,\\\"transactionHash\\\":\\\"0x58722905d03be125c7ef17daf735661927a6b3cd65f254677ff9d45db4dbac28\\\",\\\"transactionIndex\\\":0,\\\"blockHash\\\":\\\"0x3e9331ae53d0191f7ecd652c97ec436db5683171cbae0bcb1a4a639f65fd46af\\\",\\\"logIndex\\\":1}\"},{\"key\":\"txLog\",\"value\":\"{\\\"address\\\":\\\"0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F\\\",\\\"topics\\\":[\\\"0x6ba7a3f25b8b53ecc6d1367a381fde6e7bd6ae793acb6b3f4726c425fc0caec7\\\",\\\"0x00000000000000000000000032858135366ae485fc97e4251a937b2ce787a7e1\\\"],\\\"blockNumber\\\":5742663,\\\"transactionHash\\\":\\\"0x58722905d03be125c7ef17daf735661927a6b3cd65f254677ff9d45db4dbac28\\\",\\\"transactionIndex\\\":0,\\\"blockHash\\\":\\\"0x3e9331ae53d0191f7ecd652c97ec436db5683171cbae0bcb1a4a639f65fd46af\\\",\\\"logIndex\\\":2}\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"module\",\"value\":\"evm\"},{\"key\":\"sender\",\"value\":\"0x43e5c98b19C9f0A5dFcAF45154282103C2eaF0a3\"},{\"key\":\"txType\",\"value\":\"2\"}]}]}]"
     },
     "poll-deploy-tx": {
       "ok": true,
       "code": 0,
       "height": 5744060,
-      "hash": "FCBDB7EC455123D5B411C7C24DC0988E39F4482AA2FE8B00F61529C20B603396"
+      "hash": "FCBDB7EC455123D5B411C7C24DC0988E39F4482AA2FE8B00F61529C20B603396",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/ethermint.evm.v1.MsgEthereumTx\"},{\"key\":\"sender\",\"value\":\"me1g0junzcee8c2th7273g4g2ppq0pw4u9raxaj6c\"}]},{\"type\":\"ethereum_tx\",\"attributes\":[{\"key\":\"amount\",\"value\":\"0\"},{\"key\":\"ethereumTxHash\",\"value\":\"0x43087e5de73cb9c685f483cc7de6a20cbcc9206208ff31f047d48b5ec393c630\"},{\"key\":\"txIndex\",\"value\":\"0\"},{\"key\":\"txGasUsed\",\"value\":\"1187828\"},{\"key\":\"txHash\",\"value\":\"FCBDB7EC455123D5B411C7C24DC0988E39F4482AA2FE8B00F61529C20B603396\"}]},{\"type\":\"tx_log\",\"attributes\":null},{\"type\":\"message\",\"attributes\":[{\"key\":\"module\",\"value\":\"evm\"},{\"key\":\"sender\",\"value\":\"0x43e5c98b19C9f0A5dFcAF45154282103C2eaF0a3\"},{\"key\":\"txType\",\"value\":\"2\"}]}]}]"
     },
     "sol-membership-deploy-tx": {
       "ok": true,
       "code": 0,
       "height": 5758079,
-      "hash": "E7A5899EC3DA769F442AB6B36FF7D359C8670CB3AE774D8FBFA5697C6777CCB5"
+      "hash": "E7A5899EC3DA769F442AB6B36FF7D359C8670CB3AE774D8FBFA5697C6777CCB5",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/ethermint.evm.v1.MsgEthereumTx\"},{\"key\":\"sender\",\"value\":\"me1g0junzcee8c2th7273g4g2ppq0pw4u9raxaj6c\"}]},{\"type\":\"ethereum_tx\",\"attributes\":[{\"key\":\"amount\",\"value\":\"0\"},{\"key\":\"ethereumTxHash\",\"value\":\"0xdc6f56682205852ca16187b9a6ea6e7d2cd964c6fa95be0c7369cc28ab95366c\"},{\"key\":\"txIndex\",\"value\":\"0\"},{\"key\":\"txGasUsed\",\"value\":\"857212\"},{\"key\":\"txHash\",\"value\":\"E7A5899EC3DA769F442AB6B36FF7D359C8670CB3AE774D8FBFA5697C6777CCB5\"}]},{\"type\":\"tx_log\",\"attributes\":null},{\"type\":\"message\",\"attributes\":[{\"key\":\"module\",\"value\":\"evm\"},{\"key\":\"sender\",\"value\":\"0x43e5c98b19C9f0A5dFcAF45154282103C2eaF0a3\"},{\"key\":\"txType\",\"value\":\"2\"}]}]}]"
     },
     "agent-poll-deploy-tx": {
       "ok": true,
       "code": 0,
       "height": 5788440,
-      "hash": "766EFD5FA28BDF048B8147471A58F80A3561FB30157BC3BCCF0783B667A4F49B"
+      "hash": "766EFD5FA28BDF048B8147471A58F80A3561FB30157BC3BCCF0783B667A4F49B",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/ethermint.evm.v1.MsgEthereumTx\"},{\"key\":\"sender\",\"value\":\"me1g0junzcee8c2th7273g4g2ppq0pw4u9raxaj6c\"}]},{\"type\":\"ethereum_tx\",\"attributes\":[{\"key\":\"amount\",\"value\":\"0\"},{\"key\":\"ethereumTxHash\",\"value\":\"0x6db239fda305cfa1dc8a993d17c201953fc23a338ed324745a89c56ae5336406\"},{\"key\":\"txIndex\",\"value\":\"0\"},{\"key\":\"txGasUsed\",\"value\":\"1116975\"},{\"key\":\"txHash\",\"value\":\"766EFD5FA28BDF048B8147471A58F80A3561FB30157BC3BCCF0783B667A4F49B\"}]},{\"type\":\"tx_log\",\"attributes\":null},{\"type\":\"message\",\"attributes\":[{\"key\":\"module\",\"value\":\"evm\"},{\"key\":\"sender\",\"value\":\"0x43e5c98b19C9f0A5dFcAF45154282103C2eaF0a3\"},{\"key\":\"txType\",\"value\":\"2\"}]}]}]"
     },
     "example-deploy-tx": {
       "ok": true,
       "code": 0,
       "height": 5743861,
-      "hash": "AABA35F48ED67E5E803A17A0BF18538BBC15C89729A6D03F20C0A5C9A0A1F406"
+      "hash": "AABA35F48ED67E5E803A17A0BF18538BBC15C89729A6D03F20C0A5C9A0A1F406",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/cosmwasm.wasm.v1.MsgInstantiateContract\"},{\"key\":\"sender\",\"value\":\"me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav\"},{\"key\":\"module\",\"value\":\"wasm\"}]},{\"type\":\"instantiate\",\"attributes\":[{\"key\":\"_contract_address\",\"value\":\"me1hf9sthktjpdd84fruely0pdqlv8gcxhpx2rm5rhmt42gt64v8g7swxgrg5\"},{\"key\":\"code_id\",\"value\":\"83\"}]},{\"type\":\"wasm\",\"attributes\":[{\"key\":\"_contract_address\",\"value\":\"me1hf9sthktjpdd84fruely0pdqlv8gcxhpx2rm5rhmt42gt64v8g7swxgrg5\"},{\"key\":\"action\",\"value\":\"instantiate\"},{\"key\":\"min_level\",\"value\":\"1\"}]}]}]"
     },
     "cw-membership-deploy-tx": {
       "ok": true,
       "code": 0,
       "height": 5744141,
-      "hash": "319C73AD29F666F49B961FAAE15D6704A034D5D8BDADA82FA08278959209F713"
+      "hash": "319C73AD29F666F49B961FAAE15D6704A034D5D8BDADA82FA08278959209F713",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/cosmwasm.wasm.v1.MsgInstantiateContract\"},{\"key\":\"sender\",\"value\":\"me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav\"},{\"key\":\"module\",\"value\":\"wasm\"}]},{\"type\":\"instantiate\",\"attributes\":[{\"key\":\"_contract_address\",\"value\":\"me13c0qymncwge9y7d6jz8eyp5fj9cxm83yezycavf5k4g5t2pywwksmy3p9n\"},{\"key\":\"code_id\",\"value\":\"84\"}]},{\"type\":\"wasm\",\"attributes\":[{\"key\":\"_contract_address\",\"value\":\"me13c0qymncwge9y7d6jz8eyp5fj9cxm83yezycavf5k4g5t2pywwksmy3p9n\"},{\"key\":\"action\",\"value\":\"instantiate\"},{\"key\":\"min_level\",\"value\":\"1\"}]}]}]"
     },
     "escrow-deploy-tx": {
       "ok": true,
       "code": 0,
       "height": 5744201,
-      "hash": "B35004D8ED8838E6A11A3FC333F75BCA014FD790F104A1A26E4A6C43058F3C4E"
+      "hash": "B35004D8ED8838E6A11A3FC333F75BCA014FD790F104A1A26E4A6C43058F3C4E",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/cosmwasm.wasm.v1.MsgInstantiateContract\"},{\"key\":\"sender\",\"value\":\"me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav\"},{\"key\":\"module\",\"value\":\"wasm\"}]},{\"type\":\"instantiate\",\"attributes\":[{\"key\":\"_contract_address\",\"value\":\"me19lnz6jqczuwcersayv0mplgk47qzfaql0832d4la2hny4l4su9tsu46pt3\"},{\"key\":\"code_id\",\"value\":\"85\"}]},{\"type\":\"wasm\",\"attributes\":[{\"key\":\"_contract_address\",\"value\":\"me19lnz6jqczuwcersayv0mplgk47qzfaql0832d4la2hny4l4su9tsu46pt3\"},{\"key\":\"action\",\"value\":\"instantiate\"},{\"key\":\"min_level\",\"value\":\"1\"}]}]}]"
     },
     "circle-deploy-tx": {
       "ok": true,
       "code": 0,
       "height": 5744269,
-      "hash": "D2BAA25A3DC356C2C301CFF60EAC7FA158448F93E38CD368187E319564BCD3FC"
+      "hash": "D2BAA25A3DC356C2C301CFF60EAC7FA158448F93E38CD368187E319564BCD3FC",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/cosmwasm.wasm.v1.MsgInstantiateContract\"},{\"key\":\"sender\",\"value\":\"me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav\"},{\"key\":\"module\",\"value\":\"wasm\"}]},{\"type\":\"instantiate\",\"attributes\":[{\"key\":\"_contract_address\",\"value\":\"me1sl04jnufm7c8gzk7u3asdh2m9xphrk5y7h9kazdklz6u3lf3twlsj2puaa\"},{\"key\":\"code_id\",\"value\":\"86\"}]},{\"type\":\"wasm\",\"attributes\":[{\"key\":\"_contract_address\",\"value\":\"me1sl04jnufm7c8gzk7u3asdh2m9xphrk5y7h9kazdklz6u3lf3twlsj2puaa\"},{\"key\":\"action\",\"value\":\"instantiate\"},{\"key\":\"max_members\",\"value\":\"3\"},{\"key\":\"contribution\",\"value\":\"1000000\"}]}]}]"
     },
     "registry-threshold": {
       "values": [
@@ -144,19 +152,22 @@
       "ok": true,
       "code": 0,
       "height": 5786807,
-      "hash": "00837F2F12327A9A6420235D326B755134A8920EB4A3814C3500EAB3EAD2F493"
+      "hash": "00837F2F12327A9A6420235D326B755134A8920EB4A3814C3500EAB3EAD2F493",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/ethermint.evm.v1.MsgEthereumTx\"},{\"key\":\"sender\",\"value\":\"me1g0junzcee8c2th7273g4g2ppq0pw4u9raxaj6c\"}]},{\"type\":\"ethereum_tx\",\"attributes\":[{\"key\":\"amount\",\"value\":\"0\"},{\"key\":\"ethereumTxHash\",\"value\":\"0x2f66fececa230fd558002be61d736f82cf8cb9f0ad54820989e6ba4fc860fbdd\"},{\"key\":\"txIndex\",\"value\":\"0\"},{\"key\":\"txGasUsed\",\"value\":\"115754\"},{\"key\":\"txHash\",\"value\":\"00837F2F12327A9A6420235D326B755134A8920EB4A3814C3500EAB3EAD2F493\"},{\"key\":\"recipient\",\"value\":\"0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F\"}]},{\"type\":\"tx_log\",\"attributes\":[{\"key\":\"txLog\",\"value\":\"{\\\"address\\\":\\\"0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F\\\",\\\"topics\\\":[\\\"0x033813428a8e7beec4e30dd62cc6372df1bef7692e29622a0da79eebc802d29d\\\",\\\"0x000000000000000000000000a303cdd810ecefc14fc6fd8830d22a106b20fa84\\\",\\\"0x90fce5ed0d120da0d81b92129e576be44421a47e11fd840270d7193caa0136b6\\\"],\\\"data\\\":\\\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAa0Mv6enWfK8ayrIoTzHrZlDpRi7s/tPumcIPJ/pFzHnnd4ka\\\",\\\"blockNumber\\\":5786807,\\\"transactionHash\\\":\\\"0x2f66fececa230fd558002be61d736f82cf8cb9f0ad54820989e6ba4fc860fbdd\\\",\\\"transactionIndex\\\":0,\\\"blockHash\\\":\\\"0x88a7088300a5b6d9d271c5da2cd3bc6945b46ef1e8f41ba186bf3c5d1bfb06bf\\\",\\\"logIndex\\\":0}\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"module\",\"value\":\"evm\"},{\"key\":\"sender\",\"value\":\"0x43e5c98b19C9f0A5dFcAF45154282103C2eaF0a3\"},{\"key\":\"txType\",\"value\":\"2\"}]}]}]"
     },
     "proof-hosted-tx": {
       "ok": true,
       "code": 0,
       "height": 5787336,
-      "hash": "4D1923A584A96DFF9CFEE6FB8922CB46A84FD70721AED9066FC6D72729EB170C"
+      "hash": "4D1923A584A96DFF9CFEE6FB8922CB46A84FD70721AED9066FC6D72729EB170C",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/ethermint.evm.v1.MsgEthereumTx\"},{\"key\":\"sender\",\"value\":\"me1g0junzcee8c2th7273g4g2ppq0pw4u9raxaj6c\"}]},{\"type\":\"ethereum_tx\",\"attributes\":[{\"key\":\"amount\",\"value\":\"0\"},{\"key\":\"ethereumTxHash\",\"value\":\"0xaf23715d96dee7b50def6f8ddbd48a3e0b72c272b19f94ea49d2881587f47da8\"},{\"key\":\"txIndex\",\"value\":\"2\"},{\"key\":\"txGasUsed\",\"value\":\"78754\"},{\"key\":\"txHash\",\"value\":\"4D1923A584A96DFF9CFEE6FB8922CB46A84FD70721AED9066FC6D72729EB170C\"},{\"key\":\"recipient\",\"value\":\"0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F\"}]},{\"type\":\"tx_log\",\"attributes\":[{\"key\":\"txLog\",\"value\":\"{\\\"address\\\":\\\"0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F\\\",\\\"topics\\\":[\\\"0x033813428a8e7beec4e30dd62cc6372df1bef7692e29622a0da79eebc802d29d\\\",\\\"0x000000000000000000000000a303cdd810ecefc14fc6fd8830d22a106b20fa84\\\",\\\"0x90fce5ed0d120da0d81b92129e576be44421a47e11fd840270d7193caa0136b6\\\"],\\\"data\\\":\\\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAa0M6HIhmlMyPRSuGH8LB/S9tEqR5Xaqn/u8qIjK+wEL/mHe2\\\",\\\"blockNumber\\\":5787336,\\\"transactionHash\\\":\\\"0xaf23715d96dee7b50def6f8ddbd48a3e0b72c272b19f94ea49d2881587f47da8\\\",\\\"transactionIndex\\\":2,\\\"blockHash\\\":\\\"0x103064a06b047c5ce251d538040513f3a1f5500e6e453ef93e3845978e497624\\\",\\\"logIndex\\\":2}\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"module\",\"value\":\"evm\"},{\"key\":\"sender\",\"value\":\"0x43e5c98b19C9f0A5dFcAF45154282103C2eaF0a3\"},{\"key\":\"txType\",\"value\":\"2\"}]}]}]"
     },
     "proof-three-hosts-tx": {
       "ok": true,
       "code": 0,
       "height": 5787669,
-      "hash": "4B6EB653CAC07B1BF6802723AB021375A3FE2D003801C96D04754C7C8A3499FD"
+      "hash": "4B6EB653CAC07B1BF6802723AB021375A3FE2D003801C96D04754C7C8A3499FD",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/ethermint.evm.v1.MsgEthereumTx\"},{\"key\":\"sender\",\"value\":\"me1g0junzcee8c2th7273g4g2ppq0pw4u9raxaj6c\"}]},{\"type\":\"ethereum_tx\",\"attributes\":[{\"key\":\"amount\",\"value\":\"0\"},{\"key\":\"ethereumTxHash\",\"value\":\"0xb4c96838e15a984348f0a32c36e53d2a699aad00ef420ce94e9973ffaee33569\"},{\"key\":\"txIndex\",\"value\":\"1\"},{\"key\":\"txGasUsed\",\"value\":\"86609\"},{\"key\":\"txHash\",\"value\":\"4B6EB653CAC07B1BF6802723AB021375A3FE2D003801C96D04754C7C8A3499FD\"},{\"key\":\"recipient\",\"value\":\"0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F\"}]},{\"type\":\"tx_log\",\"attributes\":[{\"key\":\"txLog\",\"value\":\"{\\\"address\\\":\\\"0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F\\\",\\\"topics\\\":[\\\"0x033813428a8e7beec4e30dd62cc6372df1bef7692e29622a0da79eebc802d29d\\\",\\\"0x000000000000000000000000a303cdd810ecefc14fc6fd8830d22a106b20fa84\\\",\\\"0x90fce5ed0d120da0d81b92129e576be44421a47e11fd840270d7193caa0136b6\\\"],\\\"data\\\":\\\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAa0NAYgdFHaGJqNzQdwvI2f2NZ4tSzsGiMiq/rma+t74y5teK\\\",\\\"blockNumber\\\":5787669,\\\"transactionHash\\\":\\\"0xb4c96838e15a984348f0a32c36e53d2a699aad00ef420ce94e9973ffaee33569\\\",\\\"transactionIndex\\\":1,\\\"blockHash\\\":\\\"0xd09f63ecbae8e55b3fb9b3f661866aaadeb51442001f44ee2a3d9feca10f49ea\\\",\\\"logIndex\\\":1}\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"module\",\"value\":\"evm\"},{\"key\":\"sender\",\"value\":\"0x43e5c98b19C9f0A5dFcAF45154282103C2eaF0a3\"},{\"key\":\"txType\",\"value\":\"2\"}]}]}]"
     },
     "unverified-cannot-vote": {
       "revert": "0x1415d0a1"
@@ -168,11 +179,12 @@
       "ok": true,
       "code": 0,
       "height": 5786812,
-      "hash": "7E27010CE58040A98369193A16B5E9E15FA37040A5EEE5146248F912CDF212E3"
+      "hash": "7E27010CE58040A98369193A16B5E9E15FA37040A5EEE5146248F912CDF212E3",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/ethermint.evm.v1.MsgEthereumTx\"},{\"key\":\"sender\",\"value\":\"me15vpumkqsanhuzn7xlkyrp532zp4jp75yjxcjyw\"}]},{\"type\":\"ethereum_tx\",\"attributes\":[{\"key\":\"amount\",\"value\":\"0\"},{\"key\":\"ethereumTxHash\",\"value\":\"0x6a9e8b450ddc4b11ec6564c37827dbf5dbf419469249545f576f99a2408f6f49\"},{\"key\":\"txIndex\",\"value\":\"1\"},{\"key\":\"txGasUsed\",\"value\":\"107073\"},{\"key\":\"txHash\",\"value\":\"7E27010CE58040A98369193A16B5E9E15FA37040A5EEE5146248F912CDF212E3\"},{\"key\":\"recipient\",\"value\":\"0xc128B226B6e872c49019C954513449F703171D4c\"}]},{\"type\":\"tx_log\",\"attributes\":[{\"key\":\"txLog\",\"value\":\"{\\\"address\\\":\\\"0xc128B226B6e872c49019C954513449F703171D4c\\\",\\\"topics\\\":[\\\"0x3d79faf1c0f7123b884eff214008d6eecef0d8095b460a3d29d20fbcb65596ab\\\",\\\"0x0000000000000000000000000000000000000000000000000000000000000000\\\",\\\"0x90fce5ed0d120da0d81b92129e576be44421a47e11fd840270d7193caa0136b6\\\",\\\"0x000000000000000000000000a303cdd810ecefc14fc6fd8830d22a106b20fa84\\\"],\\\"blockNumber\\\":5786812,\\\"transactionHash\\\":\\\"0x6a9e8b450ddc4b11ec6564c37827dbf5dbf419469249545f576f99a2408f6f49\\\",\\\"transactionIndex\\\":1,\\\"blockHash\\\":\\\"0x8b27b0a5ba5ef4a4741c7a06ad944481ace60ddfd7dd130aeb83991a42b87e12\\\",\\\"logIndex\\\":1}\"},{\"key\":\"txLog\",\"value\":\"{\\\"address\\\":\\\"0xc128B226B6e872c49019C954513449F703171D4c\\\",\\\"topics\\\":[\\\"0xf3030daa88eabb3b7f7583ba11debc017684b88752ce6f84f24120427ac5c187\\\",\\\"0x000000000000000000000000a303cdd810ecefc14fc6fd8830d22a106b20fa84\\\",\\\"0x90fce5ed0d120da0d81b92129e576be44421a47e11fd840270d7193caa0136b6\\\"],\\\"data\\\":\\\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\\\",\\\"blockNumber\\\":5786812,\\\"transactionHash\\\":\\\"0x6a9e8b450ddc4b11ec6564c37827dbf5dbf419469249545f576f99a2408f6f49\\\",\\\"transactionIndex\\\":1,\\\"blockHash\\\":\\\"0x8b27b0a5ba5ef4a4741c7a06ad944481ace60ddfd7dd130aeb83991a42b87e12\\\",\\\"logIndex\\\":2}\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"module\",\"value\":\"evm\"},{\"key\":\"sender\",\"value\":\"0xA303cDd810eCeFc14Fc6Fd8830d22A106b20Fa84\"},{\"key\":\"txType\",\"value\":\"2\"}]}]}]"
     },
     "poll-results": {
       "values": [
-        "1,0,0"
+        "1,1,0"
       ]
     },
     "poll-no-second-vote": {
@@ -263,7 +275,8 @@
       "ok": true,
       "code": 0,
       "height": 5786850,
-      "hash": "95CFE735A19D38D020680BB9EEC7313FC95E2478CD60945EDACFDE91A8FDABA4"
+      "hash": "95CFE735A19D38D020680BB9EEC7313FC95E2478CD60945EDACFDE91A8FDABA4",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/metaearth.wstaking.MsgDoFixedDepositForSctPrompt\"},{\"key\":\"sender\",\"value\":\"me15vpumkqsanhuzn7xlkyrp532zp4jp75yjxcjyw\"},{\"key\":\"module\",\"value\":\"wstaking\"}]},{\"type\":\"coin_spent\",\"attributes\":[{\"key\":\"spender\",\"value\":\"me15vpumkqsanhuzn7xlkyrp532zp4jp75yjxcjyw\"},{\"key\":\"amount\",\"value\":\"1000000umec\"}]},{\"type\":\"coin_received\",\"attributes\":[{\"key\":\"receiver\",\"value\":\"me1vjzw3u4zj2jnhwe7j972370w39xye3e3euvx6a\"},{\"key\":\"amount\",\"value\":\"1000000umec\"}]},{\"type\":\"transfer\",\"attributes\":[{\"key\":\"recipient\",\"value\":\"me1vjzw3u4zj2jnhwe7j972370w39xye3e3euvx6a\"},{\"key\":\"sender\",\"value\":\"me15vpumkqsanhuzn7xlkyrp532zp4jp75yjxcjyw\"},{\"key\":\"amount\",\"value\":\"1000000umec\"},{\"key\":\"tag\",\"value\":\"SendFixedPrincipal_1\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"sender\",\"value\":\"me15vpumkqsanhuzn7xlkyrp532zp4jp75yjxcjyw\"}]},{\"type\":\"coin_spent\",\"attributes\":[{\"key\":\"spender\",\"value\":\"me15xdgc7uquhl5p54rdtv3w6j405gdq8muhpv5g2\"},{\"key\":\"amount\",\"value\":\"821umec\"}]},{\"type\":\"coin_received\",\"attributes\":[{\"key\":\"receiver\",\"value\":\"me1htcv7xn9c8zkuwuhchx2dc4094p3ep0sc3fv6k\"},{\"key\":\"amount\",\"value\":\"821umec\"}]},{\"type\":\"transfer\",\"attributes\":[{\"key\":\"recipient\",\"value\":\"me1htcv7xn9c8zkuwuhchx2dc4094p3ep0sc3fv6k\"},{\"key\":\"sender\",\"value\":\"me15xdgc7uquhl5p54rdtv3w6j405gdq8muhpv5g2\"},{\"key\":\"amount\",\"value\":\"821umec\"},{\"key\":\"tag\",\"value\":\"SendFixedInterest_1\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"sender\",\"value\":\"me15xdgc7uquhl5p54rdtv3w6j405gdq8muhpv5g2\"}]},{\"type\":\"fixed_deposit\",\"attributes\":[{\"key\":\"id\",\"value\":\"23\"},{\"key\":\"regionId\",\"value\":\"me_earth\"},{\"key\":\"account\",\"value\":\"me15vpumkqsanhuzn7xlkyrp532zp4jp75yjxcjyw\"},{\"key\":\"principal_address\",\"value\":\"me1vjzw3u4zj2jnhwe7j972370w39xye3e3euvx6a\"},{\"key\":\"principal\",\"value\":\"1000000umec\"},{\"key\":\"fixed_deposit_treasure_address\",\"value\":\"me15xdgc7uquhl5p54rdtv3w6j405gdq8muhpv5g2\"},{\"key\":\"fixed_deposit_interest_address\",\"value\":\"me1htcv7xn9c8zkuwuhchx2dc4094p3ep0sc3fv6k\"},{\"key\":\"fixed_deposit_interest\",\"value\":\"821umec\"},{\"key\":\"start_time\",\"value\":\"2026-12-11 07:18:33.782932177 +0000 UTC\"},{\"key\":\"end_time\",\"value\":\"2026-12-12 07:18:33.782932177 +0000 UTC\"},{\"key\":\"fixed_deposit_config_rate\",\"value\":\"0.300000000000000000\"},{\"key\":\"fixed_deposit_config_term\",\"value\":\"1\"}]},{\"type\":\"fixed_deposit_for_sct_prompt\",\"attributes\":[{\"key\":\"id\",\"value\":\"23\"},{\"key\":\"block_height\",\"value\":\"5786850\"},{\"key\":\"account\",\"value\":\"me15vpumkqsanhuzn7xlkyrp532zp4jp75yjxcjyw\"}]}]}]"
     },
     "meid-level-two": {
       "status": "active",
@@ -276,6 +289,68 @@
     "meid-none": {
       "status": "none",
       "level": 0
+    },
+    "sw-main-meid": {
+      "status": "active",
+      "level": 2
+    },
+    "sw-link-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5810971,
+      "hash": "D2FE053C76F29E5B50F420164C28ED2D0C40467DB9C5BC77937A04200131528C",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/metaearth.kyc.MsgCreateSubAccount\"},{\"key\":\"sender\",\"value\":\"me15p7qemeuk7gn0ul62xqaqjzarpzzsd77w8efrq\"},{\"key\":\"module\",\"value\":\"kyc\"}]},{\"type\":\"create_sub_account\",\"attributes\":[{\"key\":\"creator\",\"value\":\"me15p7qemeuk7gn0ul62xqaqjzarpzzsd77w8efrq\"},{\"key\":\"sub_account\",\"value\":\"me1lvhhra885pvu4llkts0eukfkmz8mqj7ezh9nsk\"}]}]}]"
+    },
+    "sw-sub-via-main": {
+      "ok": true,
+      "reason": ""
+    },
+    "sw-cw-main-join-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5810979,
+      "hash": "E61B8715F002B5582B95A0F1AFC9079AF6FF45C04C9FDA5D28CC7A8F769E927F",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/cosmwasm.wasm.v1.MsgExecuteContract\"},{\"key\":\"sender\",\"value\":\"me15p7qemeuk7gn0ul62xqaqjzarpzzsd77w8efrq\"},{\"key\":\"module\",\"value\":\"wasm\"}]},{\"type\":\"execute\",\"attributes\":[{\"key\":\"_contract_address\",\"value\":\"me13c0qymncwge9y7d6jz8eyp5fj9cxm83yezycavf5k4g5t2pywwksmy3p9n\"}]},{\"type\":\"wasm\",\"attributes\":[{\"key\":\"_contract_address\",\"value\":\"me13c0qymncwge9y7d6jz8eyp5fj9cxm83yezycavf5k4g5t2pywwksmy3p9n\"},{\"key\":\"action\",\"value\":\"join\"},{\"key\":\"member\",\"value\":\"me15p7qemeuk7gn0ul62xqaqjzarpzzsd77w8efrq\"},{\"key\":\"level\",\"value\":\"2\"}]}]}]"
+    },
+    "sw-cw-main-seat": {
+      "member": {
+        "address": "me15p7qemeuk7gn0ul62xqaqjzarpzzsd77w8efrq",
+        "did": "2612129581092",
+        "level": "two",
+        "joined_at": 1797092188
+      }
+    },
+    "sw-cw-sub-refused-tx": {
+      "ok": false,
+      "code": 5,
+      "height": 5810981,
+      "hash": "8DE10B81725E8C41AB1DDB886F35224CB8F0A12C8FF75D58F9BF18A4F6E06894",
+      "log": "failed to execute message; message index: 0: this ME ID already holds a seat (held by me15p7qemeuk7gn0ul62xqaqjzarpzzsd77w8efrq): execute wasm contract failed"
+    },
+    "sw-cw-sub-no-seat": {
+      "member": null
+    },
+    "sw-attest-relay-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5810991,
+      "hash": "9B18CE371A999424F506748F676201ECC051C4305AFCAD49463961C21CF89F7F",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/ethermint.evm.v1.MsgEthereumTx\"},{\"key\":\"sender\",\"value\":\"me1g0junzcee8c2th7273g4g2ppq0pw4u9raxaj6c\"}]},{\"type\":\"ethereum_tx\",\"attributes\":[{\"key\":\"amount\",\"value\":\"0\"},{\"key\":\"ethereumTxHash\",\"value\":\"0x28d8119bf57083d22dfb7c12c20324393a131a98654212ea3488d846c9cb1b33\"},{\"key\":\"txIndex\",\"value\":\"0\"},{\"key\":\"txGasUsed\",\"value\":\"123597\"},{\"key\":\"txHash\",\"value\":\"9B18CE371A999424F506748F676201ECC051C4305AFCAD49463961C21CF89F7F\"},{\"key\":\"recipient\",\"value\":\"0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F\"}]},{\"type\":\"tx_log\",\"attributes\":[{\"key\":\"txLog\",\"value\":\"{\\\"address\\\":\\\"0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F\\\",\\\"topics\\\":[\\\"0x033813428a8e7beec4e30dd62cc6372df1bef7692e29622a0da79eebc802d29d\\\",\\\"0x000000000000000000000000fb2f71f4e7a059cafff65c1f9e5936d88fb04bd9\\\",\\\"0xe6e7cffb0ffdce6fe68a3fe357af4224dc1992d2a9b208775a2333265474b2b4\\\"],\\\"data\\\":\\\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAa0UAcU+qF/jWF6WcA5ZPwEM6mj7W/m7mJk/P0U5eaBGmVXHa\\\",\\\"blockNumber\\\":5810991,\\\"transactionHash\\\":\\\"0x28d8119bf57083d22dfb7c12c20324393a131a98654212ea3488d846c9cb1b33\\\",\\\"transactionIndex\\\":0,\\\"blockHash\\\":\\\"0x0bd9397c3fb382172e9e627866e8bd6246aaee9f47fc37120fd73bb7d83bda7c\\\",\\\"logIndex\\\":0}\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"module\",\"value\":\"evm\"},{\"key\":\"sender\",\"value\":\"0x43e5c98b19C9f0A5dFcAF45154282103C2eaF0a3\"},{\"key\":\"txType\",\"value\":\"2\"}]}]}]"
+    },
+    "sw-sub-verified": {
+      "values": [
+        "true"
+      ]
+    },
+    "sw-sub-vote-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5810993,
+      "hash": "7A3056FA2583F0DC9FEFCF24B39BE6938F558808EFE116325EAD7EE8FDB6BD0F",
+      "log": "[{\"msg_index\":0,\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"/ethermint.evm.v1.MsgEthereumTx\"},{\"key\":\"sender\",\"value\":\"me1lvhhra885pvu4llkts0eukfkmz8mqj7ezh9nsk\"}]},{\"type\":\"ethereum_tx\",\"attributes\":[{\"key\":\"amount\",\"value\":\"0\"},{\"key\":\"ethereumTxHash\",\"value\":\"0xe6cb48d32071e1eef98681f762a8d3ac2f1850ae1564bfe72189b26d915e6d96\"},{\"key\":\"txIndex\",\"value\":\"0\"},{\"key\":\"txGasUsed\",\"value\":\"107085\"},{\"key\":\"txHash\",\"value\":\"7A3056FA2583F0DC9FEFCF24B39BE6938F558808EFE116325EAD7EE8FDB6BD0F\"},{\"key\":\"recipient\",\"value\":\"0xc128B226B6e872c49019C954513449F703171D4c\"}]},{\"type\":\"tx_log\",\"attributes\":[{\"key\":\"txLog\",\"value\":\"{\\\"address\\\":\\\"0xc128B226B6e872c49019C954513449F703171D4c\\\",\\\"topics\\\":[\\\"0x3d79faf1c0f7123b884eff214008d6eecef0d8095b460a3d29d20fbcb65596ab\\\",\\\"0x0000000000000000000000000000000000000000000000000000000000000000\\\",\\\"0xe6e7cffb0ffdce6fe68a3fe357af4224dc1992d2a9b208775a2333265474b2b4\\\",\\\"0x000000000000000000000000fb2f71f4e7a059cafff65c1f9e5936d88fb04bd9\\\"],\\\"blockNumber\\\":5810993,\\\"transactionHash\\\":\\\"0xe6cb48d32071e1eef98681f762a8d3ac2f1850ae1564bfe72189b26d915e6d96\\\",\\\"transactionIndex\\\":0,\\\"blockHash\\\":\\\"0x8031e3112e828e14d12207c1ab944542cbf7a73f42bd818ac49dd38c3e53d050\\\",\\\"logIndex\\\":0}\"},{\"key\":\"txLog\",\"value\":\"{\\\"address\\\":\\\"0xc128B226B6e872c49019C954513449F703171D4c\\\",\\\"topics\\\":[\\\"0xf3030daa88eabb3b7f7583ba11debc017684b88752ce6f84f24120427ac5c187\\\",\\\"0x000000000000000000000000fb2f71f4e7a059cafff65c1f9e5936d88fb04bd9\\\",\\\"0xe6e7cffb0ffdce6fe68a3fe357af4224dc1992d2a9b208775a2333265474b2b4\\\"],\\\"data\\\":\\\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE=\\\",\\\"blockNumber\\\":5810993,\\\"transactionHash\\\":\\\"0xe6cb48d32071e1eef98681f762a8d3ac2f1850ae1564bfe72189b26d915e6d96\\\",\\\"transactionIndex\\\":0,\\\"blockHash\\\":\\\"0x8031e3112e828e14d12207c1ab944542cbf7a73f42bd818ac49dd38c3e53d050\\\",\\\"logIndex\\\":1}\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"module\",\"value\":\"evm\"},{\"key\":\"sender\",\"value\":\"0xFB2f71F4E7A059caFfF65C1F9e5936d88FB04bd9\"},{\"key\":\"txType\",\"value\":\"2\"}]}]}]"
+    },
+    "sw-sub-no-second-vote": {
+      "revert": "0xd449d674"
     }
   }
 }
