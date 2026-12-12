@@ -81,5 +81,8 @@ export function retrieve(store: Store, text: string, limit = 8): Retrieval {
     const i = hits.findIndex((h) => h.url === book.url);
     if (i > 0) hits.unshift(...hits.splice(i, 1));
   }
-  return { terms: ts, hits, strong: hits.length >= 2 || (hits.length === 1 && hits[0]!.matched >= Math.min(5, ts.length)) };
+  // a casebook entry is written for one error, so three shared terms are enough to answer from it
+  // ("Error parsing into type escrow::msg::ExecuteMsg: unknown variant `relase`", live Dec 12)
+  const casebookLed = hits[0] !== undefined && /doctor-casebook\.md/.test(hits[0].url) && hits[0].matched >= Math.min(3, ts.length);
+  return { terms: ts, hits, strong: hits.length >= 2 || casebookLed || (hits.length === 1 && hits[0]!.matched >= Math.min(5, ts.length)) };
 }

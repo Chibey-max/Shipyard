@@ -433,6 +433,20 @@
       "cite": "casebook|errors"
     },
     {
+      "id": "cw-variant-short",
+      "expect": "answer",
+      "error": "Error parsing into type escrow::msg::ExecuteMsg: unknown variant `relase`",
+      "keywords": [
+        [
+          "release",
+          "variant",
+          "spell",
+          "snake"
+        ]
+      ],
+      "cite": "casebook|errors"
+    },
+    {
       "id": "cw-overflow",
       "expect": "answer",
       "error": "failed to execute message; message index: 0: Overflow: Cannot Sub with 100 and 250: execute wasm contract failed",
