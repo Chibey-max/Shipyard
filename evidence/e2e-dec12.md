@@ -113,3 +113,13 @@ All TypeScript tests pass (316, plus 12 skipped live tests), typecheck clean.
   left a thin answer. Now, when steps are removed and the model cited a casebook entry, Doctor
   gives that entry's own fix steps.
 - Local eval with the rebuilt index: 40 of 40 (34 answered right, 6 declined right).
+
+## Follow-up, 14:10 UTC: live Doctor after the casebook fallback
+
+- Live (build 12:55 UTC): `fixed deposit config status inactive` now answers with the casebook's
+  steps (`med tx staking deposit-fixed ... --fees 10000umec`, the region comes from the ME ID).
+  A bare MetaMask hash reads as `tx_ok`; `account sequence mismatch` uses 26657 only for
+  `--node` and 1317 for REST; a Postgres error is declined.
+- **Found:** one `EnforcedPause()` answer came back as six pieces of one step. The model wrote
+  unescaped quotes inside a step and the reply still parsed as JSON. Doctor now rejoins a piece
+  onto an unfinished step before it. Local eval after the fix: 40 of 40.
