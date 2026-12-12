@@ -1,6 +1,6 @@
 {
   "name": "@shipyard-me/cli",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "shipyard: build on ME Network testnet (meid, balance, tx, convert, compile, test, deploy, attest, doctor, config)",
   "license": "MIT",
   "type": "module",
@@ -32,8 +32,8 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "prepack": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/bundle-claims.mjs",
+    "prepack": "tsc -p tsconfig.build.json && node scripts/bundle-claims.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "shipyard": "tsx src/main.ts"
