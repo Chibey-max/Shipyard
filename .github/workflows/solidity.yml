@@ -4,10 +4,17 @@ on:
   push:
     branches: [main]
   pull_request:
+    paths:
+      - "contracts/solidity/**"
+      - ".github/workflows/solidity.yml"
 
 defaults:
   run:
     working-directory: contracts/solidity
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
