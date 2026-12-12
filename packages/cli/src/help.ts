@@ -18,6 +18,14 @@ export const COMMANDS: Record<string, { usage: string; summary: string; details:
     summary: "2 of 3 ME ID proof for MeIdRegistry",
     details: ["Signs with SHIPYARD_EVM_KEY or SHIPYARD_MNEMONIC to prove the wallet; --transfer proves it with a tiny MEC transfer instead.", "Attester URLs come from SHIPYARD_SIGNERS or shipyard config set signers."],
   },
+  verify: {
+    usage: "shipyard verify [--offline] [--save] [--claims <file>] [--snapshot <file>]",
+    summary: "Re-check every deployment, proof and template Shipyard cites",
+    details: [
+      "Reads each address, transaction and expected answer in Shipyard's claims (evidence/claims.json) from ME testnet, and exits 1 if any no longer holds.",
+      "--offline checks the same claims against the saved snapshot, with no network. --save writes a fresh snapshot after a live run that fully passes.",
+    ],
+  },
   doctor: {
     usage: 'shipyard doctor [folder | "<error>" | --tx <hash>] [--offline]',
     summary: "Find ME traps in a project, or the cause and fix of an error",

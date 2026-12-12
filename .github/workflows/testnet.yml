@@ -60,3 +60,7 @@ jobs:
       - run: node scripts/testnet-contracts.mjs
         env:
           SHIPYARD_TEST_ADDRESS: ${{ vars.SHIPYARD_TEST_ADDRESS }}
+      # Every claim in evidence/claims.json against the live chain.
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @shipyard-me/cli shipyard verify

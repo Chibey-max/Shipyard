@@ -1,0 +1,281 @@
+{
+  "savedAt": "2026-12-12T15:51:23.195Z",
+  "network": "testnet",
+  "answers": {
+    "registry-code": {
+      "bytes": 6534
+    },
+    "poll-code": {
+      "bytes": 4270
+    },
+    "sol-membership-code": {
+      "bytes": 3722
+    },
+    "agent-poll-code": {
+      "bytes": 4270
+    },
+    "example-contract": {
+      "code_id": "83",
+      "creator": "me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav",
+      "admin": "me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav",
+      "label": "shipyard me-id-example",
+      "created": {
+        "block_height": "5743861",
+        "tx_index": "0"
+      },
+      "ibc_port_id": "",
+      "extension": null
+    },
+    "cw-membership-contract": {
+      "code_id": "84",
+      "creator": "me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav",
+      "admin": "me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav",
+      "label": "shipyard me-gated-membership",
+      "created": {
+        "block_height": "5744141",
+        "tx_index": "0"
+      },
+      "ibc_port_id": "",
+      "extension": null
+    },
+    "escrow-contract": {
+      "code_id": "85",
+      "creator": "me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav",
+      "admin": "me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav",
+      "label": "shipyard me-escrow",
+      "created": {
+        "block_height": "5744201",
+        "tx_index": "0"
+      },
+      "ibc_port_id": "",
+      "extension": null
+    },
+    "circle-contract": {
+      "code_id": "86",
+      "creator": "me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav",
+      "admin": "me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav",
+      "label": "shipyard me-savings-circle",
+      "created": {
+        "block_height": "5744269",
+        "tx_index": "0"
+      },
+      "ibc_port_id": "",
+      "extension": null
+    },
+    "registry-deploy-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5742663,
+      "hash": "E1F171F4FB25300B0D3B21F9A6F5538F125768A1ADBAC5BC6C9FDF04D728A94E"
+    },
+    "poll-deploy-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5744060,
+      "hash": "FCBDB7EC455123D5B411C7C24DC0988E39F4482AA2FE8B00F61529C20B603396"
+    },
+    "sol-membership-deploy-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5758079,
+      "hash": "E7A5899EC3DA769F442AB6B36FF7D359C8670CB3AE774D8FBFA5697C6777CCB5"
+    },
+    "agent-poll-deploy-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5788440,
+      "hash": "766EFD5FA28BDF048B8147471A58F80A3561FB30157BC3BCCF0783B667A4F49B"
+    },
+    "example-deploy-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5743861,
+      "hash": "AABA35F48ED67E5E803A17A0BF18538BBC15C89729A6D03F20C0A5C9A0A1F406"
+    },
+    "cw-membership-deploy-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5744141,
+      "hash": "319C73AD29F666F49B961FAAE15D6704A034D5D8BDADA82FA08278959209F713"
+    },
+    "escrow-deploy-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5744201,
+      "hash": "B35004D8ED8838E6A11A3FC333F75BCA014FD790F104A1A26E4A6C43058F3C4E"
+    },
+    "circle-deploy-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5744269,
+      "hash": "D2BAA25A3DC356C2C301CFF60EAC7FA158448F93E38CD368187E319564BCD3FC"
+    },
+    "registry-threshold": {
+      "values": [
+        "2"
+      ]
+    },
+    "registry-attester-render": {
+      "values": [
+        "true"
+      ]
+    },
+    "registry-attester-cloudflare": {
+      "values": [
+        "true"
+      ]
+    },
+    "registry-attester-vercel": {
+      "values": [
+        "true"
+      ]
+    },
+    "tester-verified": {
+      "values": [
+        "true"
+      ]
+    },
+    "tester-level": {
+      "values": [
+        "1"
+      ]
+    },
+    "proof-one-signer-down-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5786807,
+      "hash": "00837F2F12327A9A6420235D326B755134A8920EB4A3814C3500EAB3EAD2F493"
+    },
+    "proof-hosted-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5787336,
+      "hash": "4D1923A584A96DFF9CFEE6FB8922CB46A84FD70721AED9066FC6D72729EB170C"
+    },
+    "proof-three-hosts-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5787669,
+      "hash": "4B6EB653CAC07B1BF6802723AB021375A3FE2D003801C96D04754C7C8A3499FD"
+    },
+    "unverified-cannot-vote": {
+      "revert": "0x1415d0a1"
+    },
+    "unverified-cannot-join": {
+      "revert": "0x1415d0a1"
+    },
+    "poll-vote-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5786812,
+      "hash": "7E27010CE58040A98369193A16B5E9E15FA37040A5EEE5146248F912CDF212E3"
+    },
+    "poll-results": {
+      "values": [
+        "1,0,0"
+      ]
+    },
+    "poll-no-second-vote": {
+      "revert": "0xd449d674"
+    },
+    "sol-membership-member": {
+      "values": [
+        "true"
+      ]
+    },
+    "agent-poll-question": {
+      "values": [
+        "Should Shipyard ship v0.1?"
+      ]
+    },
+    "cw-membership-member": {
+      "member": {
+        "address": "me15vpumkqsanhuzn7xlkyrp532zp4jp75yjxcjyw",
+        "did": "2612117413907",
+        "level": "one",
+        "joined_at": 1796973617
+      }
+    },
+    "circle-member": {
+      "member": {
+        "address": "me15vpumkqsanhuzn7xlkyrp532zp4jp75yjxcjyw",
+        "did": "2612117413907",
+        "deposit_id": 23,
+        "defaulted": false,
+        "received": "0"
+      },
+      "paid_this_round": false
+    },
+    "escrow-refunded": {
+      "escrow": {
+        "id": 0,
+        "buyer": "me15vpumkqsanhuzn7xlkyrp532zp4jp75yjxcjyw",
+        "seller": "me1q30g0n5fe3e2lgsxwsdgt8qn44ajjxseehxhzl",
+        "amount": "100000",
+        "description": "shipyard test deal",
+        "deadline": "1796973797000000000",
+        "created_at": "1796973681103910507",
+        "status": "refunded"
+      }
+    },
+    "example-verified-count": {
+      "min_level": "one",
+      "verified_count": 1
+    },
+    "kit-active": {
+      "ok": true,
+      "reason": ""
+    },
+    "kit-level-too-low": {
+      "ok": false,
+      "reason": "ME ID level too low: has Two, needs Three"
+    },
+    "kit-no-me-id": {
+      "ok": false,
+      "reason": "me1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqsdk92 has no ME ID"
+    },
+    "kit-sub-account": {
+      "ok": true,
+      "reason": ""
+    },
+    "kit-not-sub-account": {
+      "ok": false,
+      "reason": "me1lfr0r096aj9fgf3k2sapawn0chpnw7gxdw0vcn is not the sub-account linked to the ME ID of me1q6r9892hl6dn88zhed8rt5d2rrysa84fltnx5p"
+    },
+    "kit-bond": {
+      "ok": true,
+      "reason": ""
+    },
+    "kit-bond-too-small": {
+      "ok": false,
+      "reason": "bond too small: 1000000 umec, needs 5000000 umec"
+    },
+    "kit-region": {
+      "region_id": "chn",
+      "name": "CHN",
+      "creator": "me1eff5px4606z48lwehyvapane9tc9lekn9c4d5t",
+      "operator_address": "mevaloper1nphkqay2jhk6q88k7q4u57ex35298dkpeu5xsg",
+      "nft_class_id": "CHN-NFT-CLASS-ID",
+      "region_treasure_addr": "me1j8xqe7uqnu4250tzur2628aql2mqfdx042sy4p",
+      "deposit_interest_addr": "me1xxcjqyeynpd5u7s3aryms50naswm8wl9nu387s"
+    },
+    "sct-deposit-tx": {
+      "ok": true,
+      "code": 0,
+      "height": 5786850,
+      "hash": "95CFE735A19D38D020680BB9EEC7313FC95E2478CD60945EDACFDE91A8FDABA4"
+    },
+    "meid-level-two": {
+      "status": "active",
+      "level": 2
+    },
+    "meid-tester": {
+      "status": "active",
+      "level": 1
+    },
+    "meid-none": {
+      "status": "none",
+      "level": 0
+    }
+  }
+}
