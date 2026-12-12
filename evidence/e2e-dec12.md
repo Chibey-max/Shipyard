@@ -98,4 +98,4 @@ the earlier IP address. Everything below ran from a fresh `npm install` of `@shi
 
 Packed for publishing: `@shipyard-me/doctor` 0.1.4, `@shipyard-me/cli` 0.1.5, `shipyard-mcp`
 0.1.5. A packed install read both hash kinds with `shipyard doctor <hash> --offline`.
-All tests pass: 361 TypeScript tests, typecheck clean.
+All TypeScript tests pass (316, plus 12 skipped live tests), typecheck clean.
