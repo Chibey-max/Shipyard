@@ -134,6 +134,19 @@ describe("EVM transactions on the explorer", () => {
     await expect(rest.cosmosHashForEvmTx("0x12")).rejects.toMatchObject({ code: "INPUT" });
   });
 
+  it("reads a transaction by its EVM hash, and a reverted EVM transaction as failed", async () => {
+    const reverted = { tx_response: { txhash: COSMOS, height: "7", code: 0, raw_log: "", gas_used: "21000", gas_wanted: "30000", events: [{ type: "ethereum_tx", attributes: [{ key: "ethereumTxHash", value: EVM }, { key: "ethereumTxFailed", value: "execution reverted" }] }] } };
+    const calls: string[] = [];
+    const rest = new RestClient(TESTNET, { fetch: mockFetch({ [`/cosmos/tx/v1beta1/txs/${COSMOS}`]: reverted, "/cosmos/tx/v1beta1/txs?events=": { tx_responses: [{ txhash: COSMOS }] } }, calls) });
+    const t = await rest.tx(EVM);
+    expect(t).toMatchObject({ hash: COSMOS, ok: false, code: 0, codespace: "evm", rawLog: "execution reverted" });
+    expect(calls).toHaveLength(3);
+    const fine = new RestClient(TESTNET, { fetch: mockFetch({ [`/cosmos/tx/v1beta1/txs/${COSMOS}`]: { tx_response: { ...reverted.tx_response, events: [{ type: "ethereum_tx", attributes: [{ key: "ethereumTxHash", value: EVM }] }] } } }) });
+    expect(await fine.tx(COSMOS)).toMatchObject({ ok: true, codespace: "" });
+    const none = new RestClient(TESTNET, { fetch: mockFetch({ "/cosmos/tx/v1beta1/txs?events=": { tx_responses: [] } }) });
+    await expect(none.tx(EVM)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
   it("links the Cosmos hash, or the address page when it is not indexed yet", () => {
     expect(explorerEvmTx(TESTNET, COSMOS, "me1x")).toBe(`https://www.explorer-testnet.me/en-US/transactions/${COSMOS}?netType=hub`);
     expect(explorerEvmTx(TESTNET, null, "me1x")).toBe("https://www.explorer-testnet.me/en-US/accountDetails/me1x");
