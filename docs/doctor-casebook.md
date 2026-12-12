@@ -452,3 +452,27 @@ restricted `instantiate_permission`.
 Fix:
 - Check the code's permission: `GET /cosmwasm/wasm/v1/code/<code id>` (`instantiate_permission`).
 - Store the code again without a restriction, or instantiate from an allowed address.
+
+## fixed deposit config status inactive / fixed deposit not found (staking)
+
+Seen as: `fixed deposit config status inactive` (code 1128), `fixed deposit count under config not
+found` (1122), `fixed deposit not found` (1115), `fixed deposit not reach deadline` (1116) or
+`fixed deposit payee error` (1117), codespace `staking`, usually wrapped in `do fixed deposit error`
+(1113) or `do fixed withdraw error` (1114).
+
+Cause: ME's `x/wstaking` module (registered under the name `staking`) checks each fixed deposit against the config for your ME ID's
+region and the term you chose (`x/wstaking/keeper/msg_server_fixed_deposit.go`):
+- 1122: your region has no config for that term.
+- 1128: the config exists but its status is not `FIXED_DEPOSIT_CFG_ACTIVE`, so new deposits on that
+  term are closed.
+- 1115: no deposit has that ID. 1117: the deposit belongs to another account (only the depositor
+  can withdraw). 1116: the term has not ended yet; a term is counted in days.
+- The principal must be at least 0.01 MEC (1000000umec), in umec.
+
+Fix:
+- List the configs per region: `GET /metaearth/wstaking/fixed_deposit_cfg`. On Dec 12, 2026 testnet
+  had an active term `1` in regions `chn` and `me_earth`, and none in `ind` or `experience_region`.
+- Pick a term whose status is `FIXED_DEPOSIT_CFG_ACTIVE` in your own region, then deposit again with
+  `med tx staking deposit-fixed <principal> <term>`.
+- To withdraw, check the deposit first: `GET /metaearth/wstaking/fixed_deposit_by_acct/<me1 address>/NOT_EXPIRED`,
+  and send `med tx staking withdraw-fixed <id>` from the depositor once it has expired.
