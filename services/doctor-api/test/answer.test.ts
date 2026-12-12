@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answer, casebookFix, evidenceFrom, fixMinFee, fixRestPort, groundedStep, offTopic, type DoctorDeps } from "../src/answer.ts";
+import { answer, casebookFix, evidenceFrom, joinFragments, fixMinFee, fixRestPort, groundedStep, offTopic, type DoctorDeps } from "../src/answer.ts";
 import { GroqLimitError, groqChat, groqKeys, type Chat, type ChatMessage } from "../src/groq.ts";
 import { Budget, FREE_TIER, fingerprint } from "../src/limits.ts";
 import { Store } from "../src/store.ts";
@@ -301,5 +301,29 @@ describe("casebookFix", () => {
 
   it("returns nothing without a Fix list", () => {
     expect(casebookFix("Cause: something.")).toEqual([]);
+  });
+});
+
+describe("joinFragments", () => {
+  it("rejoins a step split by unescaped quotes", () => {
+    const live = [
+      "Call the contract's `paused()` view function to confirm it returns true.",
+      "If you control the contract (owner or an account with the PAUSER role)",
+      "send an",
+      "unpause()",
+      "transaction from that account (e.g.",
+      "await contract.unpause()",
+      "Wait for the owner otherwise.",
+    ];
+    expect(joinFragments(live)).toEqual([
+      live[0],
+      "If you control the contract (owner or an account with the PAUSER role) send an unpause() transaction from that account (e.g. await contract.unpause()",
+      live[6],
+    ]);
+  });
+
+  it("leaves whole steps alone, with or without a full stop", () => {
+    const steps = ["Query the account sequence", "Re-sign with that sequence.", "Use `--fees 10000umec`", "Send it again"];
+    expect(joinFragments(steps)).toEqual(steps);
   });
 });
