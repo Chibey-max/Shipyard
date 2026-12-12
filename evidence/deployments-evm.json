@@ -1,0 +1,40 @@
+{
+  "deployments": [
+    {
+      "name": "MeIdRegistry",
+      "kind": "solidity",
+      "address": "0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F",
+      "txHash": "0x58722905d03be125c7ef17daf735661927a6b3cd65f254677ff9d45db4dbac28",
+      "cosmosTxHash": "E1F171F4FB25300B0D3B21F9A6F5538F125768A1ADBAC5BC6C9FDF04D728A94E",
+      "deployer": "0x43e5c98b19C9f0A5dFcAF45154282103C2eaF0a3",
+      "network": "testnet",
+      "chainId": 400,
+      "deployedAt": "2026-12-08T18:55:11.784Z",
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/E1F171F4FB25300B0D3B21F9A6F5538F125768A1ADBAC5BC6C9FDF04D728A94E?netType=hub"
+    },
+    {
+      "name": "OneHumanOneVotePoll",
+      "kind": "solidity",
+      "address": "0xc128B226B6e872c49019C954513449F703171D4c",
+      "txHash": "0x43087e5de73cb9c685f483cc7de6a20cbcc9206208ff31f047d48b5ec393c630",
+      "cosmosTxHash": "FCBDB7EC455123D5B411C7C24DC0988E39F4482AA2FE8B00F61529C20B603396",
+      "deployer": "0x43e5c98b19C9f0A5dFcAF45154282103C2eaF0a3",
+      "network": "testnet",
+      "chainId": 400,
+      "deployedAt": "2026-12-08T20:49:54.521Z",
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/FCBDB7EC455123D5B411C7C24DC0988E39F4482AA2FE8B00F61529C20B603396?netType=hub"
+    },
+    {
+      "name": "MeIdMembership",
+      "kind": "solidity",
+      "address": "0xD0607842676e753c7458f7141aaf16B0F95f119B",
+      "txHash": "0xdc6f56682205852ca16187b9a6ea6e7d2cd964c6fa95be0c7369cc28ab95366c",
+      "cosmosTxHash": "E7A5899EC3DA769F442AB6B36FF7D359C8670CB3AE774D8FBFA5697C6777CCB5",
+      "deployer": "0x43e5c98b19C9f0A5dFcAF45154282103C2eaF0a3",
+      "network": "testnet",
+      "chainId": 400,
+      "deployedAt": "2026-12-09T15:58:56.052Z",
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/E7A5899EC3DA769F442AB6B36FF7D359C8670CB3AE774D8FBFA5697C6777CCB5?netType=hub"
+    }
+  ]
+}

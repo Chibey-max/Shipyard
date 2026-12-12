@@ -1,0 +1,45 @@
+{
+  "name": "create-me-dapp",
+  "version": "0.1.0",
+  "description": "Start an ME Network project: Solidity or Rust contracts with ME ID wired in, tests and testnet settings",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Chibey-max/Shipyard",
+    "directory": "packages/create-me-dapp"
+  },
+  "keywords": [
+    "create",
+    "me-network",
+    "metaearth",
+    "me-id",
+    "cosmwasm",
+    "foundry"
+  ],
+  "bin": {
+    "create-me-dapp": "./bin/create-me-dapp.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json",
+    "bundle": "tsx scripts/bundle.ts",
+    "prepack": "pnpm run build && pnpm run bundle",
+    "start": "tsx src/main.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

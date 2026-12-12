@@ -1,0 +1,52 @@
+{
+  "deployments": [
+    {
+      "name": "me_id_example",
+      "kind": "cosmwasm",
+      "address": "me1hf9sthktjpdd84fruely0pdqlv8gcxhpx2rm5rhmt42gt64v8g7swxgrg5",
+      "txHash": "AABA35F48ED67E5E803A17A0BF18538BBC15C89729A6D03F20C0A5C9A0A1F406",
+      "codeId": 83,
+      "deployer": "me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav",
+      "network": "testnet",
+      "chainId": "mechain_400-1",
+      "deployedAt": "2026-12-08T20:33:25.222Z",
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/AABA35F48ED67E5E803A17A0BF18538BBC15C89729A6D03F20C0A5C9A0A1F406?netType=hub"
+    },
+    {
+      "name": "me_gated_membership",
+      "kind": "cosmwasm",
+      "address": "me13c0qymncwge9y7d6jz8eyp5fj9cxm83yezycavf5k4g5t2pywwksmy3p9n",
+      "txHash": "319C73AD29F666F49B961FAAE15D6704A034D5D8BDADA82FA08278959209F713",
+      "codeId": 84,
+      "deployer": "me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav",
+      "network": "testnet",
+      "chainId": "mechain_400-1",
+      "deployedAt": "2026-12-08T20:56:21.318Z",
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/319C73AD29F666F49B961FAAE15D6704A034D5D8BDADA82FA08278959209F713?netType=hub"
+    },
+    {
+      "name": "me_escrow",
+      "kind": "cosmwasm",
+      "address": "me19lnz6jqczuwcersayv0mplgk47qzfaql0832d4la2hny4l4su9tsu46pt3",
+      "txHash": "B35004D8ED8838E6A11A3FC333F75BCA014FD790F104A1A26E4A6C43058F3C4E",
+      "codeId": 85,
+      "deployer": "me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav",
+      "network": "testnet",
+      "chainId": "mechain_400-1",
+      "deployedAt": "2026-12-08T21:01:15.897Z",
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/B35004D8ED8838E6A11A3FC333F75BCA014FD790F104A1A26E4A6C43058F3C4E?netType=hub"
+    },
+    {
+      "name": "me_savings_circle",
+      "kind": "cosmwasm",
+      "address": "me1sl04jnufm7c8gzk7u3asdh2m9xphrk5y7h9kazdklz6u3lf3twlsj2puaa",
+      "txHash": "D2BAA25A3DC356C2C301CFF60EAC7FA158448F93E38CD368187E319564BCD3FC",
+      "codeId": 86,
+      "deployer": "me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav",
+      "network": "testnet",
+      "chainId": "mechain_400-1",
+      "deployedAt": "2026-12-08T21:06:51.203Z",
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/D2BAA25A3DC356C2C301CFF60EAC7FA158448F93E38CD368187E319564BCD3FC?netType=hub"
+    }
+  ]
+}
