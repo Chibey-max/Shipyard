@@ -25,7 +25,7 @@ export interface Result {
 }
 
 /** Bump when the prompt or the checks change, so cached answers from the old ones are not reused. */
-export const ANSWER_VERSION = 7;
+export const ANSWER_VERSION = 8;
 
 /**
  * Errors from tools that are not ME, which the model sometimes "explains" from an unrelated passage
@@ -139,6 +139,24 @@ export function evidenceFrom(ev: unknown, cited: { path: string; text: string }[
   return [];
 }
 
+/**
+ * Rejoins a step the model split by writing unescaped quotes inside it, which can still parse as
+ * JSON: ["If you own it", "send an", "unpause()", "transaction"] (live on Dec 12). A piece joins the
+ * step before it when that step is unfinished and the piece starts lower case or is short.
+ */
+export function joinFragments(steps: string[]): string[] {
+  const out: string[] = [];
+  for (const step of steps) {
+    const prev = out[out.length - 1];
+    const fragment = !/^[A-Z]/.test(step) || step.split(/\s+/).length < 3;
+    // an open bracket or a trailing "e.g." also means the step before it is unfinished
+    const open = prev !== undefined && ((prev.match(/\(/g)?.length ?? 0) > (prev.match(/\)/g)?.length ?? 0) || /\b(e\.g|i\.e)\.$/.test(prev));
+    if (prev !== undefined && (open || !/[.!?:;][`'")\]]*$/.test(prev)) && fragment) out[out.length - 1] = `${prev} ${step}`;
+    else out.push(step);
+  }
+  return out;
+}
+
 function parseJson(s: string): Record<string, unknown> | null {
   const a = s.indexOf("{");
   const b = s.lastIndexOf("}");
@@ -250,7 +268,7 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
     .filter((h): h is NonNullable<typeof h> => Boolean(h));
   const sourceText = cited.map((h) => h.text).join("\n");
   // the page numbers the steps itself, so drop the model's own "1." prefixes
-  const proposed = Array.isArray(j?.fix) ? j.fix.map((f) => fixMinFee(fixRestPort(String(f).replace(/^\s*\d+[.)]\s*/, "").trim()))).filter(Boolean).slice(0, 6) : [];
+  const proposed = Array.isArray(j?.fix) ? joinFragments(j.fix.map((f) => fixMinFee(fixRestPort(String(f).replace(/^\s*\d+[.)]\s*/, "").trim()))).filter(Boolean)).slice(0, 6) : [];
   const grounded = proposed.filter((f) => groundedStep(f, sourceText, (n) => deps.store.hasCliCommand(n)));
   const dropped = proposed.length - grounded.length;
   // when the model invented steps but cited a casebook entry, that entry's own verified steps are the fix
