@@ -99,3 +99,17 @@ the earlier IP address. Everything below ran from a fresh `npm install` of `@shi
 Packed for publishing: `@shipyard-me/doctor` 0.1.4, `@shipyard-me/cli` 0.1.5, `shipyard-mcp`
 0.1.5. A packed install read both hash kinds with `shipyard doctor <hash> --offline`.
 All TypeScript tests pass (316, plus 12 skipped live tests), typecheck clean.
+
+## Follow-up, 13:45 UTC: published 0.1.5 and the live Doctor
+
+- Published: `@shipyard-me/doctor` 0.1.4, `@shipyard-me/cli` 0.1.5, `shipyard-mcp` 0.1.5. A fresh
+  install resolves them together; the MCP server reports 0.1.5 and its `doctor` tool reads a bare
+  MetaMask hash as a transaction.
+- Live Doctor (index built 12:19 UTC): a bare EVM hash and a bare Cosmos hash both come back as
+  `tx_ok` with the block and gas.
+- **Found:** for `fixed deposit config status inactive` the model still invented steps
+  (`med tx staking fixed-deposit`, a `kycRegionId` field, `--fees 2000umec`) and told the user to
+  switch region, which ME does not allow. The grounding check removed the invented steps, which
+  left a thin answer. Now, when steps are removed and the model cited a casebook entry, Doctor
+  gives that entry's own fix steps.
+- Local eval with the rebuilt index: 40 of 40 (34 answered right, 6 declined right).
