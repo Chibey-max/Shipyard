@@ -58,3 +58,44 @@ Dec 11 records in `testnet-run-dec11.md` and `testnet-deploys.md` cover the writ
   `ERR_REQUIRE_ESM` from CosmJS. They now stop with "needs Node 22 or newer" and declare
   `engines: node >=22`. Needs `@shipyard-me/cli` 0.1.4 and `shipyard-mcp` 0.1.4 published.
 - ME's load balancer (AWS, Singapore) still answered 403 to this machine's IP address.
+
+## Follow-up, 12:00 UTC: CLI and MCP against live testnet
+
+On a different network (phone hotspot), ME's endpoints answered normally, so the 403 was tied to
+the earlier IP address. Everything below ran from a fresh `npm install` of `@shipyard-me/cli`
+0.1.4 and `shipyard-mcp` 0.1.4 on Node 22.
+
+| Check | Result |
+|---|---|
+| `shipyard balance me13uvj...xtxav` | 1.98998617 MEC (198998617 umec) |
+| `shipyard balance 0x8F19...89c1` (same account) | same balance |
+| `shipyard convert me13uvj...xtxav` | `0x8F1928F2a7fc0Db0951AB269DA92B87D74e289c1` |
+| `shipyard meid me1q30g...hzl` | L2 Advanced, active |
+| `shipyard meid me15vpu...jyw` (and its 0x form) | L1 Real person, active |
+| `shipyard meid me13uvj...xtxav` | No ME ID, level 0 |
+| `shipyard tx E1F171F4...A94E` (Cosmos hash) | Success, block 5,742,663, MsgEthereumTx |
+| `shipyard tx 0x58722905...ac28` (MetaMask hash) | Same transaction, resolved to the Cosmos hash |
+| `shipyard tx AABA35F4...F406` (CosmWasm instantiate) | Success, block 5,743,861 |
+| `shipyard tx` with an unknown hash | "not found", exit 1 |
+| `shipyard doctor --tx` with both hash kinds | Transaction read, success |
+| `shipyard doctor "account sequence mismatch..."` | Answered by `openai/gpt-oss-120b`, cites the casebook and `x/auth/ante/sigverify.go` |
+| `shipyard doctor` in `contracts/solidity` | No ME traps (21 rules) |
+| MCP: 12 tools; `me_id_lookup`, `get_balance`, `get_tx` (both hash kinds), `chain_query`, `list_templates`, `doctor` | All answered correctly |
+| Attesters (Render, Cloudflare, Vercel) `/health?deep=1` | ok, hub ok |
+
+### Found and fixed
+
+- **A bare hash pasted into `shipyard doctor` got "not sure".** The hash was treated as an error
+  message. Doctor now reads the transaction when the whole input is a 64 hex hash, with or
+  without 0x. This is in `@shipyard-me/doctor` 0.1.4 and in the Doctor API.
+- **Doctor put a REST path on the RPC port.** The staking answer said `curl
+  https://beta-hub-26657.../metaearth/...`, which is the RPC port. REST paths are served on 1317.
+  The casebook now gives full 1317 URLs, the prompt says which port serves what, and the API
+  rewrites any REST path on 26657 to 1317.
+- **`shipyard attest` needed three URLs before it would run.** On testnet it now uses Shipyard's
+  three live attesters by default, Render first because it also relays. A `--transfer` attest
+  with no settings got its challenge from them. `SHIPYARD_SIGNERS` still overrides.
+
+Packed for publishing: `@shipyard-me/doctor` 0.1.4, `@shipyard-me/cli` 0.1.5, `shipyard-mcp`
+0.1.5. A packed install read both hash kinds with `shipyard doctor <hash> --offline`.
+All tests pass: 361 TypeScript tests, typecheck clean.
