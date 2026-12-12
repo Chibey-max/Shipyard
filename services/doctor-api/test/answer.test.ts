@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answer, evidenceFrom, groundedStep, offTopic, type DoctorDeps } from "../src/answer.ts";
+import { answer, evidenceFrom, fixRestPort, groundedStep, offTopic, type DoctorDeps } from "../src/answer.ts";
 import { GroqLimitError, groqChat, groqKeys, type Chat, type ChatMessage } from "../src/groq.ts";
 import { Budget, FREE_TIER, fingerprint } from "../src/limits.ts";
 import { Store } from "../src/store.ts";
@@ -265,5 +265,16 @@ describe("groqChat", () => {
     // while they rest, no call is spent
     await expect(chat([])).rejects.toBeInstanceOf(GroqLimitError);
     expect(keyed).toHaveLength(4);
+  });
+});
+
+describe("fixRestPort", () => {
+  it("moves REST paths from the RPC port to 1317 and leaves --node alone", () => {
+    expect(fixRestPort("curl https://beta-hub-26657.explorer-testnet.me/metaearth/wstaking/fixed_deposit_cfg")).toBe(
+      "curl https://beta-hub-1317.explorer-testnet.me/metaearth/wstaking/fixed_deposit_cfg",
+    );
+    expect(fixRestPort("GET https://beta-hub-26657.explorer-testnet.me/cosmos/auth/v1beta1/accounts/me1x")).toContain("beta-hub-1317");
+    const node = "med query auth account me1x --node https://beta-hub-26657.explorer-testnet.me";
+    expect(fixRestPort(node)).toBe(node);
   });
 });

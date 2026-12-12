@@ -90,10 +90,12 @@ async function chainFacts(tools?: ChainTools): Promise<{ facts: Fact[]; ok: bool
 /** Doctor's rules layer, with the chain tools for transaction hashes. */
 export async function diagnoseRules(req: DiagnoseRequest, opts: RulesOptions = {}): Promise<DiagnoseResponse> {
   const steps: Step[] = [];
-  const mode = req.mode ?? (req.tx && !req.error ? "tx" : req.code && !req.error ? "code" : "error");
+  // a bare transaction hash pasted as the "error" is a request to read that transaction
+  const pastedHash = (req.mode ?? "error") === "error" && !req.tx && !req.code?.trim() && /^\s*(0x)?[0-9a-fA-F]{64}\s*$/.test(req.error ?? "");
+  const mode = pastedHash ? "tx" : (req.mode ?? (req.tx && !req.error ? "tx" : req.code && !req.error ? "code" : "error"));
 
   if (mode === "tx") {
-    const hash = (req.tx ?? "").trim().replace(/^0x/i, "");
+    const hash = (pastedHash ? req.error! : (req.tx ?? "")).trim().replace(/^0x/i, "");
     if (!/^[0-9a-fA-F]{64}$/.test(hash)) return { state: "invalid", message: "A transaction hash is 64 hex characters, with or without 0x." };
     if (!opts.tools) return { state: "invalid", message: "Reading a transaction needs the chain tools." };
     let t;
