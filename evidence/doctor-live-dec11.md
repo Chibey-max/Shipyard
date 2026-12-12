@@ -69,3 +69,32 @@ minute. What changed because of this:
   smaller model.
 - Rule answers and the 7-day cache still cost nothing. Most errors developers paste are repeats or
   known traps.
+
+## 5. Dec 12: four Groq keys, and the last misses fixed
+
+Doctor now reads `GROQ_API_KEY` and `GROQ_API_KEY_1` to `_9`. For each model, best first, it tries
+every key before it falls back to a smaller model, and a key that hits a limit rests for as long as
+Groq's `retry-after` says. The live service runs with four keys, each from its own Groq account:
+`/health` shows a daily budget of 800,000 tokens and 4,000 requests.
+
+Local run with four keys, 5 seconds between cases: **39 of 40**, no "busy" answers. The one miss was
+`fixed-cfg-inactive`: the right me-hub file ranked too low.
+
+Live run on the new deploy: **37 of 40**.
+
+| Case | Live got | Fix |
+| --- | --- | --- |
+| `cw-size` | declined | Both live runs were going at once, so the best model was rate limited on every key and the smaller `gpt-oss-20b` declined. That decline was then cached for 7 days. Now only the best model's declines are cached |
+| `postgres` | answered from a doc about ME ID email codes | Database, Docker, React and Python errors that name nothing on chain are now declined before the model is asked. This also saves tokens |
+| `docker` | answered from me-docs' `docker-compose.yml` | Same |
+
+Also fixed:
+- **Casebook:** a new entry for the fixed deposit errors (codes 1113 to 1129), from me-hub's
+  `x/wstaking/keeper/msg_server_fixed_deposit.go`. The module is registered as `staking`, so the
+  codespace is `staking` and the commands are `med tx staking deposit-fixed` and `withdraw-fixed`.
+  The live configs come from `GET /metaearth/wstaking/fixed_deposit_cfg`.
+- **Step numbers:** the model's own "1." prefixes are stripped from fix steps, since the page
+  numbers them.
+
+Local run after these fixes: **39 of 40** (33 answered right, 6 declined right). The one miss,
+`cw-size`, then passed 3 times out of 3 when run alone.
