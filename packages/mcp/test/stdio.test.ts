@@ -17,6 +17,9 @@ describe("shipyard-mcp over stdio", () => {
       expect((await client.listTools()).tools).toHaveLength(12);
       const r = await client.callTool({ name: "convert_address", arguments: { address: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8" } });
       expect(r.structuredContent).toEqual({ me1: "me1wzvhjux9rqfdcwspp37srdgwp5tac7wgc9jya3", evm: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8" });
+      // doctor works out of the box: the rules answer known traps without the API
+      const d = await client.callTool({ name: "doctor", arguments: { error: "feature `edition2024` is required" } });
+      expect((d.structuredContent as { rule: string }).rule).toBe("RUST_EDITION");
     } finally {
       await client.close();
     }

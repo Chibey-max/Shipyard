@@ -268,6 +268,7 @@ export const TOOLS: ToolDef[] = [
         const lines = d.known ? [`Cause: ${d.cause}`] : ["Doctor is not sure. No rule or source matched, so it will not guess."];
         if (d.rule) lines[0] += ` [${d.rule}]`;
         d.fix.forEach((f, i) => lines.push(`${i + 1}. ${f}`));
+        if (d.evidence?.length) lines.push(`Evidence: ${d.evidence.join(" | ")}`);
         if (d.sources.length) lines.push(`Sources: ${d.sources.join(", ")}`);
         return { content: [{ type: "text", text: lines.join("\n") }], structuredContent: { ...d } };
       } catch (e) {

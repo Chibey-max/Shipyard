@@ -1,0 +1,185 @@
+{
+  "about": "DOC-06: 30 ME errors with the expected Doctor answer. 'expect' is a rule ID, or 'unknown' when no rule should claim the error. 'origin' says where the error text comes from. Replace or add cases with errors captured on ME testnet as they happen (evidence/).",
+  "cases": [
+    {
+      "id": 1,
+      "expect": "STARGATE_OFF",
+      "origin": "wasmd querier message; wage-proof day 4 (ME ID query not yet on testnet nodes)",
+      "error": "Error: Query failed with (6): rpc error: code = Unknown desc = Generic error: Querier system error: Unsupported query type: 'Stargate queries are disabled': query wasm contract failed: unknown request"
+    },
+    {
+      "id": 2,
+      "expect": "QUERY_NOT_ALLOWED",
+      "origin": "wasmd AcceptListStargateQuerier message; docs/findings.md section 1 (the spec's FixedDeposit path)",
+      "error": "Generic error: Querier system error: Unsupported query type: ''/metaearth.wstaking.Query/FixedDeposit' path is not allowed from the contract': query wasm contract failed"
+    },
+    {
+      "id": 3,
+      "expect": "DID_NOT_FOUND",
+      "origin": "docs/findings.md section 3 (ErrDidNotFound as a contract sees it after wasmd redaction)",
+      "error": "failed to execute message; message index: 0: Generic error: Querier contract error: codespace: did, code: 111: execute wasm contract failed"
+    },
+    {
+      "id": 4,
+      "expect": "DID_NOT_FOUND",
+      "origin": "ME testnet REST /metaearth/did/did for an address without an ME ID (HTTP 500), captured Dec 7 2026",
+      "error": "GET https://beta-hub-1317.explorer-testnet.me/metaearth/did/did?address=me1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqsdk92 -> HTTP 500 {\"code\":2,\"message\":\"codespace did code 111: DID not found\",\"details\":[]}"
+    },
+    {
+      "id": 5,
+      "expect": "NO_TEST_ME_ID",
+      "origin": "Shipyard attester /attest refusal",
+      "error": "{\"error\":{\"code\":\"NO_ME_ID\",\"message\":\"this wallet has no ME ID\"}}"
+    },
+    {
+      "id": 6,
+      "expect": "NO_TEST_ME_ID",
+      "origin": "eth_call vote(0) on the deployed OneHumanOneVotePoll from a wallet the registry has not verified, captured on ME testnet Dec 8 2026",
+      "error": "Error: server returned an error response: error code 3: execution reverted, data: \"0x1415d0a100000000000000000000000043e5c98b19c9f0a5dfcaf45154282103c2eaf0a300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001\""
+    },
+    {
+      "id": 7,
+      "expect": "DID_INACTIVE",
+      "origin": "ME ID Kit for Rust, MeIdError::Inactive",
+      "error": "failed to execute message; message index: 0: the ME ID of me1wzvhjux9rqfdcwspp37srdgwp5tac7wgc9jya3 is inactive: execute wasm contract failed"
+    },
+    {
+      "id": 8,
+      "expect": "RUST_EDITION",
+      "origin": "cargo on Rust 1.78; wage-proof day 4",
+      "error": "error: failed to download `zeroize v1.8.2`\nCaused by:\n  feature `edition2024` is required\n  The package requires the Cargo feature called `edition2024`, but that feature is not stabilized in this version of Cargo (1.78.0)."
+    },
+    {
+      "id": 9,
+      "expect": "RUST_EDITION",
+      "origin": "cargo MSRV check on Rust 1.78",
+      "error": "error: package `base64ct v1.8.0` cannot be built because it requires rustc 1.85 or newer, while the currently active rustc version is 1.78.0"
+    },
+    {
+      "id": 10,
+      "expect": "SIGNEXT",
+      "origin": "wasmvm static validation on upload; wage-proof day 4",
+      "error": "failed to execute message; message index: 0: Error calling the VM: Error during static Wasm validation: Wasm bytecode could not be deserialized. Deserialization error: \"sign extension operations support is not enabled (at offset 0x1f3a)\": create wasm contract failed"
+    },
+    {
+      "id": 11,
+      "expect": "SIGNEXT",
+      "origin": "wasmer validation of an un-lowered build (i32.extend8_s)",
+      "error": "Error compiling Wasm: Could not compile: Validation error: Invalid opcode 0xc0 (at offset 0x4b21)"
+    },
+    {
+      "id": 12,
+      "expect": "EVM_TARGET",
+      "origin": "ME testnet EVM RPC, PUSH0 creation code via eth_call (scripts/day1-checks.mjs), captured Dec 7 2026",
+      "error": "eth_call to https://beta-hub-8545.explorer-testnet.me -> {\"code\":-32000,\"message\":\"rpc error: code = Internal desc = invalid opcode: PUSH0\"}"
+    },
+    {
+      "id": 13,
+      "expect": "BOND_NOT_SCT",
+      "origin": "me-id-example fixed_deposit query for an ordinary fixed deposit (id 2), captured on ME testnet Dec 8 2026",
+      "error": "{\"code\":2,\"message\":\"codespace wasm code 9: query wasm contract failed: Generic error: fixed deposit query failed: codespace: staking, code: 1115\",\"details\":[]}"
+    },
+    {
+      "id": 14,
+      "expect": "GAS_PRICE",
+      "origin": "CosmJS instantiate with the \"auto\" fee, captured on ME testnet Dec 8 2026",
+      "error": "BroadcastTxError: Broadcasting transaction failed with code 13 (codespace: sdk). Log: fee must greater than or equal 10000umec: got 7644umec: insufficient fee"
+    },
+    {
+      "id": 15,
+      "expect": "FLOAT_OPS",
+      "origin": "shipyard deploy upload simulation of a wasm built with serde 1.0.229 and a custom Visitor, captured on ME testnet Dec 8 2026",
+      "error": "Error: Query failed with (6): rpc error: code = Unknown desc = failed to execute message; message index: 0: Error calling the VM: Error compiling Wasm: Could not compile: WebAssembly translation error: Error in middleware Gatekeeper: Float operator detected: F64Load { memarg: MemArg { align: 3, max_align: 3, offset: 8, memory: 0 } }. The use of floats is not supported.: create wasm contract failed [CosmWasm/wasmd@v0.43.0/x/wasm/keeper/keeper.go:183] With gas wanted: '18446744073709551615' and gas used: '10356859' : unknown request"
+    },
+    {
+      "id": 16,
+      "expect": "FAUCET",
+      "origin": "Cosmos SDK bank send with an empty account",
+      "error": "failed to execute message; message index: 0: spendable balance 0umec is smaller than 10000umec: insufficient funds"
+    },
+    {
+      "id": 17,
+      "expect": "FAUCET",
+      "origin": "CosmJS SigningStargateClient.sendTokens from a fresh key on ME testnet, captured Dec 7 2026",
+      "error": "Error: Account 'me1adyzqfuqyyzxufn8etss8fq3xpekrnktfx650c' does not exist on chain. Send some tokens there before trying to query sequence."
+    },
+    {
+      "id": 18,
+      "expect": "DECIMALS",
+      "origin": "an 18-decimal amount sent as umec; Asset-Manager notes",
+      "error": "spendable balance 500000000umec is smaller than 1000000000000000000umec: insufficient funds"
+    },
+    {
+      "id": 19,
+      "expect": "DECIMALS",
+      "origin": "Keplr chain info with 6 decimals; Asset-Manager notes",
+      "error": "Wallet shows 500 MEC but the account holds 5 MEC. Keplr experimentalSuggestChain currencies: { coinDenom: 'MEC', coinMinimalDenom: 'umec', coinDecimals: 6 }"
+    },
+    {
+      "id": 20,
+      "expect": "MAINNET_PORT",
+      "origin": "ME mainnet host port 1317 (answers as chain gc_20-1), balance query, captured Dec 7 2026",
+      "error": "GET http://118.175.0.247:1317/cosmos/bank/v1beta1/balances/me1penezqay9fp9fl2y2we02za79jvz97lynscn6y -> {\"code\":3,\"message\":\"invalid address: invalid Bech32 prefix; expected gc, got me\",\"details\":[]}"
+    },
+    {
+      "id": 21,
+      "expect": "KEY_PATH",
+      "origin": "Asset-Manager notes (keys use path 118, not 60)",
+      "error": "Address from my mnemonic is me1q3sl6a7w0e6mrv4jx8mhwtxf6fg7q8w7l4m2xd but ME Pass shows another address. Wallet created with hdPaths: [stringToPath(\"m/44'/60'/0'/0/0\")]"
+    },
+    {
+      "id": 22,
+      "expect": "PREFIX",
+      "origin": "ME testnet REST balance query with a cosmos1 address, captured Dec 7 2026",
+      "error": "{\"code\":3,\"message\":\"invalid address: invalid Bech32 prefix; expected me, got cosmos\",\"details\":[]}"
+    },
+    {
+      "id": 23,
+      "expect": "CHAIN_ID",
+      "origin": "Cosmos SDK signature check with a wrong chain ID",
+      "error": "Broadcasting transaction failed with code 4 (codespace: sdk). Log: signature verification failed; please verify account number (1234), sequence (0) and chain-id (mechain-400): unauthorized"
+    },
+    {
+      "id": 24,
+      "expect": "CHAIN_ID",
+      "origin": "MetaMask add network form",
+      "error": "The chainId returned by the RPC (0x190) does not match the chainId you entered (4000)."
+    },
+    {
+      "id": 25,
+      "expect": "HTTP_RPC",
+      "origin": "Chrome console in a deployed Next.js app",
+      "error": "Mixed Content: The page at 'https://my-app.vercel.app/' was loaded over HTTPS, but requested an insecure resource 'http://118.175.0.247:11317/metaearth/did/did?address=me1wzvhjux9rqfdcwspp37srdgwp5tac7wgc9jya3'. This request has been blocked; the content must be served over HTTPS."
+    },
+    {
+      "id": 26,
+      "expect": "CRATE_NAMES",
+      "origin": "cargo with a package name copied from a guide; wage-proof day 4",
+      "error": "error: no matching package named `cosmwasm-std-derive` found\nlocation searched: registry `crates-io`\nrequired by package `my-contract v0.1.0`"
+    },
+    {
+      "id": 27,
+      "expect": "SOLIDITY_ME_ID",
+      "origin": "wage-proof EVM precompile evidence",
+      "error": "My Solidity contract calls the identity precompile to read the caller's kyc level and every call reverts with no data"
+    },
+    {
+      "id": 28,
+      "expect": "ADDRESS_CONVERT",
+      "origin": "hand-rolled converter",
+      "error": "Converted 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 with keccak256 then bech32 encode, but the me1 result does not match the address ME Pass shows"
+    },
+    {
+      "id": 29,
+      "expect": "unknown",
+      "origin": "Cosmos SDK sequence mismatch (no ME-specific rule; the AI layer answers this)",
+      "error": "account sequence mismatch, expected 12, got 11: incorrect account sequence"
+    },
+    {
+      "id": 30,
+      "expect": "unknown",
+      "origin": "signature failure with the correct chain ID (not CHAIN_ID; usually the account number or key)",
+      "error": "signature verification failed; please verify account number (55), sequence (3) and chain-id (mechain_400-1): unauthorized"
+    }
+  ]
+}

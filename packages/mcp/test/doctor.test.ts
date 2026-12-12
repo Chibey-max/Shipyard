@@ -21,3 +21,36 @@ describe("doctorApi (POST /diagnose)", () => {
     await expect(doctorApi("https://d.test", down)({ path: "/p" })).rejects.toThrow("pass error");
   });
 });
+
+describe("rulesThenApi (the server's default doctor)", () => {
+  it("answers known traps from the rules, offline", async () => {
+    const { rulesThenApi } = await import("../src/doctor.ts");
+    const api = async () => {
+      throw new Error("the API must not be called for a known trap");
+    };
+    const d = await rulesThenApi(api)({ error: "Querier system error: Unsupported query type: 'Stargate queries are disabled'" });
+    expect(d).toMatchObject({ rule: "STARGATE_OFF", known: true });
+    expect(d.evidence).toEqual(["Stargate queries are disabled"]);
+  });
+
+  it("scans a project folder", async () => {
+    const { mkdtempSync, writeFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const { rulesThenApi } = await import("../src/doctor.ts");
+    const dir = mkdtempSync(join(tmpdir(), "mcp-doctor-"));
+    writeFileSync(join(dir, "foundry.toml"), '[profile.default]\nsolc = "0.8.24"\nevm_version = "cancun"\n');
+    const d = await rulesThenApi()({ path: dir });
+    expect(d.rule).toBe("EVM_TARGET");
+    expect(d.evidence![0]).toContain("foundry.toml:3");
+  });
+
+  it("asks the API only for errors no rule knows, and is unsure without one", async () => {
+    const { rulesThenApi } = await import("../src/doctor.ts");
+    let asked = "";
+    const api = async (q: { error?: string }) => ((asked = q.error!), { cause: "Another tx used that sequence", fix: ["Retry"], sources: ["x"], known: true });
+    expect((await rulesThenApi(api)({ error: "account sequence mismatch" })).cause).toBe("Another tx used that sequence");
+    expect(asked).toBe("account sequence mismatch");
+    expect((await rulesThenApi()({ error: "account sequence mismatch" })).known).toBe(false);
+  });
+});
