@@ -51,6 +51,12 @@ describe("diagnoseRules (the shared rules layer)", () => {
     expect(await diagnoseRules({ tx: HASH }, { tools: new ChainTools({ fetch: hub(null) }) })).toEqual({ state: "tx_not_found", input: HASH });
   });
 
+  it("reads a transaction when a bare hash is pasted as the error", async () => {
+    const tools = new ChainTools({ fetch: hub(failedTx) });
+    expect(await diagnoseRules({ error: " 0x" + HASH.toLowerCase() + "\n" }, { tools })).toMatchObject({ state: "answered", diagnosis: { rule: "GAS_PRICE" } });
+    expect(await diagnoseRules({ mode: "error", error: HASH }, { tools })).toMatchObject({ state: "answered" });
+  });
+
   it("refuses empty input and bad hashes", async () => {
     expect(await diagnoseRules({ error: "  " })).toMatchObject({ state: "invalid" });
     expect(await diagnoseRules({ mode: "tx", tx: "123" })).toMatchObject({ state: "invalid" });
