@@ -123,6 +123,7 @@ Run from a project folder (Foundry or CosmWasm). Add `--json` to any command for
 | `shipyard test` | `forge test` or `cargo test` |
 | `shipyard deploy` | Testnet only: runs tests, compiles, asks to confirm, deploys, writes `deployments.json` |
 | `shipyard attest <address>` | 2 of 3 ME ID attestation for the registry; `--relay` submits it |
+| `shipyard verify` | Re-checks every deployment, proof and template Shipyard cites; `--offline` uses the saved snapshot |
 
 Deploy keys come from the environment and must be throwaway testnet keys:
 `SHIPYARD_EVM_KEY` (Solidity) and `SHIPYARD_MNEMONIC` (CosmWasm, coin type 118). Details and refusal
@@ -208,6 +209,18 @@ Patrick builds the Telegram bot (ME ID group gate, developer commands) and Signa
 announcements, chain alerts). Their setup goes here with that work.
 
 ## Testnet checks
+
+**One command checks every claim:**
+
+```bash
+npx @shipyard-me/cli verify            # 48 claims, live on ME testnet
+npx @shipyard-me/cli verify --offline  # the same claims against the saved snapshot
+```
+
+It re-reads every deployment, proof and template result Shipyard cites
+([`evidence/claims.json`](evidence/claims.json)) and exits 1 if any no longer holds.
+
+Deeper checks:
 
 ```bash
 node scripts/day1-checks.mjs <me1-with-ME-ID> <me1-with-fixed-deposit>
