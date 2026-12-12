@@ -47,3 +47,14 @@ ME's load balancer answered 403 to every request from this machine's IP address 
 explorer website) from about 07:45 UTC, while Render and the attesters read the chain normally.
 The CLI's `balance`, `meid` and `tx`, and new testnet writes, wait for that block to lift. The
 Dec 11 records in `testnet-run-dec11.md` and `testnet-deploys.md` cover the write paths.
+
+## Follow-up, 08:10 UTC
+
+- Published: `@shipyard-me/sdk` 0.1.2, `@shipyard-me/doctor` 0.1.3, `@shipyard-me/cli` 0.1.3,
+  `shipyard-mcp` 0.1.3. A fresh install pulls SDK 0.1.2 with the EVM hash fix.
+- Live Doctor, tx mode, MetaMask hash `0x58722905...ac28`: read as Cosmos tx `E1F171F4...A94E`,
+  block 5,742,663, success. Before the fix this was "not found".
+- **Found:** on Node 18 (what Ubuntu's own package installs) the CLI and MCP server crashed with
+  `ERR_REQUIRE_ESM` from CosmJS. They now stop with "needs Node 22 or newer" and declare
+  `engines: node >=22`. Needs `@shipyard-me/cli` 0.1.4 and `shipyard-mcp` 0.1.4 published.
+- ME's load balancer (AWS, Singapore) still answered 403 to this machine's IP address.
