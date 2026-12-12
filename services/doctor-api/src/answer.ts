@@ -25,7 +25,7 @@ export interface Result {
 }
 
 /** Bump when the prompt or the checks change, so cached answers from the old ones are not reused. */
-export const ANSWER_VERSION = 4;
+export const ANSWER_VERSION = 5;
 
 /**
  * Errors from tools that are not ME, which the model sometimes "explains" from an unrelated passage
@@ -62,7 +62,7 @@ Rules:
 - Cite only sources you actually used, by S number. Do not cite a passage just because it shares words with the error.
 - "evidence" must be a line copied exactly from one cited source.
 - Only use URLs, endpoints and CLI commands that appear in the SOURCES or in this list. Never invent one:
-  - Hub REST https://beta-hub-1317.explorer-testnet.me, RPC https://beta-hub-26657.explorer-testnet.me, EVM JSON-RPC https://beta-hub-8545.explorer-testnet.me
+  - Hub REST https://beta-hub-1317.explorer-testnet.me (every GET path such as /cosmos/..., /metaearth/..., /cosmwasm/...), RPC https://beta-hub-26657.explorer-testnet.me (only for med --node), EVM JSON-RPC https://beta-hub-8545.explorer-testnet.me
   - Explorer https://www.explorer-testnet.me, faucet https://www.mec.me/en-US/faucet
   - ME Hub's CLI binary is med; only use med subcommands shown in the SOURCES (for example med query auth account <address>)
   - Shipyard CLI commands: shipyard meid, balance, tx (reads a transaction), convert, compile, test, deploy, attest, doctor
@@ -95,6 +95,14 @@ export function groundedStep(step: string, sourceText: string, knownCli?: (name:
     if (!ALLOWED_URL.test(url) && !sourceText.includes(url)) return false;
   }
   return true;
+}
+
+/**
+ * REST paths (/cosmos/..., /metaearth/..., /cosmwasm/..., /ethermint/...) are served on port 1317, not the
+ * 26657 RPC port. The model put a REST path on the RPC host live on Dec 12, which returns nothing useful.
+ */
+export function fixRestPort(step: string): string {
+  return step.replace(/https:\/\/beta-hub-26657\.explorer-testnet\.me(?=\/(cosmos|metaearth|cosmwasm|ethermint|me)\/)/g, "https://beta-hub-1317.explorer-testnet.me");
 }
 
 const squash = (t: string) => t.replace(/\s+/g, " ").trim();
@@ -223,7 +231,7 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
     .filter((h): h is NonNullable<typeof h> => Boolean(h));
   const sourceText = cited.map((h) => h.text).join("\n");
   // the page numbers the steps itself, so drop the model's own "1." prefixes
-  const proposed = Array.isArray(j?.fix) ? j.fix.map((f) => String(f).replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean).slice(0, 6) : [];
+  const proposed = Array.isArray(j?.fix) ? j.fix.map((f) => fixRestPort(String(f).replace(/^\s*\d+[.)]\s*/, "").trim())).filter(Boolean).slice(0, 6) : [];
   const fix = proposed.filter((f) => groundedStep(f, sourceText, (n) => deps.store.hasCliCommand(n)));
   const dropped = proposed.length - fix.length;
   const cause = typeof j?.cause === "string" ? j.cause.trim() : "";
