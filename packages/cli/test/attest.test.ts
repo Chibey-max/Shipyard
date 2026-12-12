@@ -103,3 +103,22 @@ describe("shipyard attest (CLI-05)", () => {
     expect(JSON.parse(me1.stdout).error.code).toBe("NO_KEY");
   });
 });
+
+describe("shipyard attest without waiting (for agents)", () => {
+  it("returns pending with a session, then finishes when called again", async () => {
+    const { attest } = await import("../src/commands/attest.ts");
+    const hub = new FakeHub();
+    const owner = (await (await Secp256k1HdWallet.generate(12, { prefix: "me" })).getAccounts())[0]!.address;
+    const evm = Wallet.createRandom().address;
+    hub.setMeId(owner, { did: "did:me:agent", sub_account: evm });
+    const c = ctx({ fetch: signers(hub), env: env({}) });
+    const first = await attest(c, owner, { subject: evm, transfer: true, wait: false });
+    expect(first.ok).toBe(false);
+    const pending = first.json as { pending: boolean; transfer: { to: string; memo: string; amountUmec: string }; session: { nonce: string; issuedAt: number } };
+    expect(pending.pending).toBe(true);
+    hub.addTransfer(owner, pending.transfer.to, BigInt(pending.transfer.amountUmec), pending.transfer.memo, Math.floor(Date.now() / 1000));
+    const second = await attest(c, owner, { subject: evm, transfer: true, wait: false, session: pending.session });
+    expect(second.ok).toBeUndefined();
+    expect((second.json as { attestation: { subject: string } }).attestation.subject).toBe(evm);
+  });
+});
