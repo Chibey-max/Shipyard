@@ -5,6 +5,7 @@ import { createApp } from "../../../services/attester/src/app.ts";
 import { HubClient } from "../../../services/attester/src/hub.ts";
 import { FakeHub, TRANSFER_TO, testConfig } from "../../../services/attester/test/helpers.ts";
 import { TEST_KEYS } from "../../../services/attester/test/vector.ts";
+import { TESTNET_SIGNERS } from "../src/commands/attest.ts";
 import { run } from "../src/main.ts";
 import { ctx } from "./helpers.ts";
 
@@ -82,8 +83,17 @@ describe("shipyard attest (CLI-05)", () => {
     const wrongKey = await run(["attest", user.address, "--json"], ctx({ fetch: signers(hub), env: env({ SHIPYARD_EVM_KEY: Wallet.createRandom().privateKey }) }));
     expect(JSON.parse(wrongKey.stdout).error.code).toBe("WRONG_KEY");
 
-    const noSigners = await run(["attest", user.address, "--json"], ctx({ env: {} }));
+    const noSigners = await run(["attest", user.address, "--json"], ctx({ env: { SHIPYARD_SIGNERS: "" } }));
     expect(JSON.parse(noSigners.stdout).error.code).toBe("NO_SIGNERS");
+
+    // with nothing set, testnet uses Shipyard's three live attesters
+    const asked: string[] = [];
+    const record = (async (input: string | URL) => {
+      asked.push(new URL(String(input)).origin);
+      throw new TypeError("fetch failed");
+    }) as typeof fetch;
+    await run(["attest", user.address, "--json"], ctx({ fetch: record, env: { SHIPYARD_EVM_KEY: user.privateKey } }));
+    expect(new Set(asked)).toEqual(new Set(TESTNET_SIGNERS));
 
     hub.setMeId(user.address, { did: "did:me:down" });
     const twoDown = await run(["attest", user.address, "--json"], ctx({ fetch: signers(hub, new Set([0, 1])), env: env({ SHIPYARD_EVM_KEY: user.privateKey }) }));
