@@ -36,6 +36,18 @@ jobs:
           SHIPYARD_TEST_ADDRESS: ${{ vars.SHIPYARD_TEST_ADDRESS }}
           SHIPYARD_TEST_TX: ${{ vars.SHIPYARD_TEST_TX }}
 
+  signals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @shipyard-me/signals test:testnet
+
   contracts:
     runs-on: ubuntu-latest
     steps:

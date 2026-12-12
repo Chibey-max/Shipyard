@@ -1,0 +1,25 @@
+{
+  "name": "@shipyard-me/signals",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shipyard Signals chain alerts: follows ME Hub blocks and alerts on watched addresses, ME IDs, deploys and transfers (SIG-03)",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:testnet": "SHIPYARD_TESTNET=1 vitest run test/testnet.test.ts"
+  },
+  "dependencies": {
+    "@shipyard-me/sdk": "workspace:*",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
