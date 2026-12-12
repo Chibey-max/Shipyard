@@ -1,0 +1,28 @@
+name: doctor-index
+
+# DOC-02: rebuild Doctor's knowledge index from ME's repos every night. The job builds the index to
+# prove every source still downloads and parses, then triggers a Render deploy, which builds the
+# index the live Doctor API serves.
+on:
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @shipyard-me/doctor-api build-index
+      - name: Redeploy the Doctor API
+        env:
+          HOOK: ${{ secrets.RENDER_DOCTOR_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "RENDER_DOCTOR_DEPLOY_HOOK is not set; skipping the redeploy"; exit 0; fi
+          curl -fsS -X POST "$HOOK" > /dev/null && echo "Render deploy triggered"

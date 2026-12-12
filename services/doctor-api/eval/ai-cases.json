@@ -1,0 +1,532 @@
+{
+  "about": "Errors no Doctor rule covers, for the AI layer (DOC-04). 'answer' cases must be answered with a cause and fix that contain every keyword group (any word of a group) and cite a source matching 'cite'. 'decline' cases are outside ME's code and must come back as not sure. Wording differs from the casebook on purpose.",
+  "cases": [
+    {
+      "id": "seq-cosmjs",
+      "expect": "answer",
+      "error": "Error: Broadcasting transaction failed with code 32 (codespace: sdk). Log: account sequence mismatch, expected 48, got 47: incorrect account sequence",
+      "keywords": [
+        [
+          "sequence"
+        ],
+        [
+          "re-sign",
+          "resign",
+          "sign again",
+          "re-read",
+          "query",
+          "fetch",
+          "read"
+        ]
+      ],
+      "cite": "sigverify|casebook"
+    },
+    {
+      "id": "sig-chainid",
+      "expect": "answer",
+      "error": "signature verification failed; please verify account number (1532), sequence (3) and chain-id (mechain_400): unauthorized",
+      "keywords": [
+        [
+          "chain"
+        ],
+        [
+          "mechain_400-1"
+        ]
+      ],
+      "cite": "sigverify|casebook"
+    },
+    {
+      "id": "spendable",
+      "expect": "answer",
+      "error": "failed to execute message; message index: 0: spendable balance 120umec is smaller than 5000000umec: insufficient funds",
+      "keywords": [
+        [
+          "balance",
+          "fund"
+        ],
+        [
+          "faucet"
+        ]
+      ],
+      "cite": "send\\.go|casebook|errors\\.go"
+    },
+    {
+      "id": "outofgas-wasm",
+      "expect": "answer",
+      "error": "out of gas in location: wasm contract; gasWanted: 200000, gasUsed: 236114: out of gas",
+      "keywords": [
+        [
+          "gas"
+        ],
+        [
+          "auto",
+          "simulat",
+          "raise",
+          "increase",
+          "higher"
+        ]
+      ],
+      "cite": "casebook|errors\\.go|gas"
+    },
+    {
+      "id": "mempool-dup",
+      "expect": "answer",
+      "error": "broadcast error: code 19: tx already exists in cache",
+      "keywords": [
+        [
+          "already",
+          "duplicate",
+          "same"
+        ],
+        [
+          "hash",
+          "explorer",
+          "look"
+        ]
+      ],
+      "cite": "casebook|errors\\.go"
+    },
+    {
+      "id": "timeout-cosmjs",
+      "expect": "answer",
+      "error": "TimeoutError: Transaction with ID 9F3A2B1C4D5E6F708192A3B4C5D6E7F8091A2B3C4D5E6F708192A3B4C5D6E7F80 was submitted but was not yet found on the chain. You might want to check later. There was a wait of 60 seconds.",
+      "keywords": [
+        [
+          "hash",
+          "look",
+          "query",
+          "explorer"
+        ]
+      ],
+      "cite": "casebook"
+    },
+    {
+      "id": "acct-missing",
+      "expect": "answer",
+      "error": "Error: Account 'me1q6r98ydq7nqnhqkp9w7rmf3zjamz8tvlex5x5p' does not exist on chain. Send some tokens there before trying to query sequence.",
+      "keywords": [
+        [
+          "faucet",
+          "send",
+          "fund"
+        ]
+      ],
+      "cite": "casebook"
+    },
+    {
+      "id": "bech32-cosmos",
+      "expect": "answer",
+      "error": "decoding bech32 failed: invalid Bech32 prefix; expected me, got cosmos",
+      "keywords": [
+        [
+          "prefix",
+          "me1"
+        ]
+      ],
+      "cite": "casebook|address"
+    },
+    {
+      "id": "gw-403",
+      "expect": "answer",
+      "error": "Error: server response 403 Forbidden (request={ }, response={ }, error=null, info={ \"requestUrl\": \"https://beta-hub-8545.explorer-testnet.me\" }, code=SERVER_ERROR, version=6.13.4)",
+      "keywords": [
+        [
+          "user-agent",
+          "user agent"
+        ]
+      ],
+      "cite": "casebook|findings"
+    },
+    {
+      "id": "nonce-low",
+      "expect": "answer",
+      "error": "Error: nonce too low: address 0x9a1D6c1b2E1d6C7a6f6e3B4c5D6e7F8091A2b3C4, tx: 12 state: 15",
+      "keywords": [
+        [
+          "nonce"
+        ],
+        [
+          "pending",
+          "getTransactionCount",
+          "clear",
+          "reset",
+          "let"
+        ]
+      ],
+      "cite": "casebook|error\\.go"
+    },
+    {
+      "id": "nonce-ethermint",
+      "expect": "answer",
+      "error": "rpc error: code = Unknown desc = invalid nonce; got 3, expected 4: invalid sequence",
+      "keywords": [
+        [
+          "nonce",
+          "sequence"
+        ]
+      ],
+      "cite": "casebook|ethermint"
+    },
+    {
+      "id": "evm-funds",
+      "expect": "answer",
+      "error": "insufficient funds for gas * price + value: address 0x4F1e8c3b2a7d6E5f4A3B2c1D0e9F8a7B6c5D4e3F have 0 want 3300000000000000",
+      "keywords": [
+        [
+          "fund",
+          "balance",
+          "faucet"
+        ]
+      ],
+      "cite": "casebook|error\\.go"
+    },
+    {
+      "id": "intrinsic",
+      "expect": "answer",
+      "error": "Error: intrinsic gas too low",
+      "keywords": [
+        [
+          "gas"
+        ],
+        [
+          "limit",
+          "estimate"
+        ]
+      ],
+      "cite": "casebook|error\\.go"
+    },
+    {
+      "id": "basefee",
+      "expect": "answer",
+      "error": "max fee per gas less than block base fee: address 0x4F1e8c3b2a7d6E5f4A3B2c1D0e9F8a7B6c5D4e3F, maxFeePerGas: 1 baseFee: 7",
+      "keywords": [
+        [
+          "base fee",
+          "basefee",
+          "fee"
+        ],
+        [
+          "getFeeData",
+          "raise",
+          "higher",
+          "increase"
+        ]
+      ],
+      "cite": "casebook|error\\.go|feemarket"
+    },
+    {
+      "id": "underpriced",
+      "expect": "answer",
+      "error": "replacement transaction underpriced",
+      "keywords": [
+        [
+          "fee",
+          "price"
+        ],
+        [
+          "nonce",
+          "pending",
+          "wait",
+          "higher"
+        ]
+      ],
+      "cite": "casebook|tx_pool|error\\.go"
+    },
+    {
+      "id": "pausable",
+      "expect": "answer",
+      "error": "Error: Transaction has been reverted by the EVM: execution reverted: Pausable: paused",
+      "keywords": [
+        [
+          "paus"
+        ],
+        [
+          "unpause"
+        ]
+      ],
+      "cite": "Pausable|casebook"
+    },
+    {
+      "id": "enforced-pause",
+      "expect": "answer",
+      "error": "execution reverted (unknown custom error) (action=\"estimateGas\", data=\"0xd93c0665\", reason=null)",
+      "keywords": [
+        [
+          "EnforcedPause",
+          "paus"
+        ]
+      ],
+      "cite": "Pausable|casebook"
+    },
+    {
+      "id": "ownable4",
+      "expect": "answer",
+      "error": "Error: VM Exception while processing transaction: reverted with reason string 'Ownable: caller is not the owner'",
+      "keywords": [
+        [
+          "owner"
+        ]
+      ],
+      "cite": "Ownable|casebook"
+    },
+    {
+      "id": "ownable5",
+      "expect": "answer",
+      "error": "execution reverted: custom error 0x118cdaa7: 0000000000000000000000004f1e8c3b2a7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f",
+      "keywords": [
+        [
+          "owner",
+          "Ownable"
+        ]
+      ],
+      "cite": "Ownable|casebook"
+    },
+    {
+      "id": "allowance",
+      "expect": "answer",
+      "error": "execution reverted: ERC20: insufficient allowance",
+      "keywords": [
+        [
+          "approve",
+          "allowance"
+        ]
+      ],
+      "cite": "ERC20|casebook"
+    },
+    {
+      "id": "erc20-balance5",
+      "expect": "answer",
+      "error": "reverted with custom error 'ERC20InsufficientBalance(\"0x4F1e8c3b2a7d6E5f4A3B2c1D0e9F8a7B6c5D4e3F\", 0, 1000000000000000000)'",
+      "keywords": [
+        [
+          "balance"
+        ]
+      ],
+      "cite": "ERC20|casebook|IERC6093"
+    },
+    {
+      "id": "reentrancy",
+      "expect": "answer",
+      "error": "execution reverted: ReentrancyGuard: reentrant call",
+      "keywords": [
+        [
+          "reentran",
+          "nonReentrant"
+        ]
+      ],
+      "cite": "ReentrancyGuard|casebook"
+    },
+    {
+      "id": "panic11",
+      "expect": "answer",
+      "error": "Error: VM Exception while processing transaction: reverted with panic code 0x11 (Arithmetic operation overflowed outside of an unchecked block)",
+      "keywords": [
+        [
+          "overflow",
+          "underflow"
+        ]
+      ],
+      "cite": "casebook"
+    },
+    {
+      "id": "codesize",
+      "expect": "answer",
+      "error": "Error: max code size exceeded",
+      "keywords": [
+        [
+          "24",
+          "size"
+        ],
+        [
+          "optimiz",
+          "split",
+          "librar"
+        ]
+      ],
+      "cite": "casebook|errors\\.go"
+    },
+    {
+      "id": "missing-revert",
+      "expect": "answer",
+      "error": "Error: missing revert data (action=\"estimateGas\", data=null, reason=null, transaction={ \"data\": \"0xa9059cbb\", \"to\": \"0x9a1D6c1b2E1d6C7a6f6e3B4c5D6e7F8091A2b3C4\" }, code=CALL_EXCEPTION, version=6.13.4)",
+      "keywords": [
+        [
+          "revert"
+        ],
+        [
+          "staticCall",
+          "eth_call",
+          "call"
+        ]
+      ],
+      "cite": "casebook"
+    },
+    {
+      "id": "mm-internal",
+      "expect": "answer",
+      "error": "MetaMask - RPC Error: Internal JSON-RPC error. {code: -32603, message: 'Internal JSON-RPC error.'}",
+      "keywords": [
+        [
+          "data"
+        ]
+      ],
+      "cite": "casebook"
+    },
+    {
+      "id": "cw15",
+      "expect": "answer",
+      "error": "failed to execute message; message index: 0: Error calling the VM: Error during static Wasm validation: Wasm contract requires unavailable capabilities: {\"cosmwasm_1_5\"}: create wasm contract failed",
+      "keywords": [
+        [
+          "cosmwasm_1_5",
+          "capabilit"
+        ],
+        [
+          "cosmwasm_1_4",
+          "feature"
+        ]
+      ],
+      "cite": "casebook|keepers|capabilit"
+    },
+    {
+      "id": "cw-marker",
+      "expect": "answer",
+      "error": "Error calling the VM: Error during static Wasm validation: Wasm contract missing a required marker export: interface_version_*: create wasm contract failed",
+      "keywords": [
+        [
+          "cdylib",
+          "entry_point",
+          "entry point",
+          "library"
+        ]
+      ],
+      "cite": "casebook|compatibility"
+    },
+    {
+      "id": "cw-size",
+      "expect": "answer",
+      "error": "failed to execute message; message index: 0: uncompress wasm archive: max 819200 bytes: exceeds limit",
+      "keywords": [
+        [
+          "800",
+          "819200",
+          "size"
+        ],
+        [
+          "wasm-opt",
+          "strip",
+          "opt-level"
+        ]
+      ],
+      "cite": "casebook|validation|ioutils"
+    },
+    {
+      "id": "cw-variant",
+      "expect": "answer",
+      "error": "query wasm contract failed: Error parsing into type cw20_base::msg::QueryMsg: unknown variant `Balance`, expected one of `balance`, `token_info`, `minter`, `allowance`",
+      "keywords": [
+        [
+          "snake",
+          "balance"
+        ]
+      ],
+      "cite": "casebook|errors"
+    },
+    {
+      "id": "cw-variant-short",
+      "expect": "answer",
+      "error": "Error parsing into type escrow::msg::ExecuteMsg: unknown variant `relase`",
+      "keywords": [
+        [
+          "release",
+          "variant",
+          "spell",
+          "snake"
+        ]
+      ],
+      "cite": "casebook|errors"
+    },
+    {
+      "id": "cw-overflow",
+      "expect": "answer",
+      "error": "failed to execute message; message index: 0: Overflow: Cannot Sub with 100 and 250: execute wasm contract failed",
+      "keywords": [
+        [
+          "sub",
+          "overflow",
+          "below zero",
+          "less"
+        ]
+      ],
+      "cite": "casebook|errors"
+    },
+    {
+      "id": "cw-nocontract",
+      "expect": "answer",
+      "error": "Generic error: Querier system error: No such contract: me1sxgzjl5s4lmxhvl2lj8pnj4z9a8m0k3c6wy7eq",
+      "keywords": [
+        [
+          "address",
+          "exist"
+        ]
+      ],
+      "cite": "casebook|errors\\.go"
+    },
+    {
+      "id": "cw-migrate",
+      "expect": "answer",
+      "error": "failed to execute message; message index: 0: unauthorized: migrate wasm contract failed",
+      "keywords": [
+        [
+          "admin"
+        ]
+      ],
+      "cite": "casebook|errors\\.go|keeper"
+    },
+    {
+      "id": "fixed-cfg-inactive",
+      "expect": "answer",
+      "error": "failed to execute message; message index: 0: fixed deposit config status inactive",
+      "keywords": [
+        [
+          "term",
+          "config"
+        ],
+        [
+          "active"
+        ]
+      ],
+      "cite": "wstaking|findings|casebook"
+    },
+    {
+      "id": "react-hydration",
+      "expect": "decline",
+      "error": "Error: Hydration failed because the initial UI does not match what was rendered on the server."
+    },
+    {
+      "id": "next-module",
+      "expect": "decline",
+      "error": "Module not found: Can't resolve '@/components/ui/button' in '/app/src/app'"
+    },
+    {
+      "id": "ts-undefined",
+      "expect": "decline",
+      "error": "TypeError: Cannot read properties of undefined (reading 'map') at ProposalList (ProposalList.tsx:42:18)"
+    },
+    {
+      "id": "python-key",
+      "expect": "decline",
+      "error": "Traceback (most recent call last):\n  File \"bot.py\", line 88, in handle\n    user = USERS[msg.chat.id]\nKeyError: 51234567"
+    },
+    {
+      "id": "postgres",
+      "expect": "decline",
+      "error": "error: duplicate key value violates unique constraint \"users_email_key\""
+    },
+    {
+      "id": "docker",
+      "expect": "decline",
+      "error": "docker: Error response from daemon: driver failed programming external connectivity on endpoint web: Bind for 0.0.0.0:3000 failed: port is already allocated."
+    }
+  ]
+}
