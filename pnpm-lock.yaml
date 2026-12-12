@@ -22,6 +22,9 @@ importers:
       '@cosmjs/stargate':
         specifier: ~0.38.1
         version: 0.38.1
+      '@shipyard-me/doctor':
+        specifier: workspace:*
+        version: link:../doctor
       '@shipyard-me/sdk':
         specifier: workspace:*
         version: link:../sdk
