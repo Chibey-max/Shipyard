@@ -213,7 +213,7 @@ announcements, chain alerts). Their setup goes here with that work.
 **One command checks every claim:**
 
 ```bash
-npx @shipyard-me/cli verify            # 48 claims, live on ME testnet
+npx @shipyard-me/cli verify            # 59 claims, live on ME testnet
 npx @shipyard-me/cli verify --offline  # the same claims against the saved snapshot
 ```
 
@@ -232,6 +232,11 @@ node scripts/testnet-contracts.mjs [me1-with-ME-ID]   # calls every deployed con
 The same checks run nightly in [`testnet.yml`](.github/workflows/testnet.yml).
 
 Run records (transactions, addresses, logs) are in [`evidence/`](evidence).
+
+**One person, two wallets, one seat.** A testnet ME ID links a sub-account; the main wallet joins the
+CosmWasm membership and the sub-account is refused on chain ("this ME ID already holds a seat").
+The sub-account votes once in the poll, and a wallet that is not linked is refused NOT_LINKED by
+the attesters: [`evidence/second-wallet-dec12.md`](evidence/second-wallet-dec12.md).
 
 ## Deployed on ME testnet
 

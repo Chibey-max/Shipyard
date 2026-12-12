@@ -1,0 +1,105 @@
+{
+  "network": "mechain_400-1",
+  "main": "me15p7qemeuk7gn0ul62xqaqjzarpzzsd77w8efrq",
+  "subAccount": "me1lvhhra885pvu4llkts0eukfkmz8mqj7ezh9nsk",
+  "subAccountHex": "0xFB2f71F4E7A059caFfF65C1F9e5936d88FB04bd9",
+  "steps": [
+    {
+      "step": "link",
+      "at": "2026-12-12T16:15:57.973Z",
+      "from": "me15p7qemeuk7gn0ul62xqaqjzarpzzsd77w8efrq",
+      "subAccount": "me1lvhhra885pvu4llkts0eukfkmz8mqj7ezh9nsk",
+      "txHash": "D2FE053C76F29E5B50F420164C28ED2D0C40467DB9C5BC77937A04200131528C",
+      "code": 0,
+      "meIdAfter": {
+        "info": {
+          "did": "2612129581092",
+          "address": "me15p7qemeuk7gn0ul62xqaqjzarpzzsd77w8efrq",
+          "pubkey": "{\"@type\":\"/cosmos.crypto.secp256k1.PubKey\",\"key\":\"A9E0wO8B8qDvymhjRdzUnC8daZjn0DbfUzrhGjTnVcgu\"}",
+          "status": "DID_STATUS_ACTIVE",
+          "regionId": "me_earth",
+          "kycLevel": "KYC_LEVEL_TWO",
+          "sub_account": "me1lvhhra885pvu4llkts0eukfkmz8mqj7ezh9nsk"
+        }
+      }
+    },
+    {
+      "step": "cw-main-join",
+      "at": "2026-12-12T16:16:36.602Z",
+      "from": "me15p7qemeuk7gn0ul62xqaqjzarpzzsd77w8efrq",
+      "contract": "me13c0qymncwge9y7d6jz8eyp5fj9cxm83yezycavf5k4g5t2pywwksmy3p9n",
+      "txHash": "E61B8715F002B5582B95A0F1AFC9079AF6FF45C04C9FDA5D28CC7A8F769E927F",
+      "code": 0,
+      "seat": {
+        "data": {
+          "member": {
+            "address": "me15p7qemeuk7gn0ul62xqaqjzarpzzsd77w8efrq",
+            "did": "2612129581092",
+            "level": "two",
+            "joined_at": 1797092188
+          }
+        }
+      }
+    },
+    {
+      "step": "cw-sub-join-refused",
+      "at": "2026-12-12T16:16:46.914Z",
+      "from": "me1lvhhra885pvu4llkts0eukfkmz8mqj7ezh9nsk",
+      "contract": "me13c0qymncwge9y7d6jz8eyp5fj9cxm83yezycavf5k4g5t2pywwksmy3p9n",
+      "txHash": "8DE10B81725E8C41AB1DDB886F35224CB8F0A12C8FF75D58F9BF18A4F6E06894",
+      "code": 5,
+      "log": "failed to execute message; message index: 0: this ME ID already holds a seat (held by me15p7qemeuk7gn0ul62xqaqjzarpzzsd77w8efrq): execute wasm contract failed",
+      "seat": {
+        "data": {
+          "member": null
+        }
+      }
+    },
+    {
+      "step": "poll-attest-sub",
+      "at": "2026-12-12T16:17:34.717Z",
+      "subject": "0xFB2f71F4E7A059caFfF65C1F9e5936d88FB04bd9",
+      "main": "me15p7qemeuk7gn0ul62xqaqjzarpzzsd77w8efrq",
+      "signers": [
+        "0x0c2d9F539800cFe39441A151939f972c3d41B21F",
+        "0x32858135366Ae485Fc97E4251A937b2ce787a7e1",
+        "0xE55555AFec56305C46A8E8c0751b4B77697752b5"
+      ],
+      "failures": [],
+      "txHash": "0x28d8119bf57083d22dfb7c12c20324393a131a98654212ea3488d846c9cb1b33",
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/9B18CE371A999424F506748F676201ECC051C4305AFCAD49463961C21CF89F7F?netType=hub"
+    },
+    {
+      "step": "poll-sub-vote",
+      "at": "2026-12-12T16:17:44.778Z",
+      "from": "0xFB2f71F4E7A059caFfF65C1F9e5936d88FB04bd9",
+      "poll": "0xc128B226B6e872c49019C954513449F703171D4c",
+      "option": 1,
+      "txHash": "0xe6cb48d32071e1eef98681f762a8d3ac2f1850ae1564bfe72189b26d915e6d96",
+      "status": 1,
+      "results": [
+        "1",
+        "1",
+        "0"
+      ]
+    },
+    {
+      "step": "poll-sub-vote-again",
+      "at": "2026-12-12T16:17:45.287Z",
+      "from": "0xFB2f71F4E7A059caFfF65C1F9e5936d88FB04bd9",
+      "refused": true,
+      "revert": "0xd449d674",
+      "error": "AlreadyVoted(0xFB2f71F4E7A059caFfF65C1F9e5936d88FB04bd9)"
+    },
+    {
+      "step": "unlinked-refused",
+      "at": "2026-12-12T16:17:51.958Z",
+      "wallet": "0x3a8Fb5F5A73E1Da527678DaB879d560553b9BAB9",
+      "claimedMain": "me15p7qemeuk7gn0ul62xqaqjzarpzzsd77w8efrq",
+      "error": {
+        "code": "NOT_LINKED",
+        "message": "0 of 3 signers agreed, need 2: NOT_LINKED the wallet is not the main address or its sub-account"
+      }
+    }
+  ]
+}

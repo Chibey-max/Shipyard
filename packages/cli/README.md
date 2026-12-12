@@ -19,7 +19,7 @@ Start a project with `npx create-me-dapp my-app`, then run these commands from i
 | `shipyard attest <address>` | Gets a 2-of-3 ME ID attestation for `MeIdRegistry`, optionally relays it. |
 | `shipyard doctor [folder \| "<error>" \| --tx <hash>]` | ME traps in a project, or the cause and fix of an error or failed transaction. |
 | `shipyard config [list \| get \| set \| unset \| path]` | Defaults for network, signers, relayer, doctorUrl and color. |
-| `shipyard verify [--offline] [--save]` | Re-checks every deployment, proof and template Shipyard cites (48 claims) on ME testnet. `--offline` checks the saved snapshot. |
+| `shipyard verify [--offline] [--save]` | Re-checks every deployment, proof and template Shipyard cites (59 claims) on ME testnet. `--offline` checks the saved snapshot. |
 
 Add `--json` to any command for machine output. `--network mainnet` works for reads only.
 `shipyard help <command>` explains each command; `--version` prints the version.
