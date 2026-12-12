@@ -149,7 +149,7 @@ export async function ask(claim: Claim, net: Network, f: Fetch): Promise<unknown
     }
     case "tx": {
       const t = await rest.tx(claim.hash);
-      return { ok: t.ok, code: t.code, height: t.height, hash: t.hash };
+      return { ok: t.ok, code: t.code, height: t.height, hash: t.hash, log: t.rawLog };
     }
     case "meid": {
       const m = await readMeId(claim.address, net, { fetch: f });
