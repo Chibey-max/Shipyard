@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answer, evidenceFrom, groundedStep, type DoctorDeps } from "../src/answer.ts";
+import { answer, evidenceFrom, groundedStep, offTopic, type DoctorDeps } from "../src/answer.ts";
 import { GroqLimitError, groqChat, groqKeys, type Chat, type ChatMessage } from "../src/groq.ts";
 import { Budget, FREE_TIER, fingerprint } from "../src/limits.ts";
 import { Store } from "../src/store.ts";
@@ -51,6 +51,39 @@ describe("Doctor answer (DOC-04)", () => {
     expect(seen[0]![0]!.content).toContain("Never invent one");
     expect(seen[0]![0]!.content).toContain("https://beta-hub-8545.explorer-testnet.me");
     expect(deps.budget.status()).toMatchObject({ requestsToday: 1, tokensToday: 900 });
+  });
+
+  it("declines database, Docker, React and Python errors without asking the model", async () => {
+    let calls = 0;
+    const deps: DoctorDeps = { store: store(), budget: new Budget(), chat: async (m) => (calls++, chatSaying(good)(m)) };
+    const r = await answer({ error: 'error: duplicate key value violates unique constraint "users_email_key"' }, deps);
+    expect(r.body).toMatchObject({ state: "unknown", via: "api" });
+    expect(JSON.stringify(r.body)).toContain("database error, not an ME one");
+    expect(calls).toBe(0);
+    expect(offTopic("docker: Error response from daemon: Bind for 0.0.0.0:3000 failed: port is already allocated.")).toBe("Docker");
+    expect(offTopic("Traceback (most recent call last):\nKeyError: 'x'")).toBe("Python");
+    // the same kinds of text next to something on chain may still be about ME
+    expect(offTopic("docker: Error response from daemon while starting med with --minimum-gas-prices 0.02umec")).toBeNull();
+    expect(offTopic(SEQ)).toBeNull();
+  });
+
+  it("drops the model's own step numbers", async () => {
+    const r = await answer({ error: SEQ }, { store: store(), budget: new Budget(), chat: chatSaying({ ...good, fix: ["1. Wait for the pending transaction", "2) Query the account sequence and resend"] }) });
+    expect(r.body).toMatchObject({ state: "answered", diagnosis: { fix: good.fix } });
+  });
+
+  it("does not keep a smaller model's decline, so the best model can try again", async () => {
+    let calls = 0;
+    const small: Chat = async () => (calls++, { model: "openai/gpt-oss-20b", content: '{"known":false}', tokens: 500 });
+    const deps: DoctorDeps = { store: store(), budget: new Budget(), chat: small };
+    await answer({ error: SEQ }, deps);
+    await answer({ error: SEQ }, deps);
+    expect(calls).toBe(2);
+    const best: Chat = async () => (calls++, { model: "openai/gpt-oss-120b", content: '{"known":false}', tokens: 500 });
+    const again: DoctorDeps = { store: store(), budget: new Budget(), chat: best };
+    await answer({ error: SEQ }, again);
+    await answer({ error: SEQ }, again);
+    expect(calls).toBe(3);
   });
 
   it("reuses the answer for the same error with other numbers", async () => {

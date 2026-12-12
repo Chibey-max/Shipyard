@@ -2,7 +2,7 @@
 // chain, and ask Groq for a diagnosis that may only use those sources and must cite them. When the
 // sources are thin or the model cannot back an answer, Doctor says it is not sure.
 import { diagnoseRules, flatten, type ChainTools, type DiagnoseRequest, type DiagnoseResponse, type Diagnosis, type Fact, type FlatAnswer, type Step } from "@shipyard-me/doctor";
-import { GroqLimitError, type Chat, type ChatMessage } from "./groq.ts";
+import { GroqLimitError, MODELS, type Chat, type ChatMessage } from "./groq.ts";
 import { fingerprint, type Budget } from "./limits.ts";
 import { retrieve, type Retrieval } from "./search.ts";
 import type { Store } from "./store.ts";
@@ -25,7 +25,26 @@ export interface Result {
 }
 
 /** Bump when the prompt or the checks change, so cached answers from the old ones are not reused. */
-export const ANSWER_VERSION = 3;
+export const ANSWER_VERSION = 4;
+
+/**
+ * Errors from tools that are not ME, which the model sometimes "explains" from an unrelated passage
+ * (a docker-compose file, a database table). Doctor declines these without asking the model, unless
+ * the text also names something on chain.
+ */
+const OFF_TOPIC: [RegExp, string][] = [
+  [/violates (unique|foreign key|not-null|check) constraint|SQLSTATE|relation "[^"]+" does not exist|ER_DUP_ENTRY|E11000 duplicate key|MongoServerError|PrismaClient\w*Error/i, "database"],
+  [/Error response from daemon|Cannot connect to the Docker daemon|port is already allocated|docker: /i, "Docker"],
+  [/Hydration failed|did not match\. Server:|Text content does not match server-rendered HTML/i, "React"],
+  [/Traceback \(most recent call last\)|ModuleNotFoundError|KeyError: /, "Python"],
+];
+const CHAIN_WORDS = /\b(me1[0-9a-z]{6,}|0x[0-9a-f]{6,}|u?mec|cosm\w*|wasm\w*|evm|ethers|viem|web3|solidity|revert\w*|gas|nonce|tx|txhash|chain|contract|med|ethermint|metamask|wallet|hardhat|foundry|forge|me id|wstaking|staking|faucet|rpc|lcd)\b/i;
+
+/** The kind of non-ME error this is, or null when it may be about ME. */
+export function offTopic(text: string): string | null {
+  if (CHAIN_WORDS.test(text)) return null;
+  return OFF_TOPIC.find(([re]) => re.test(text))?.[1] ?? null;
+}
 
 export const SYSTEM = `You are Shipyard Doctor, an expert diagnostician for developers building on ME Network (MetaEarth): a Cosmos SDK 0.47 chain with CosmWasm (wasmd 0.43, wasmvm 1.4) and an Ethermint EVM (go-ethereum 1.10). Testnet chain ID mechain_400-1, EVM chain ID 400, coin MEC with 8 decimals (1 MEC = 100000000 umec; EVM balances are umec times 10^10).
 
@@ -169,6 +188,12 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
   }
 
   const steps: Step[] = [...local.steps];
+  const kind = offTopic(`${local.input}\n${code ?? ""}`);
+  if (kind)
+    return {
+      status: 200,
+      body: withFlat({ state: "unknown", facts: local.facts, steps: [...steps, { label: "ME repositories searched", status: "skipped", note: `this is a ${kind} error, not an ME one; Doctor covers ME chain, contract, wallet and SDK errors` }], input: local.input, via: "api" }),
+    };
   const r = retrieve(deps.store, `${local.input}\n${code ?? ""}`);
   const repos = [...new Set(r.hits.map((h) => h.source))];
   const unknown = (extra: Step[], facts: Fact[] = local.facts): Result => ({ status: 200, body: withFlat({ state: "unknown", facts, steps: [...steps, ...extra], input: local.input, via: "api" }) });
@@ -197,7 +222,8 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
     .map((n) => (n ? r.hits[Number(n) - 1] : undefined))
     .filter((h): h is NonNullable<typeof h> => Boolean(h));
   const sourceText = cited.map((h) => h.text).join("\n");
-  const proposed = Array.isArray(j?.fix) ? j.fix.map(String).filter(Boolean).slice(0, 6) : [];
+  // the page numbers the steps itself, so drop the model's own "1." prefixes
+  const proposed = Array.isArray(j?.fix) ? j.fix.map((f) => String(f).replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean).slice(0, 6) : [];
   const fix = proposed.filter((f) => groundedStep(f, sourceText, (n) => deps.store.hasCliCommand(n)));
   const dropped = proposed.length - fix.length;
   const cause = typeof j?.cause === "string" ? j.cause.trim() : "";
@@ -219,6 +245,7 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
     const why = j?.known !== true ? "said the sources do not explain it" : !cited.length ? "cited no source" : !fix.length ? "gave no fix step Doctor could back" : "gave no cause";
     result = unknown([{ label: "AI answer", status: "done", note: `${reply.model} ${why}, so Doctor will not guess` }], facts);
   }
-  deps.store.cache(key, JSON.stringify(result.body));
+  // a smaller fallback model's "not sure" should not stick for a week; the best model may answer next time
+  if (result.body.state === "answered" || reply.model === MODELS[0]) deps.store.cache(key, JSON.stringify(result.body));
   return result;
 }
