@@ -7,7 +7,7 @@ deploy refuses mainnet and failing tests, and needs confirm: true, which you set
 MEC has 8 decimals. Only an ACTIVE ME ID counts. Read shipyard://network and shipyard://traps instead of guessing facts.
 When a call fails, use the doctor tool before changing code.`;
 
-export function createServer(deps: ServerDeps, version = "0.1.3"): McpServer {
+export function createServer(deps: ServerDeps, version = "0.1.4"): McpServer {
   const server = new McpServer({ name: "shipyard", version }, { instructions: INSTRUCTIONS });
   for (const t of TOOLS) {
     server.registerTool(t.name, { title: t.title, description: t.description, inputSchema: t.input, annotations: t.annotations }, (args: Record<string, unknown>) =>
