@@ -25,7 +25,7 @@ export interface Result {
 }
 
 /** Bump when the prompt or the checks change, so cached answers from the old ones are not reused. */
-export const ANSWER_VERSION = 6;
+export const ANSWER_VERSION = 7;
 
 /**
  * Errors from tools that are not ME, which the model sometimes "explains" from an unrelated passage
@@ -108,6 +108,20 @@ export function fixRestPort(step: string): string {
 /** Every Cosmos transaction on ME pays at least 10000umec; the model wrote --fees 2000umec live on Dec 12. */
 export function fixMinFee(step: string): string {
   return step.replace(/--fees[ =](\d+)umec\b/g, (m, n: string) => (Number(n) < 10_000 ? "--fees 10000umec" : m));
+}
+
+/** The "Fix:" bullets of a casebook entry, each joined onto one line. */
+export function casebookFix(text: string): string[] {
+  const at = text.search(/^Fix:\s*$/m);
+  if (at < 0) return [];
+  const out: string[] = [];
+  for (const line of text.slice(at).split("\n").slice(1)) {
+    if (/^- /.test(line)) out.push(line.slice(2).trim());
+    else if (/^\s+\S/.test(line) && out.length) out[out.length - 1] += ` ${line.trim()}`;
+    else if (line.trim() === "" && out.length) continue;
+    else if (out.length) break;
+  }
+  return out.slice(0, 6);
 }
 
 const squash = (t: string) => t.replace(/\s+/g, " ").trim();
@@ -237,8 +251,11 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
   const sourceText = cited.map((h) => h.text).join("\n");
   // the page numbers the steps itself, so drop the model's own "1." prefixes
   const proposed = Array.isArray(j?.fix) ? j.fix.map((f) => fixMinFee(fixRestPort(String(f).replace(/^\s*\d+[.)]\s*/, "").trim()))).filter(Boolean).slice(0, 6) : [];
-  const fix = proposed.filter((f) => groundedStep(f, sourceText, (n) => deps.store.hasCliCommand(n)));
-  const dropped = proposed.length - fix.length;
+  const grounded = proposed.filter((f) => groundedStep(f, sourceText, (n) => deps.store.hasCliCommand(n)));
+  const dropped = proposed.length - grounded.length;
+  // when the model invented steps but cited a casebook entry, that entry's own verified steps are the fix
+  const book = dropped ? cited.map((h) => (/doctor-casebook\.md/.test(h.url) ? casebookFix(h.text) : [])).find((f) => f.length) : undefined;
+  const fix = book ?? grounded;
   const cause = typeof j?.cause === "string" ? j.cause.trim() : "";
 
   let result: Result;
@@ -252,7 +269,7 @@ export async function answer(req: DiagnoseRequest, deps: DoctorDeps): Promise<Re
       evidence: evidenceFrom(j.evidence, cited),
       also: [],
     };
-    steps.push({ label: "AI answer", status: "done", note: `${reply.model}, cites ${cited.length} source${cited.length === 1 ? "" : "s"}${dropped ? `; ${dropped} unbacked step${dropped === 1 ? "" : "s"} removed` : ""}` });
+    steps.push({ label: "AI answer", status: "done", note: `${reply.model}, cites ${cited.length} source${cited.length === 1 ? "" : "s"}${dropped ? `; ${dropped} unbacked step${dropped === 1 ? "" : "s"} removed${book ? ", fix steps taken from the casebook" : ""}` : ""}` });
     result = { status: 200, body: withFlat({ state: "answered", diagnosis, findings: [], facts, steps, input: local.input, via: "api" }) };
   } else {
     const why = j?.known !== true ? "said the sources do not explain it" : !cited.length ? "cited no source" : !fix.length ? "gave no fix step Doctor could back" : "gave no cause";
