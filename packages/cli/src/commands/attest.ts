@@ -49,10 +49,17 @@ export function adr36Doc(signer: string, data: string): StdSignDoc {
   };
 }
 
+/** Shipyard's three live testnet attesters. Render first: it is also the relayer for --relay. */
+export const TESTNET_SIGNERS = [
+  "https://shipyard-attester-render.onrender.com",
+  "https://shipyard-attester.shipyard-me-attester.workers.dev",
+  "https://shipyard-attester.vercel.app",
+];
+
 /** shipyard attest <address> (CLI-05): get a 2 of 3 proof the registry accepts. */
 export async function attest(ctx: Context, address: string | undefined, opts: AttestOptions = {}): Promise<Output> {
   if (!address || !(isEvmAddress(address) || isMe1(address))) throw new CliError("give a me1 or 0x address", "INPUT");
-  const urls = (opts.signers ?? ctx.env.SHIPYARD_SIGNERS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const urls = (opts.signers ?? ctx.env.SHIPYARD_SIGNERS ?? (ctx.net.name === "testnet" ? TESTNET_SIGNERS.join(",") : "")).split(",").map((s) => s.trim()).filter(Boolean);
   if (urls.length < 2) {
     throw new CliError("need the attester URLs", "NO_SIGNERS", "Set SHIPYARD_SIGNERS to the three signer URLs, comma-separated.");
   }

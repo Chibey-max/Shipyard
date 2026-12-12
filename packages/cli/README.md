@@ -39,9 +39,11 @@ Use a throwaway testnet key. Get testnet MEC from the faucet.
 ## Attest
 
 ```
-SHIPYARD_SIGNERS=https://a.example,https://b.example,https://c.example \
 SHIPYARD_EVM_KEY=0x... shipyard attest 0xYourAddress --min-level 1 --relay
 ```
+
+On testnet it asks Shipyard's three live attesters (Render, Cloudflare, Vercel); Render also relays.
+Set `SHIPYARD_SIGNERS` (three URLs, comma separated) to use your own.
 
 - 0x address: signed with `personal_sign` using `SHIPYARD_EVM_KEY`.
 - me1 address: signed with ADR-36 (`signArbitrary`) using `SHIPYARD_MNEMONIC`.
