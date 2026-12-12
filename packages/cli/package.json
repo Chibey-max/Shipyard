@@ -5,6 +5,9 @@
   "license": "MIT",
   "type": "module",
   "repository": { "type": "git", "url": "https://github.com/Chibey-max/Shipyard", "directory": "packages/cli" },
+  "engines": {
+    "node": ">=22"
+  },
   "bin": { "shipyard": "./bin/shipyard.mjs" },
   "exports": { ".": "./src/index.ts" },
   "files": ["dist", "bin"],
