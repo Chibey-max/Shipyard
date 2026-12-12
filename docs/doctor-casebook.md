@@ -472,7 +472,11 @@ region and the term you chose (`x/wstaking/keeper/msg_server_fixed_deposit.go`):
 Fix:
 - List the configs per region: `GET https://beta-hub-1317.explorer-testnet.me/metaearth/wstaking/fixed_deposit_cfg`. On Dec 12, 2026 testnet
   had an active term `1` in regions `chn` and `me_earth`, and none in `ind` or `experience_region`.
-- Pick a term whose status is `FIXED_DEPOSIT_CFG_ACTIVE` in your own region, then deposit again with
-  `med tx staking deposit-fixed <principal> <term>`.
+- Your region is the one your ME ID was verified in (`MustGetKycRegionIdByAccount`); you cannot pick
+  another. Add `?regionIds=<your region>` to the query above to see only your own.
+- Pick a term whose status is `FIXED_DEPOSIT_CFG_ACTIVE` in your region, then deposit again with
+  `med tx staking deposit-fixed <principal> <term> --from <key> --fees 10000umec --chain-id mechain_400-1`.
+- If your region has no active term, no deposit is possible there until ME activates one; ask in
+  ME's developer chat.
 - To withdraw, check the deposit first: `GET https://beta-hub-1317.explorer-testnet.me/metaearth/wstaking/fixed_deposit_by_acct/<me1 address>/NOT_EXPIRED`,
   and send `med tx staking withdraw-fixed <id>` from the depositor once it has expired.
