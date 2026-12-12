@@ -148,12 +148,13 @@ describe("shipyard doctor (CLI-06)", () => {
 
   it("offers Doctor when a command fails, and runs it on yes", async () => {
     const asked: string[] = [];
-    const c = ctx({ fetch: mockFetch({}), confirm: async (q) => (asked.push(q), true), env: { SHIPYARD_DOCTOR_URL: "http://127.0.0.1:9" } });
+    const c = ctx({ fetch: mockFetch({}), confirm: async (q) => (asked.push(q), true), env: { SHIPYARD_DOCTOR_URL: "http://127.0.0.1:9", SHIPYARD_SIGNERS: "" } });
+    // no signers, so attest fails at once with NO_SIGNERS instead of asking the live attesters
     const r = await run(["attest", "me1wzvhjux9rqfdcwspp37srdgwp5tac7wgc9jya3"], c);
     expect(r.code).toBe(1);
     expect(asked).toEqual(["Ask Doctor about this error?"]);
     expect(r.stdout).toMatch(/Error: [\s\S]*\n\n(Doctor|Doctor is not sure)/);
-    const no = await run(["attest", "me1wzvhjux9rqfdcwspp37srdgwp5tac7wgc9jya3"], ctx({ confirm: async () => false }));
+    const no = await run(["attest", "me1wzvhjux9rqfdcwspp37srdgwp5tac7wgc9jya3"], ctx({ confirm: async () => false, env: { SHIPYARD_SIGNERS: "" } }));
     expect(no.stdout).toContain('Stuck? shipyard doctor "');
   });
 });
