@@ -9,6 +9,9 @@
     "url": "https://github.com/Chibey-max/Shipyard",
     "directory": "packages/cli"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "bin": {
     "shipyard": "./bin/shipyard.mjs"
   },
