@@ -1,0 +1,28 @@
+{
+  "name": "@shipyard-me/bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shipyard Telegram bot: ME ID Gate, developer commands, CLI link and Signals alerts (BOT-01 to BOT-05, SIG-01, SIG-02, SIG-04)",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/worker.ts",
+  "scripts": {
+    "dev": "npx -y wrangler@4 dev",
+    "deploy": "npx -y wrangler@4 deploy",
+    "db:init": "npx -y wrangler@4 d1 migrations apply shipyard-bot --remote",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@shipyard-me/doctor": "workspace:*",
+    "@shipyard-me/sdk": "workspace:*",
+    "@shipyard-me/signals": "workspace:*",
+    "ethers": "^6.17.0",
+    "grammy": "^1.38.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
