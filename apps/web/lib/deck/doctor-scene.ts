@@ -753,6 +753,30 @@ export function mountDoctor(THREE, canvas, opts) {
     { tScene: { value: null }, tB0: { value: null }, tB1: { value: null }, tB2: { value: null }, tRays: { value: null }, tBeam: { value: null }, uBloom: { value: 0.42 }, uTx: { value: new THREE.Vector2(1e-3, 1e-3) }, uSharp: { value: 0.4 }, uRays: { value: 0.5 }, uTime: { value: 0 }, uAsp: { value: new THREE.Vector2(1.3, 1) }, uFade: { value: 0 } });
   function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(postScene, postCam); }
 
+  // First visit: the GPU driver builds every shader before the first frame, on its own threads where the browser allows it
+  // (KHR_parallel_shader_compile), so the page never freezes while it compiles. One dry frame records what a real frame
+  // draws (each scene, camera, target, clipping and post-pass material); all of that is compiled, then frames start.
+  var WARM = { on: false };
+  function warmUp() {
+    if (!renderer.compileAsync) return Promise.resolve();
+    var calls = [], real = renderer.render, none = new THREE.Scene();
+    renderer.render = function (s, c) { calls.push({ s: s, c: c, t: renderer.getRenderTarget(), clip: renderer.clippingPlanes.slice(), m: s === postScene ? quad.material : null }); };
+    WARM.on = false;
+    try { frame(performance.now()); } catch (e) { if (window.console) console.error(e); } finally { renderer.render = real; WARM.on = true; }
+    var jobs = [], seen = {};
+    calls.forEach(function (k) {
+      var key = (k.m ? k.m.uuid : k.s.uuid) + "|" + k.clip.length;
+      if (seen[key]) return; seen[key] = 1;
+      try {
+        renderer.setRenderTarget(k.t); renderer.clippingPlanes = k.clip; real.call(renderer, none, k.c);
+        if (k.m) quad.material = k.m;
+        jobs.push(renderer.compileAsync(k.s, k.c).catch(function () {}));
+      } catch (e) { if (window.console) console.error(e); }
+    });
+    renderer.clippingPlanes = []; renderer.setRenderTarget(null);
+    return Promise.race([Promise.all(jobs), new Promise(function (r) { setTimeout(r, 15000); })]);
+  }
+
   /* ================= environment for the brass and glass ================= */
   // painted, not captured: a capture renders the room once more with every shader built twice
   (function () {
@@ -933,6 +957,7 @@ export function mountDoctor(THREE, canvas, opts) {
   var raf = 0, running = false, last = 0, T0 = performance.now(), visible = true, _p = { p: V3(0, 0, 0), l: V3(0, 0, 0), f: 40, s: 0, v: 0 };
   var moonNdc = V3(0, 0, 0), FR = 0, _dv = V3(0, 0, 0);
   function frame(now) {
+    if (WARM.on) return;
     var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = Math.max(last, now);
     var T = (now - T0) / 1000;
     mouse.x = damp(mouse.x, mouse.tx, 2.2, dt); mouse.y = damp(mouse.y, mouse.ty, 2.2, dt);
@@ -987,15 +1012,22 @@ export function mountDoctor(THREE, canvas, opts) {
   var ro = new ResizeObserver(resize); ro.observe(canvas);
   window.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("visibilitychange", onVis);
+  WARM.on = true;
   resize();
   // fonts first, so the plaque, the labels and the case are drawn in them
   (document.fonts && document.fonts.load ? Promise.all(['150px "Ma Shan Zheng"', '27px "JetBrains Mono"', '30px "EB Garamond"'].map(function (f) { return document.fonts.load(f, "對症下藥方一二三十ABC"); })).catch(function () {}) : Promise.resolve()).then(function () {
     drawLabels(); CAB.drawPlaque(); drawCase(caseText || "Paste an error and Doctor reads it here.", ""); kick();
   });
   drawLabels(); CAB.drawPlaque();
-  INTRO.t0 = performance.now();
-  if (reduce) { INTRO.t0 = 0; compMat.uniforms.uFade.value = 1; }
-  if (!reduce) start(); else kick();
+  var disposed = false;
+  warmUp().then(function () {
+    if (disposed) return;
+    WARM.on = false;
+    INTRO.t0 = performance.now();
+    if (reduce) { INTRO.t0 = 0; compMat.uniforms.uFade.value = 1; }
+    if (!reduce) start(); else kick();
+    if (o.onReady) o.onReady();
+  });
 
   var PICK = { ray: new THREE.Raycaster(), ndc: new THREE.Vector2() };
   var api = {
@@ -1023,7 +1055,7 @@ export function mountDoctor(THREE, canvas, opts) {
     fadeOut: function (ms) { var t0 = performance.now(); return new Promise(function (res) { (function f() { var k = Math.min(1, (performance.now() - t0) / ms); compMat.uniforms.uFade.value = 1 - k; if (!running) kick(); if (k < 1) requestAnimationFrame(f); else res(); })(); }); },
     start: start, stop: stop, kick: kick,
     setVisible: function (v) { visible = v; if (v && !document.hidden && !reduce) start(); else stop(); },
-    dispose: function () { stop(); ro.disconnect(); window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); bin.forEach(function (x) { if (x && x.dispose) x.dispose(); }); renderer.dispose(); },
+    dispose: function () { disposed = true; stop(); ro.disconnect(); window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); bin.forEach(function (x) { if (x && x.dispose) x.dispose(); }); renderer.dispose(); },
   };
   
   return api;
