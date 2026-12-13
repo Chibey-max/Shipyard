@@ -29,18 +29,32 @@ export function syQuality(renderer) {
     Q.tier = forced || (learnt ? Math.min(g, learnt) : g);
   };
   // pixels per CSS pixel for the main canvas, and for the small second canvas (the hero's scroll)
-  Q.pr = function () { var d = window.devicePixelRatio || 1; return Q.tier >= 3 ? Math.min(d, 1.5) : Q.tier === 2 ? Math.min(d, 1) : Math.min(d, 1) * 0.75; };
+  // a plain monitor (ratio 1) still draws a little less at medium and low, so a step down always lightens the load
+  Q.pr = function () { var d = window.devicePixelRatio || 1; return Q.tier >= 3 ? Math.min(d, 1.5) : Q.tier === 2 ? (d <= 1 ? 0.85 : 1) : (d <= 1 ? 0.7 : 0.75); };
   Q.pr2 = function () { var d = window.devicePixelRatio || 1; return Math.min(d, Q.tier >= 3 ? 2 : Q.tier === 2 ? 1.5 : 1); };
   Q.on = function (f) { Q.subs.push(f); return function () { Q.subs = Q.subs.filter(function (x) { return x !== f; }); }; };
   Q.set = function (t, keep) { t = Math.max(1, Math.min(3, t)); if (t === Q.tier) return; Q.tier = t; if (keep) save(t); Q.subs.slice().forEach(function (f) { try { f(t); } catch (e) {} }); paint(); };
   // the watch: once the page has lifted its curtain and settled, frames are taken in windows of about 2.5 s. Two slow
   // windows in a row drop a tier. A steady 30 fps (a phone in power saving) is a cap, not a struggle, and is left alone.
   var W = { t0: 0, last: 0, armed: false, buf: [], bad: 0 };
+  // the pace: full rate while someone is using the page; after 15 s without a touch, key, wheel or pointer it draws at
+  // 30 fps, and at 20 fps while the window is not in focus. The water and the drift are slow enough not to show it,
+  // and a laptop left on the page for an hour does not run hot. Any input brings the full rate straight back.
+  var act = performance.now(), drawn = 0;
+  ["pointermove", "pointerdown", "wheel", "keydown", "touchstart", "scroll"].forEach(function (n) { addEventListener(n, function () { act = performance.now(); }, { passive: true, capture: true }); });
+  Q.wake = function () { act = performance.now(); };
+  Q.skip = function (now) {
+    var t = performance.now(), cap = !document.hasFocus() ? 48 : t - act > 15000 ? 31 : 0;
+    Q.capped = !!cap;
+    if (cap && now - drawn < cap) return true;
+    drawn = now; return false;
+  };
   function ready() { var c = document.documentElement.classList; return c.contains("deck-ready") || c.contains("is-ready"); }
   Q.tick = function (now) {
     var d = now - W.last; W.last = now;
     if (!W.armed) { if (!ready() || document.hidden) { W.t0 = 0; return; } if (!W.t0) W.t0 = now; if (now - W.t0 > 1500) { W.armed = true; W.buf = []; } return; }
-    if (document.hidden || d > 250 || d <= 0) return;
+    if (d > 1000) { W.armed = false; W.t0 = 0; W.buf = []; return; }   // back from a hidden tab or a sleep: let it settle first
+    if (document.hidden || Q.capped || d > 250 || d <= 0) return;
     W.buf.push(d); if (W.buf.length < 150) return;
     var s = W.buf.slice().sort(function (a, b) { return a - b; }), med = s[s.length >> 1]; Q.p90 = s[Math.floor(s.length * 0.9)]; Q.fps = Math.round(1000 / med); W.buf = [];
     var capped = med > 30 && med < 36 && Q.p90 < 38, slow = Q.p90 > 24 && !capped;
