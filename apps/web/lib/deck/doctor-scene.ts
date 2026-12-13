@@ -1,12 +1,15 @@
 // @ts-nocheck
 /* Generated from the Shipyard 3D mock. The engine is kept as written (plain ES5) so the site and the mock stay one design. */
+import { syQuality } from "./quality";
+
 /* Shipyard Doctor's room: a Chinese apothecary where a plague doctor keeps ME's known traps in a medicine cabinet,
    one drawer for each Doctor rule. A round moon window behind him, the case on the desk in front. three.js r158 (UMD build). */
 export function mountDoctor(THREE, canvas, opts) {
   var o = Object.assign({ rules: [] }, opts || {});
   var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: "high-performance" });
-  var PR = Math.min(window.devicePixelRatio || 1, 1.5);
+  // how much this device draws: the tier picks the pixel ratio, and the frames can lower it (quality.js)
+  var Q = syQuality(renderer), PR = Q.pr();
   renderer.setPixelRatio(PR);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -803,7 +806,7 @@ export function mountDoctor(THREE, canvas, opts) {
     { p: [3.9, 1.7, 3.3], l: [4.15, 1.5, -3.44], f: 36, s: 0.42, v: 0 },
   ];
   var PORT = [
-    { p: [0.95, 1.72, 2.9], l: [0.65, 1.98, -2.8], f: 64, s: 0, v: 0.6 },
+    { p: [0.95, 1.72, 2.9], l: [0.65, 1.98, -2.8], f: 64, s: -0.45, v: 0.75 },   // the moon off to the upper left, behind the header, so the heading reads clear
     { p: [4.0, 1.72, 2.7], l: [4.05, 1.62, -3.44], f: 60, s: 0, v: 0.62 },
   ];
   // while a drawer is open on the consult page, the camera turns to take in the cabinet
@@ -835,12 +838,12 @@ export function mountDoctor(THREE, canvas, opts) {
 
   /* ================= the doctor's acting ================= */
   var BODY_REST = 0.62;   // he stands half turned to the cabinet, reading the case
-  var ACT = { yaw: BODY_REST, hy: BODY_REST, hx: 0.36, hz: 0, point: 0, lift: 0, seq: null, listen: 0, nod: 0, glow: 1, hover: -1, open: -1 };
+  var ACT = { page: 0, yaw: BODY_REST, hy: BODY_REST, hx: 0.36, hz: 0, point: 0, lift: 0, seq: null, listen: 0, nod: 0, glow: 1, hover: -1, open: -1 };
   var _down = V3(0, -1, 0), _e = new THREE.Euler(), _q2 = new THREE.Quaternion(), qRestL = new THREE.Quaternion().setFromEuler(REST.L.s), qPt = new THREE.Quaternion(), _v = V3(0, 0, 0), _w = V3(0, 0, 0), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
   function damp(a, b, k, dt) { return a + (b - a) * (1 - Math.exp(-k * dt)); }
   function pulse(T, per, dur, off) { var t = ((T + off) % per) / dur; return t >= 1 ? 0 : Math.sin(t * PI) * Math.sin(t * PI); }
   function wrapA(a) { return a - Math.round(a / (2 * PI)) * 2 * PI; }
-  var HOME = { x: DOC.position.x, z: DOC.position.z }, SPOT = { win: { x: 0.3, z: -3.15 }, cab: { x: 1.8, z: -2.95 }, desk: { x: 0.56, z: -2.4 } };
+  var HOME = { x: DOC.position.x, z: DOC.position.z }, SPOT = { win: { x: 0.3, z: -3.15 }, cab: { x: 1.8, z: -2.95 }, desk: { x: 0.56, z: -2.4 }, shelf: { x: 3.35, z: -2.15 } };   // shelf: where he stands while the cabinet page is open
   var IDLE = { tap: 0, t0: performance.now() + 2500, x: HOME.x, z: HOME.z, step: 0, wk: 0, lean: 0 };
   function drawerWorld(i, out) { var d = DRAWERS[i]; return out.set(d.userData.x, d.userData.y, d.userData.z + 0.12); }
   function angTo(x, z) { return Math.atan2(x - DOC.position.x, z - DOC.position.z); }
@@ -880,6 +883,15 @@ export function mountDoctor(THREE, canvas, opts) {
         tgtX = SPOT.cab.x; tgtZ = SPOT.cab.z; var c0 = angTo(CAB.x0 + 0.5, CAB.z + CAB.d), c1 = angTo(CAB.x1 - 0.6, CAB.z + CAB.d);
         yawT = (c0 + c1) / 2; hyT = c0 + (c1 - c0) * (0.5 - 0.5 * Math.cos((ie - 14) * 0.85)); hxT = -0.12 + Math.sin((ie - 14) * 0.6) * 0.16; liftT = ie > 15.5 ? 1 : 0;
       } else if (ie >= 22) { tgtX = SPOT.desk.x; tgtZ = SPOT.desk.z; yawT = -0.04; hyT = -0.04 + Math.sin(ie * 0.5) * 0.06; hxT = 0.8; leanT = 0.1; liftT = 0.7; scrollT = ie > 24.5 && ie < 32.5 ? 1 : 0; }
+    }
+    // the cabinet page: he walks over to the drawers and stays there, his lantern up, reading along the rows, and turns
+    // to whichever drawer is pointed at or picked
+    if (ACT.page === 1 && !S) {
+      busy = true; IDLE.t0 = Math.max(IDLE.t0, now + 2500); tgtX = SPOT.shelf.x + (portrait ? 0.45 : 0); tgtZ = SPOT.shelf.z; leanT = 0; scrollT = 0;
+      var s0 = angTo(CAB.x0 + 0.5, CAB.z + CAB.d), s1 = angTo(CAB.x1 - 0.8, CAB.z + CAB.d);
+      yawT = s0 + (s1 - s0) * 0.35; liftT = 1;
+      if (ACT.hover >= 0) { var hw = drawerWorld(ACT.hover, _w); hyT = angTo(hw.x, hw.z); hxT = -Math.atan2(hw.y - 1.68, Math.hypot(hw.x - DOC.position.x, hw.z - DOC.position.z)) * 0.9; }
+      else { hyT = s0 + (s1 - s0) * (0.5 - 0.5 * Math.cos(T * 0.5)); hxT = -0.1 + Math.sin(T * 0.37) * 0.14; }
     }
     // small life on top of everything, so he is never a statue: reading eyes that run down the lines, a tilt of
     // the head, a glance up at the visitor now and then, weight shifting from foot to foot, a cane tap, the lantern
@@ -1003,13 +1015,14 @@ export function mountDoctor(THREE, canvas, opts) {
     compMat.uniforms.tScene.value = sceneRT.texture; compMat.uniforms.tB0.value = lv[0][0].texture; compMat.uniforms.tB1.value = lv[1][0].texture; compMat.uniforms.tB2.value = lv[2][0].texture; compMat.uniforms.tRays.value = raysRT.texture; compMat.uniforms.tBeam.value = beamRT.texture;
     pass(compMat, null);
   }
-  function loop(now) { raf = requestAnimationFrame(loop); frame(now); }
+  function loop(now) { raf = requestAnimationFrame(loop); frame(now); Q.tick(now); }
   function start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(loop); }
   function stop() { running = false; cancelAnimationFrame(raf); }
   function kick() { if (!running) frame(performance.now()); }
   function onMove(e) { mouse.tx = (e.clientX / window.innerWidth) * 2 - 1; mouse.ty = (e.clientY / window.innerHeight) * 2 - 1; }
   function onVis() { if (document.hidden) stop(); else if (visible) start(); }
   var ro = new ResizeObserver(resize); ro.observe(canvas);
+  var offQ = Q.on(function () { PR = Q.pr(); renderer.setPixelRatio(PR); resize(); });
   window.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("visibilitychange", onVis);
   WARM.on = true;
@@ -1033,6 +1046,8 @@ export function mountDoctor(THREE, canvas, opts) {
   var api = {
     page: function (i, instant) {
       i = Math.max(0, Math.min(PAGES.length - 1, i | 0));
+      ACT.page = i;
+      if (instant || reduce) { var sp = i === 1 ? SPOT.shelf : HOME; IDLE.x = sp.x + (i === 1 && portrait ? 0.45 : 0); IDLE.z = sp.z; }
       if (instant || reduce) { CAMS.from = CAMS.to = i; CAMS.t0 = 0; kick(); return 0; }
       var nowp = performance.now(), k = CAMS.t0 ? ease(Math.min(1, (nowp - CAMS.t0) / CAMS.dur)) : 1;
       if (CAMS.t0 && k < 1) { var mid = lerpPose(poseOf(CAMS.from), poseOf(CAMS.to), k, { p: V3(0, 0, 0), l: V3(0, 0, 0) }); }
@@ -1055,7 +1070,7 @@ export function mountDoctor(THREE, canvas, opts) {
     fadeOut: function (ms) { var t0 = performance.now(); return new Promise(function (res) { (function f() { var k = Math.min(1, (performance.now() - t0) / ms); compMat.uniforms.uFade.value = 1 - k; if (!running) kick(); if (k < 1) requestAnimationFrame(f); else res(); })(); }); },
     start: start, stop: stop, kick: kick,
     setVisible: function (v) { visible = v; if (v && !document.hidden && !reduce) start(); else stop(); },
-    dispose: function () { disposed = true; stop(); ro.disconnect(); window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); bin.forEach(function (x) { if (x && x.dispose) x.dispose(); }); renderer.dispose(); },
+    dispose: function () { offQ(); disposed = true; stop(); ro.disconnect(); window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); bin.forEach(function (x) { if (x && x.dispose) x.dispose(); }); renderer.dispose(); },
   };
   
   return api;
