@@ -1,5 +1,7 @@
 // @ts-nocheck
 /* Generated from the Shipyard 3D mock. The engine is kept as written (plain ES5) so the site and the mock stay one design. */
+import { flyFlow } from "./dragon";
+
 export function startStage() {
   var __L = [], __T = [];
   function __on(t, n, f, o) { t.addEventListener(n, f, o); __L.push([t, n, f, o]); }
@@ -100,12 +102,14 @@ export function startStage() {
   __on(window, "resize", tall);
   // a rail of ticks down the right edge: where you are, and a way to jump
   var NAMES = { s2: ["入", "Inside the yard"], foot: ["终", "The harbour mouth"] };
+  // each page keeps an emblem on the rail (they stood down the hero's left edge before): the cross for the yard, the rhombus for the live board, and so on
+  var EMB = {"s2": "<path d=\"M10 2v16M6 6.5h8\"></path>", "live": "<path d=\"M10 3l6 7-6 7-6-7z\"></path>", "traps": "<path d=\"M10 4v12M4 10h12\"></path>", "ways": "<circle cx=\"10\" cy=\"4\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"></circle><circle cx=\"10\" cy=\"16\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"></circle><circle cx=\"4\" cy=\"10\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"></circle><circle cx=\"16\" cy=\"10\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"></circle><circle cx=\"10\" cy=\"10\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"></circle>", "flow": "<path d=\"M10 3v14M4 6.5l12 7M4 13.5l12-7\"></path>", "doctor": "<path d=\"M10 2c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z\" fill=\"currentColor\" stroke=\"none\"></path>", "telegram": "<path d=\"M10 3l7.5 13h-15zM6.6 12.5h6.8\"></path>", "try": "<circle cx=\"10\" cy=\"10\" r=\"6.5\"></circle><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"></circle>", "open": "<path d=\"M4 4h12v12H4zM4 10h12M10 4v12\"></path>", "keel": "<path d=\"M10 3v13M6 7l4-4 4 4M4.5 13.5c1.2 2 3.3 3 5.5 3s4.3-1 5.5-3\"></path>", "foot": "<path d=\"M13.5 3.6A7 7 0 1 0 16.4 13 5.6 5.6 0 1 1 13.5 3.6z\"></path>"};
   var rail = document.createElement("nav"); rail.className = "deck-rail"; rail.setAttribute("aria-label", "Sections");
   pages.forEach(function (P, i) {
     var id = i ? P.getAttribute("data-station") : "s2", nm = NAMES[id], num = P.querySelector(".yd-num"), lb = P.querySelector(".yd-lbl");
     var label = nm ? nm[1] : lb ? lb.lastChild.textContent.trim() : id, glyph = nm ? nm[0] : num ? num.textContent : "";
     var b = document.createElement("button"); b.type = "button"; b.className = "deck-tick"; b.dataset.i = i;
-    b.innerHTML = '<span class="deck-tick-l"><span class="deck-tick-t">' + label + '</span><b aria-hidden="true">' + glyph + '</b></span><i aria-hidden="true"></i>';
+    b.innerHTML = '<span class="deck-tick-l"><span class="deck-tick-t">' + label + '</span><b aria-hidden="true">' + glyph + '</b></span><i class="deck-emb" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + (EMB[id] || "") + '</svg></i>';
     b.setAttribute("aria-label", label);
     b.addEventListener("click", function () { go(i); });
     rail.appendChild(b);
@@ -349,6 +353,7 @@ export function startStage() {
     __later(function () { location.href = a.getAttribute("href"); }, reduce ? 0 : 430);
   });
   __on(window, "pageshow", function (e) { if (e.persisted) document.documentElement.classList.remove("is-leaving"); });
+  if (typeof flyFlow === "function") flyFlow();
 })();
 
   return function () { __cleanup(); delete window.__stage; delete window.__deckMark; };
