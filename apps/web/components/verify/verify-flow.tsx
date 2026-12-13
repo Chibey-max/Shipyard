@@ -37,6 +37,7 @@ import {
   type SignerAnswer,
   type SignerHealth,
 } from "@/lib/verify";
+import { stage, type SealState } from "@/lib/deck/registry-stage";
 import { DevPanel, type DevState } from "./dev-panel";
 import { Qr } from "./qr";
 
@@ -108,6 +109,7 @@ export function VerifyFlow({ app, min, returnTo }: VerifyProps) {
     setSigners(SIGNERS.map(() => "idle"));
     setAnswers([]);
     setDone(null);
+    stage.reset();
   };
 
   /* ---- 1. connect ---- */
@@ -298,6 +300,30 @@ export function VerifyFlow({ app, min, returnTo }: VerifyProps) {
     [address, subject, wallet, chal, req, answers, done, min],
   );
 
+  /* ---- the room follows the flow ---- */
+  const already = proofValid && !renewing && step === 2;
+  const shortWho = subject ?? address;
+  useEffect(() => {
+    stage.step((already ? 6 : step) - 1);
+  }, [step, already]);
+  useEffect(() => {
+    document.documentElement.classList.toggle("vr-dev", view === "dev");
+  }, [view]);
+  useEffect(() => {
+    const until = done ? day.format(new Date(done.expiresAt * 1000)) : hasProof ? day.format(new Date(existing!.record!.expiresAt * 1000)) : undefined;
+    if (found?.meId && shortWho) stage.ledger({ who: shorten(shortWho, 6, 4), level: found.meId.level, seals: done ? done.agreed : already ? 2 : 0, until }, true);
+    else stage.ledger(null, false);
+    stage.cert({ who: shortWho ? shorten(shortWho, 8, 6) : "awaiting a wallet", level: found?.meId?.level ?? 0, app: app ?? "any Solidity app", until: until ?? "set when recorded", stamped: done ? undefined : already });
+    stage.glow(!!done || already);
+  }, [found, shortWho, done, already, hasProof, existing, app]);
+  useEffect(() => {
+    const map: Record<SignerState, SealState> = { idle: "idle", skipped: "idle", checking: "ask", agreed: "ok", refused: "bad", offline: "bad" };
+    signers.forEach((s, i) => stage.seal(i, already ? (i < 2 ? "ok" : "idle") : map[s]));
+  }, [signers, already]);
+  useEffect(() => {
+    if (done) stage.stamp();
+  }, [done]);
+
   const descriptions: Record<number, string> = {
     1: address && wallet ? `${WALLET_NAME[wallet]} · ${shorten(address, 8, 6)}` : "MetaMask, Keplr or ME Pass.",
     2: found?.meId ? `Level ${found.meId.level}, ${found.meId.status} on ME Hub` : "Shipyard reads your ME ID from ME Hub.",
@@ -308,40 +334,41 @@ export function VerifyFlow({ app, min, returnTo }: VerifyProps) {
   };
 
   return (
-    <div className="container-x pb-16 pt-32 sm:pt-36">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div className="max-w-[760px]">
-          <p className="eyebrow">
-            <span className="eyebrow-index">Verify</span>
-            <span className="eyebrow-rule" />
-            One proof, every Solidity app
-          </p>
-          <h1 className="page-title mt-5">Prove a real person holds this wallet.</h1>
-          <p className="mt-4 max-w-[60ch] text-[16.5px] leading-relaxed text-muted">
-            Your ME ID lives on ME Hub, where Solidity contracts cannot read it. Verify checks it, two of three independent signers vouch for it, and the proof goes into the <code className="ident">MeIdRegistry</code> on ME testnet for 30 days.
-          </p>
-        </div>
-        <div role="group" aria-label="View" className="flex rounded-[3px] border border-line bg-surface p-1">
+    <div className={cn("vr-wrap", view === "dev" && "is-dev")}>
+      <div className="vr-head">
+        <p className="dd-eyebrow">
+          <span className="dd-num" aria-hidden>
+            一
+          </span>
+          <span className="dd-lbl">
+            <span className="dd-n">Verify</span>The harbour registry
+          </span>
+        </p>
+        <h1 className="dd-title">Prove a real person holds this wallet.</h1>
+        <p className="dd-sub">
+          Your ME ID lives on ME Hub, where Solidity contracts cannot read it. Verify checks it, two of three independent signers set their seal on it, and the proof goes into the <code className="ident">MeIdRegistry</code> on ME testnet for 30 days.
+        </p>
+        <div role="group" aria-label="View" className="vr-views">
           {(["user", "dev"] as const).map((v) => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={cn("h-9 rounded-[2px] px-3.5 text-[13.5px] font-medium transition-colors", view === v ? "bg-raised text-text shadow-[inset_0_0_0_1px_var(--line-strong)]" : "text-muted hover:text-text")}>
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
               {v === "user" ? "User view" : "Developer view"}
             </button>
           ))}
         </div>
       </div>
 
-      <div className={cn("mt-10 grid items-start gap-8", view === "dev" ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)_320px]")}>
+      <div className="vr-grid">
         <div className="min-w-0">
           {app && (
-            <div className="mb-3 flex items-center gap-3 rounded-[3px] border border-accent/50 bg-accent-soft px-4 py-3">
-              <span className="mono-label text-accent-text">Request</span>
-              <p className="text-[15px] font-medium">
-                {app} asks you to verify at Level {min}
+            <div className="vr-request">
+              <span className="mono-label">Request</span>
+              <p>
+                <b>{app}</b> asks you to verify at Level {min}
               </p>
             </div>
           )}
           {signersDown && step < 4 && (
-            <div role="alert" className="mb-3 rounded-[3px] border border-error/50 px-4 py-3 text-[14px]">
+            <div role="alert" className="mb-3 rounded-[3px] border border-error/50 bg-surface px-4 py-3 text-[14px]">
               <p className="font-medium text-error-text">{REASONS.SIGNERS_DOWN!.title}</p>
               <p className="mt-0.5 text-muted">
                 {upCount} of 3 signers answered their health check. A proof needs 2. You can still look up your ME ID.
@@ -349,7 +376,7 @@ export function VerifyFlow({ app, min, returnTo }: VerifyProps) {
             </div>
           )}
 
-          <ol className="grid gap-2.5" aria-label="Verify steps">
+          <ol className="vr-steps grid gap-2.5" aria-label="Verify steps">
             {STEPS.map((title, i) => {
               const n = i + 1;
               return (
@@ -361,9 +388,10 @@ export function VerifyFlow({ app, min, returnTo }: VerifyProps) {
               );
             })}
           </ol>
+          {view === "user" && <Aside up={up} />}
         </div>
 
-        {view === "dev" ? <DevPanel s={dev} /> : <Aside up={up} />}
+        {view === "dev" && <DevPanel s={dev} />}
       </div>
     </div>
   );
@@ -657,7 +685,7 @@ function ShareButton({ subject, primary }: { subject: string; primary: boolean }
 
 function Aside({ up }: { up: SignerHealth[] | null }) {
   return (
-    <aside className="grid gap-4 lg:sticky lg:top-28">
+    <aside className="vr-aside mt-6 grid gap-4 sm:grid-cols-2">
       <div className="rounded-[3px] border border-line bg-surface p-5">
         <p className="mono-label">The signers, live</p>
         <ul className="mt-3 grid gap-2">
