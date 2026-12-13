@@ -14,6 +14,9 @@ const FONTS = [
 
 type Slots = { counters: Element | null; poll: Element | null };
 
+/** The engine (three.js and the port) starts downloading as soon as this module runs in the browser, not after hydration. */
+const engine = typeof window === "undefined" ? null : import("@/lib/deck/boot");
+
 /**
  * The landing as one 3D port: the junk in the moon gate, then a deck of sections, each at its own place in the
  * harbour. The markup and the engine come from the 3D mock; the counters and the poll are live React islands.
@@ -28,7 +31,7 @@ export function Landing() {
     setSlots({ counters: root.querySelector("#deck-counters"), poll: root.querySelector("#deck-poll") });
     let stop: (() => void) | undefined;
     let gone = false;
-    import("@/lib/deck/boot").then(({ bootLanding }) => {
+    (engine ?? import("@/lib/deck/boot")).then(({ bootLanding }) => {
       if (!gone) stop = bootLanding();
     });
     return () => {
