@@ -803,8 +803,8 @@ export function mountDoctor(THREE, canvas, opts) {
     { p: [3.9, 1.7, 3.3], l: [4.15, 1.5, -3.44], f: 36, s: 0.42, v: 0 },
   ];
   var PORT = [
-    { p: [0.95, 1.72, 2.5], l: [0.65, 1.98, -2.8], f: 60, s: 0, v: 0.5 },
-    { p: [4.0, 1.72, 2.3], l: [4.05, 1.62, -3.44], f: 56, s: 0, v: 0.5 },
+    { p: [0.95, 1.72, 2.9], l: [0.65, 1.98, -2.8], f: 64, s: 0, v: 0.6 },
+    { p: [4.0, 1.72, 2.7], l: [4.05, 1.62, -3.44], f: 60, s: 0, v: 0.62 },
   ];
   // while a drawer is open on the consult page, the camera turns to take in the cabinet
   var DIAG = { p: [0.6, 1.75, 2.9], l: [2.6, 1.45, -3.2], f: 47, s: 0.33, v: 0 }, DIAGP = { p: [-1.75, 2.0, -0.5], l: [2.5, 1.5, -3.3], f: 58, s: 0, v: 0.5 }; // portrait: from beside the desk, the doctor in front of the whole cabinet
