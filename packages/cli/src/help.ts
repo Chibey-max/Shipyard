@@ -35,9 +35,20 @@ export const COMMANDS: Record<string, { usage: string; summary: string; details:
       "Doctor says it is not sure rather than guess.",
     ],
   },
+  login: {
+    usage: "shipyard login --telegram",
+    summary: "Pair with the Shipyard Telegram bot",
+    details: ["Shows a one-time code: send /link <code> to the bot within 10 minutes.", "Then deploy, test and attest report to your chat. shipyard logout --telegram forgets the link on this machine."],
+  },
+  notify: { usage: 'shipyard notify "<text>"', summary: "Message yourself on Telegram", details: ["Needs shipyard login --telegram first."] },
+  announce: {
+    usage: 'shipyard announce --group <name> "<text>"',
+    summary: "Post to a Telegram group that allowed it",
+    details: ["The group's admin runs /allow there first, and you must be an admin of that group.", "At most one post a minute per group."],
+  },
   config: {
     usage: "shipyard config [list | get <key> | set <key> <value> | unset <key> | path]",
-    summary: "Defaults for network, signers, relayer, doctorUrl and color",
+    summary: "Defaults for network, signers, relayer, botUrl, doctorUrl and color",
     details: ["Flags beat environment variables, which beat the config file.", "Keys and mnemonics are never stored in the config file."],
   },
 };
