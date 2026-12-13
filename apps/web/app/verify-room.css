@@ -1,4 +1,4 @@
-/* The Verify room (WEB-03): the flow over the harbour registry. The shell (curtain, canvas, shade, header) and the
+/* The Verify page (WEB-03): the flow over the harbour light. The shell (curtain, canvas, shade, header) and the
    dd- type come from the Doctor room's stylesheet; this file sets the flow's own pieces in the same lacquer, sail red
    and gold, and lays the column over the scene. The site's tokens are re-pointed inside the room, so the shared
    components (step card, wallet picker, certificate, signer trio) take the room's colours without forks. */
@@ -26,42 +26,131 @@ html:has(.vr-root) body {
   background: #050403;
 }
 
-/* the column sits over the dark side of the shade; the scene shows on the right */
+/* phones and narrow windows: the light on top, then the heading, the intro, the flow and the signers, and the page scrolls */
 .vr-main {
   position: relative;
   z-index: 3;
   padding: clamp(104px, 13vh, 140px) var(--padx) 72px;
 }
 .vr-wrap {
-  max-width: 600px;
-}
-.vr-wrap.is-dev {
-  max-width: 1240px;
-}
-.vr-grid {
-  margin-top: 26px;
   display: grid;
-  gap: 24px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  max-width: 640px;
 }
-.vr-wrap.is-dev .vr-grid {
+.vr-side {
+  display: contents;
+}
+.vr-steps,
+.vr-steps ul {
   grid-template-columns: minmax(0, 1fr);
 }
-@media (min-width: 1024px) {
-  .vr-wrap.is-dev .vr-grid {
-    grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
-  }
+.vr-head {
+  order: 1;
+}
+.vr-intro {
+  order: 2;
+}
+.vr-flow {
+  order: 3;
+}
+.vr-side > :last-child {
+  order: 4;
 }
 html.vr-dev .dd-shade {
-  background: linear-gradient(90deg, rgba(6, 4, 3, 0.92) 0%, rgba(6, 4, 3, 0.86) 60%, rgba(6, 4, 3, 0.7) 100%);
+  background: linear-gradient(90deg, rgba(6, 4, 3, 0.9) 0%, rgba(6, 4, 3, 0.55) 40%, rgba(6, 4, 3, 0.55) 60%, rgba(6, 4, 3, 0.9) 100%);
   transition: background 0.6s;
+}
+
+/* wide screens: one screen, no scrolling. The heading is centred at the top over the light; the flow stands on the left,
+   what Verify is and the signers on the right, and the lighthouse between them. A column scrolls inside itself only when
+   a step holds more than the window does. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  html:has(.vr-root),
+  html:has(.vr-root) body {
+    height: 100%;
+    overflow: hidden;
+  }
+  .vr-main {
+    position: fixed;
+    inset: 0;
+    padding: clamp(92px, 11vh, 120px) var(--padx) clamp(20px, 3.5vh, 40px);
+  }
+  .vr-wrap {
+    height: 100%;
+    max-width: none;
+    grid-template-columns: minmax(0, min(36vw, 620px)) minmax(0, 1fr) minmax(0, min(26vw, 440px));
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: clamp(24px, 3vw, 56px);
+    row-gap: clamp(14px, 2.6vh, 30px);
+  }
+  .vr-wrap.is-dev {
+    grid-template-columns: minmax(0, min(34vw, 600px)) minmax(0, 1fr) minmax(0, min(38vw, 680px));
+  }
+  .vr-head {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+    display: grid;
+    justify-items: center;
+    text-align: center;
+  }
+  .vr-wrap .vr-head .dd-title {
+    max-width: none;
+    margin-top: 10px;
+    font-size: clamp(30px, min(3.2vw, 5.8vh), 58px);
+    text-shadow: 0 2px 24px rgba(0, 0, 0, 0.85), 0 0 60px rgba(0, 0, 0, 0.6);
+  }
+  .vr-flow,
+  .vr-side {
+    grid-row: 2;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    padding-bottom: 6px;
+  }
+  .vr-flow::-webkit-scrollbar,
+  .vr-side::-webkit-scrollbar {
+    display: none;
+  }
+  .vr-flow {
+    grid-column: 1;
+  }
+  .vr-side {
+    grid-column: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .vr-intro .dd-sub {
+    margin: 0;
+  }
+  .vr-intro .vr-views {
+    margin-top: 16px;
+  }
+  /* the steps still to come fold to one line, so all six fit beside the light */
+  .vr-steps section:not([aria-current]) > div:first-child {
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+  .vr-steps section:has(h3.text-muted) > div:first-child p {
+    display: none;
+  }
+  /* the two sides stand on their own dark ground, the light between them stays clear */
+  .vr-root .dd-shade {
+    background:
+      linear-gradient(90deg, rgba(5, 4, 3, 0.9) 0%, rgba(5, 4, 3, 0.66) 30%, rgba(5, 4, 3, 0) 44%),
+      linear-gradient(270deg, rgba(5, 4, 3, 0.9) 0%, rgba(5, 4, 3, 0.62) 22%, rgba(5, 4, 3, 0) 34%),
+      radial-gradient(ellipse 46% 26% at 50% 0%, rgba(5, 4, 3, 0.7), rgba(5, 4, 3, 0));
+  }
 }
 
 /* the heading, as on the Doctor page */
 .vr-head .dd-title {
   max-width: 15ch;
 }
-.vr-head .dd-sub {
+.vr-intro .dd-sub {
   margin: 14px 0 0;
   max-width: 54ch;
   font-size: 15.5px;
@@ -69,7 +158,7 @@ html.vr-dev .dd-shade {
   color: var(--muted);
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
 }
-.vr-head .ident {
+.vr-intro .ident {
   color: #f0c370;
 }
 .vr-views {
@@ -189,7 +278,7 @@ html.vr-dev .dd-shade {
   -webkit-backdrop-filter: blur(4px);
 }
 
-/* phones: the room is on top, the flow below it */
+/* phones: the light is on top, the flow below it */
 @media (max-width: 860px), (max-aspect-ratio: 9/10) {
   .vr-main {
     padding-top: 44vh;
@@ -198,8 +287,11 @@ html.vr-dev .dd-shade {
     max-width: none;
   }
 }
+.vr-views {
+  justify-self: start;
+}
 
-/* the page scrolls under the header here (the Doctor's pages do not), so the header gets a dark backing */
+/* where the page scrolls, it scrolls under the header, so the header gets a dark backing */
 .vr-root .dd-top {
   background: linear-gradient(180deg, rgba(5, 4, 3, 0.96) 0%, rgba(5, 4, 3, 0.88) 70%, rgba(5, 4, 3, 0) 100%);
 }
