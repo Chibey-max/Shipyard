@@ -419,7 +419,7 @@ export function VerifyFlow({ app, min, returnTo }: VerifyProps) {
       if (wallet === "mepass") return <MePassAddress onBack={reset} onDone={(a) => { setAddress(a); find(a); }} />;
       return (
         <div className="grid gap-3">
-          <WalletPicker onPick={connect} />
+          <WalletPicker onPick={connect} className="vr-wallets" />
           {busy && <Busy text={busy} />}
         </div>
       );
