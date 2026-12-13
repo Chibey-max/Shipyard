@@ -274,6 +274,7 @@ export function startDoctorPage(DOCTOR) {
     point(picked);
   }
   list.addEventListener("click", function (e) { var b = e.target.closest("[data-rule]"); if (b) toggle(+b.getAttribute("data-rule")); });
+  card.addEventListener("click", function (e) { if (picked >= 0 && !e.target.closest("a") && window.matchMedia("(max-width: 63.99rem)").matches) toggle(picked); });
   // the drawers themselves answer the pointer too
   var cabEl = $("cabinet"), over3d = -1, rq = 0, lastPt = null;
   function pick3d() {
@@ -310,6 +311,7 @@ export function startDoctorPage(DOCTOR) {
     [].forEach.call(rail.children, function (b, k) { if (k === i) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
     if (i !== 1) { picked = -1; S.hover(null); }
     try { history.replaceState(null, "", i ? "#cabinet" : location.pathname + location.search); } catch (e) {}
+    if (typeof marks === "function" && edge) marks();
   }
   function canScroll(dir) { var P = pages[cur]; return dir > 0 ? P.scrollTop + P.clientHeight < P.scrollHeight - 2 : P.scrollTop > 2; }
   var wheelT = 0, wheelAcc = 0, gestureUsed = false, gestureInner = false;
@@ -325,7 +327,28 @@ export function startDoctorPage(DOCTOR) {
   var ty = null, tInner = false;
   __on(window, "touchstart", function (e) { ty = e.touches[0].clientY; tInner = false; }, { passive: true });
   __on(window, "touchmove", function (e) { if (ty == null) return; var dy = ty - e.touches[0].clientY; if (Math.abs(dy) > 6 && canScroll(dy > 0 ? 1 : -1)) tInner = true; }, { passive: true });
-  __on(window, "touchend", function (e) { if (ty == null) return; var dy = ty - e.changedTouches[0].clientY; ty = null; if (!tInner && Math.abs(dy) > 44 && !e.target.closest(".dd-in")) go(cur + (dy > 0 ? 1 : -1)); }, { passive: true });
+  // on a phone the two pages sit side by side: a swipe left opens the cabinet, a swipe right goes back, and an up or down
+  // swipe only scrolls the page it is on
+  var sideways = window.matchMedia("(max-width: 63.99rem)"), tx = null;
+  __on(window, "touchstart", function (e) { tx = e.touches[0].clientX; }, { passive: true });
+  // a sideways move belongs to the page, never to the browser's back gesture
+  __on(window, "touchmove", function (e) { if (!sideways.matches || tx == null || ty == null || e.touches.length !== 1) return; var t = e.touches[0]; if (Math.abs(t.clientX - tx) > Math.abs(t.clientY - ty) && e.cancelable) e.preventDefault(); }, { passive: false });
+  __on(window, "touchend", function (e) {
+    if (ty == null) return; var dy = ty - e.changedTouches[0].clientY, dx = tx - e.changedTouches[0].clientX; ty = null;
+    if (sideways.matches) { if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3 && !e.target.closest(".dd-in")) go(cur + (dx > 0 ? 1 : -1)); return; }
+    if (!tInner && Math.abs(dy) > 44 && !e.target.closest(".dd-in")) go(cur + (dy > 0 ? 1 : -1));
+  }, { passive: true });
+  // and they say so: a tab at the edge names the other page, and two dots at the foot show where you are
+  var edge = document.createElement("button"), dots = document.createElement("div");
+  edge.type = "button"; edge.className = "dd-edge"; edge.innerHTML = '<span class="dd-edge-l"></span><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.6"/></svg>';
+  edge.addEventListener("click", function () { go(cur ? 0 : 1); });
+  dots.className = "dd-dots"; dots.setAttribute("aria-hidden", "true"); dots.innerHTML = "<i></i><i></i><span>Swipe</span>";
+  var host = document.querySelector(".dd-root") || document.body; host.appendChild(edge); host.appendChild(dots);
+  function marks() {
+    edge.setAttribute("data-side", cur ? "l" : "r"); edge.querySelector(".dd-edge-l").textContent = cur ? "The consult" : "The cabinet";
+    edge.setAttribute("aria-label", cur ? "Back to the consult" : "Open the cabinet of 21 rules");
+    [].forEach.call(dots.querySelectorAll("i"), function (d, k) { d.classList.toggle("is-on", k === cur); });
+  }
   __on(window, "keydown", function (e) {
     if (e.target.closest && e.target.closest("textarea, input, [role=tab]")) return;
     var k = e.key;
