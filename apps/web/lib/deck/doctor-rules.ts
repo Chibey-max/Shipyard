@@ -58,5 +58,27 @@ const EXAMPLES = [
   { id: 29, expect: "unknown", error: "account sequence mismatch, expected 12, got 11: incorrect account sequence" },
 ];
 
-/** Everything the Doctor page reads from Doctor: the 21 rules, their sources and the browser-side answer. */
-export const DOCTOR = { RULES, SOURCES, diagnoseError, scanFiles, ask, EXAMPLES };
+type ConsultRequest = { mode: "error" | "tx" | "code"; error?: string; tx?: string; code?: string };
+
+/**
+ * Doctor's answer from POST /api/diagnose, the same Doctor API as the CLI, the MCP tool and the bot (DOC-07).
+ * Rejects when the API cannot be reached, so the page can fall back to the rules in the browser and say so.
+ */
+async function consult(req: ConsultRequest): Promise<unknown> {
+  const res = await fetch("/api/diagnose", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(req), signal: AbortSignal.timeout(50_000) });
+  if (res.status === 429) return { state: "busy" };
+  if (!res.ok && res.status !== 400) throw new Error(`Doctor API answered ${res.status}`);
+  const body = (await res.json()) as { state?: string };
+  if (!body?.state) throw new Error("Doctor API sent no state");
+  return body;
+}
+
+/** The Doctor API's index: how many files of ME's code and docs it searches, and when it was rebuilt. */
+async function health(): Promise<unknown> {
+  const res = await fetch("/api/doctor", { signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) throw new Error(String(res.status));
+  return res.json();
+}
+
+/** Everything the Doctor page reads from Doctor: the rules, their sources, the API and the browser-side fallback. */
+export const DOCTOR = { RULES, SOURCES, diagnoseError, scanFiles, ask, consult, health, EXAMPLES };
