@@ -1,13 +1,15 @@
 // @ts-nocheck
 /* Generated from the Shipyard 3D mock. The engine is kept as written (plain ES5) so the site and the mock stay one design. */
 import { buildPort } from "./port";
+import { syQuality } from "./quality";
 
 /* Shipyard hero mock v3: a carved, weathered junk under fan-battened sails filling a moon-gate boathouse. three.js r158 (UMD build). */
 export function mountJunk(THREE, canvas, opts) {
   var o = Object.assign({ sails: "rust", glow: 1, motion: true }, opts || {});
   var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: "high-performance" });
-  var PR = Math.min(window.devicePixelRatio || 1, 1.5);
+  // how much this device draws: the tier picks the pixel ratio, and the frames can lower it (quality.js)
+  var Q = syQuality(renderer), PR = Q.pr();
   renderer.setPixelRatio(PR);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -897,7 +899,7 @@ export function mountJunk(THREE, canvas, opts) {
     try { r2 = new THREE.WebGLRenderer({ canvas: gc, antialias: true, alpha: true }); } catch (e) { return null; }
     // asked once, now: later the GPU is busy building the port's shaders and this query would wait for all of them
     var MAXANI = Math.min(8, r2.capabilities.getMaxAnisotropy());
-    var sPR = Math.min(window.devicePixelRatio || 1, 2);
+    var sPR = Q.pr2();
     r2.setPixelRatio(sPR); r2.setClearColor(0x000000, 0);
     el.appendChild(gc); el.classList.add("sy-gl");
     var own = [];
@@ -1699,6 +1701,7 @@ export function mountJunk(THREE, canvas, opts) {
     if (!running) frame(performance.now());
   }
   var ro = new ResizeObserver(resize); ro.observe(canvas);
+  var offQ = Q.on(function () { PR = Q.pr(); renderer.setPixelRatio(PR); size.w = 0; resize(); });
   var ro2 = new ResizeObserver(function () { layout(); if (!running) frame(performance.now()); });
   if (o.wordAbove) ro2.observe(o.wordAbove);
   function onMove(e) { mouse.tx = (e.clientX / window.innerWidth) * 2 - 1; mouse.ty = (e.clientY / window.innerHeight) * 2 - 1; }
@@ -1807,7 +1810,7 @@ export function mountJunk(THREE, canvas, opts) {
     if (SC && !STILL) SC.render(now);
   }
   var disposed = false;
-  function loop(now) { raf = requestAnimationFrame(loop); frame(now); }
+  function loop(now) { raf = requestAnimationFrame(loop); frame(now); Q.tick(now); }
   function start() { if (running || reduce) return; running = true; last = performance.now(); raf = requestAnimationFrame(loop); }
   function stop() { running = false; cancelAnimationFrame(raf); }
   var io = new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible && !document.hidden) start(); else stop(); });
@@ -1911,6 +1914,7 @@ export function mountJunk(THREE, canvas, opts) {
     pageAt: function () { return PG.u; },
     set: function (next) { Object.assign(o, next || {}); sailMat.color.setHex(SAILS[o.sails] || SAILS.rust); if (!running) frame(performance.now()); },
     dispose: function () {
+      offQ();
       disposed = true; stop(); clearTimeout(fontTimer); ro.disconnect(); ro2.disconnect(); io.disconnect();
       if (SC) SC.dispose();
       window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis);
