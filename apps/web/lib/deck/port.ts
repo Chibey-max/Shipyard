@@ -1174,7 +1174,7 @@ export function buildPort(K) {
   // p: camera, l: look-at, f: vertical fov, s: lens shift (+ puts the subject right of centre, - left), v: (+ above centre), d: drift over the hold
   var ST = {
     s2: { p: [-6, 22, -74], l: [16, 6, -330], f: 52, s: 0.14, d: [0, 0, -4] },
-    live: { p: [-52, 9, -190], l: [-113, 16, -140], f: 44, s: -0.36, d: [-2, 0.5, 4] },
+    live: { p: [-52, 9, -190], l: [-113, 16, -140], f: 44, s: -0.64, d: [-2, 0.5, 4] },
     traps: { p: [38, 16, -126], l: [88, 2, -212], f: 46, s: 0.38, v: 0.38, d: [3, 0.3, -3] },   // high enough that the rocks, wreck and beacon sit above the card grid
     ways: { p: [-90, 6.5, -230], l: [-124, 3.5, -298], f: 44, s: -0.34, d: [-2, 0, -5] },
     flow: { p: [96, 17, -262], l: [126, 14, -346], f: 48, s: 0.36, d: [2, 0, -6] },
