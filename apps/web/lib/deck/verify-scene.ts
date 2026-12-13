@@ -342,18 +342,19 @@ export function mountLighthouse(THREE, canvas, opts) {
     { p: [7, 12, 40], l: [0, 15, 0], f: 38, s: 0.06, v: -0.18 },
     { p: [16, 8, 60], l: [-3, 11.5, -6], f: 42, s: 0.06, v: -0.16 },
   ];
+  // tall screens: farther back and wider than the wide poses, the light high in the frame over the copy
   var PORT = [
-    { p: [8, 7, 64], l: [0, 10.5, 0], f: 50, s: 0, v: 0.42 },
-    { p: [2, 6, 50], l: [-2.6, 8, 0], f: 48, s: 0, v: 0.42 },
-    { p: [3, 13, 42], l: [0, 14, 0], f: 46, s: 0, v: 0.42 },
-    { p: [2, 15, 32], l: [0, 16.4, 0], f: 44, s: 0, v: 0.42 },
-    { p: [6, 12, 54], l: [0, 15, 0], f: 48, s: 0, v: 0.42 },
-    { p: [14, 9, 78], l: [-3, 11, -6], f: 52, s: 0, v: 0.42 },
+    { p: [10.2, 6, 81.9], l: [0, 10.5, 0], f: 54, s: 0, v: 0.5 },
+    { p: [3.3, 5.4, 64], l: [-2.6, 8, 0], f: 52, s: 0, v: 0.5 },
+    { p: [3.8, 12.7, 53.8], l: [0, 14, 0], f: 50, s: 0, v: 0.5 },
+    { p: [2.6, 14.6, 41], l: [0, 16.4, 0], f: 48, s: 0, v: 0.5 },
+    { p: [7.7, 11.2, 69.1], l: [0, 15, 0], f: 52, s: 0, v: 0.5 },
+    { p: [18.8, 8.4, 101.5], l: [-3, 11, -6], f: 56, s: 0, v: 0.5 },
   ];
   // the lookout has one view: from the gallery, out over the anchored fleet, with the beam passing overhead
   if (LOOK) {
     PAGES = [{ p: [3.4, 19.6, 4.6], l: [6, 3, -120], f: 46, s: 0.12, v: -0.06 }];
-    PORT = [{ p: [3.4, 19.6, 4.6], l: [2, 4, -120], f: 58, s: 0, v: 0.3 }];
+    PORT = [{ p: [3.4, 21, 9], l: [2, 4, -120], f: 66, s: 0, v: 0.44 }];
   }
   var size = { w: 1, h: 1 }, portrait = false, mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   var CAMS = { from: 0, to: 0, t0: 0, dur: 1, k: 0 }, cur = { p: V3(0, 0, 0), l: V3(0, 0, 0), f: 40, s: 0, v: 0 };
