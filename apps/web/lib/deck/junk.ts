@@ -1810,7 +1810,7 @@ export function mountJunk(THREE, canvas, opts) {
     if (SC && !STILL) SC.render(now);
   }
   var disposed = false;
-  function loop(now) { raf = requestAnimationFrame(loop); frame(now); Q.tick(now); }
+  function loop(now) { raf = requestAnimationFrame(loop); if (Q.skip(now)) return; frame(now); Q.tick(now); }
   function start() { if (running || reduce) return; running = true; last = performance.now(); raf = requestAnimationFrame(loop); }
   function stop() { running = false; cancelAnimationFrame(raf); }
   var io = new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible && !document.hidden) start(); else stop(); });
