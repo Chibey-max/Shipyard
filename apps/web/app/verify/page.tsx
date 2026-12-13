@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { VerifyRoom } from "@/components/deck/verify-room";
 import { VerifyFlow } from "@/components/verify/verify-flow";
+import "../doctor-room.css";
+import "../verify-room.css";
 
 export const metadata: Metadata = {
   title: "Verify your ME ID | Shipyard",
@@ -27,5 +30,9 @@ export default async function VerifyPage({ searchParams }: { searchParams: Searc
   const app = one(q.app).replace(/[\u0000-\u001f]/g, "").trim().slice(0, 40) || null;
   const min = Math.min(3, Math.max(1, Number.parseInt(one(q.min), 10) || 1));
   const returnTo = safeReturn(one(q.return));
-  return <VerifyFlow app={app} min={min} returnTo={returnTo} />;
+  return (
+    <VerifyRoom>
+      <VerifyFlow app={app} min={min} returnTo={returnTo} />
+    </VerifyRoom>
+  );
 }
