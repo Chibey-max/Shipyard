@@ -11,6 +11,7 @@ export const SETTINGS = {
   network: { env: "SHIPYARD_NETWORK", about: "testnet or mainnet (mainnet is read-only)", check: (v: string) => ["testnet", "mainnet"].includes(v) },
   signers: { env: "SHIPYARD_SIGNERS", about: "the three attester URLs, comma separated", check: (v: string) => v.split(",").every((u) => /^https?:\/\/\S+$/.test(u.trim())) },
   relayer: { env: "SHIPYARD_RELAYER", about: "attester URL that relays proofs on chain", check: (v: string) => /^https?:\/\/\S+$/.test(v) },
+  botUrl: { env: "SHIPYARD_BOT_URL", about: "the Shipyard Telegram bot, for login --telegram, notify and announce", check: (v: string) => /^https?:\/\/\S+$/.test(v) },
   doctorUrl: { env: "SHIPYARD_DOCTOR_URL", about: "Doctor API for errors no rule knows", check: (v: string) => /^https?:\/\/\S+$/.test(v) },
   color: { env: "SHIPYARD_COLOR", about: "auto, always or never", check: (v: string) => ["auto", "always", "never"].includes(v) },
 } as const;
