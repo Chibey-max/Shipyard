@@ -1,0 +1,26 @@
+# The Telegram bot on Cloudflare Workers (BOT-01 to BOT-05, SIG-01, SIG-02, SIG-04). Free plan.
+# One-time setup, from services/bot:
+#   npx wrangler d1 create shipyard-bot            (paste the database_id below)
+#   npx wrangler d1 migrations apply shipyard-bot --remote
+#   npx wrangler secret put TELEGRAM_BOT_TOKEN      (from BotFather)
+#   npx wrangler secret put TELEGRAM_WEBHOOK_SECRET (any long random string)
+#   npx wrangler deploy
+#   curl -X POST https://<worker>/setup -H "authorization: Bearer <TELEGRAM_WEBHOOK_SECRET>"
+name = "shipyard-bot"
+main = "src/worker.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[triggers]
+# pending ME Pass transfers, join requests older than 10 minutes, chain alerts; seats once a day
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "shipyard-bot"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[vars]
+SIGNERS = "https://shipyard-attester-render.onrender.com,https://shipyard-attester.shipyard-me-attester.workers.dev,https://shipyard-attester.vercel.app"
+DOCTOR_URL = "https://shipyard-doctor.onrender.com"
