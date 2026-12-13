@@ -842,27 +842,48 @@ export function mountJunk(THREE, canvas, opts) {
   var reflWord = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), reflMat);
   reflWord.rotation.x = -Math.PI / 2; reflWord.layers.set(2); reflWord.renderOrder = 1;
   scene.add(reflWord);
+  // The Inquisition is cut like a worn woodblock; the word keeps its letter shapes but loses the woodcut's drips, specks
+  // and nicks, and gets a clean, sharp outline: an opening (shrink by r, grow back by r, each a blur and a hard cut)
+  // drops anything thinner than the radius, then a hard cut at half coverage gives the edge
+  function crisp(c, r) {
+    var w = c.width, h = c.height; if (w < 2 || h < 2) return;
+    var t = mkCanvas(w, h), tg = t.getContext("2d", { willReadFrequently: true });
+    try { tg.filter = "blur(1px)"; if (tg.filter !== "blur(1px)") return; } catch (e) { return; }
+    function pass(src, br, lo, hi) {
+      tg.filter = "blur(" + br + "px)"; tg.clearRect(0, 0, w, h); tg.drawImage(src, 0, 0); tg.filter = "none";
+      var d = tg.getImageData(0, 0, w, h), a = d.data, k = 255 / (hi - lo);
+      for (var i = 0; i < a.length; i += 4) { var v = a[i + 3]; a[i] = 237; a[i + 1] = 227; a[i + 2] = 218; a[i + 3] = v < lo ? 0 : v > hi ? 255 : (v - lo) * k; }
+      return d;
+    }
+    var cg = c.getContext("2d");
+    cg.putImageData(pass(c, r, 214, 224), 0, 0);       // shrink: only the solid cores survive
+    cg.putImageData(pass(c, r, 30, 40), 0, 0);         // grow back by about the same radius
+    cg.putImageData(pass(c, Math.max(0.6, r * 0.18), 118, 138), 0, 0); // the final edge: clean and sharp
+  }
   function drawWord() {
-    var fs = 420, fam = '600 ' + fs + 'px Archivo, "Archivo", "Helvetica Neue", Arial, sans-serif', g = wordCanvas.getContext("2d");
-    g.font = fam; try { g.fontStretch = "expanded"; g.letterSpacing = -0.035 * fs + "px"; } catch (e) {}
+    // the word is set in The Inquisition, the face of every big heading; Archivo stands in until it loads
+    var fs = 420, fam = '400 ' + fs + 'px "The Inquisition", Archivo, "Helvetica Neue", Arial, sans-serif', g = wordCanvas.getContext("2d");
+    g.font = fam; try { g.letterSpacing = 0.012 * fs + "px"; } catch (e) {}
     // all caps: crop to the cap height so the letters stand on the waterline
     var tm = g.measureText(WORD.text), asc = tm.actualBoundingBoxAscent || fs * 0.72, pad = Math.round(fs * 0.03);
     var mw = Math.ceil(tm.width) + 40;
     wordCanvas.width = mw; wordCanvas.height = Math.ceil(asc + pad * 2); g = wordCanvas.getContext("2d");
-    g.font = fam; try { g.fontStretch = "expanded"; g.letterSpacing = -0.035 * fs + "px"; } catch (e) {}
+    g.font = fam; try { g.letterSpacing = 0.012 * fs + "px"; } catch (e) {}
     g.clearRect(0, 0, wordCanvas.width, wordCanvas.height); g.fillStyle = "#ede3da"; g.textBaseline = "alphabetic";
     g.fillText(WORD.text, 20, Math.round(pad + asc));
+    crisp(wordCanvas, 3);
     WORD.aspect = wordCanvas.width / wordCanvas.height; WORD.pad = (wordCanvas.height - Math.round(pad + asc)) / wordCanvas.height;
     // the atlas: letter i alone on row i (top down), at its x in the word, at 0.6 scale
     var as = 0.6, rh = Math.ceil(wordCanvas.height * as), ga;
     atlasCanvas.width = Math.ceil(wordCanvas.width * as); atlasCanvas.height = rh * NL; ga = atlasCanvas.getContext("2d");
-    ga.font = fam; try { ga.fontStretch = "expanded"; ga.letterSpacing = -0.035 * fs + "px"; } catch (e) {}
+    ga.font = fam; try { ga.letterSpacing = 0.012 * fs + "px"; } catch (e) {}
     ga.fillStyle = "#ede3da"; ga.textBaseline = "alphabetic";
     for (var li = 0; li < NL; li++) {
       var lx = 20 + g.measureText(WORD.text.slice(0, li + 1)).width - g.measureText(WORD.text[li]).width;
       SINK.edge[li] = li ? lx / wordCanvas.width : 0;
       ga.setTransform(as, 0, 0, as, 0, li * rh); ga.fillText(WORD.text[li], lx, Math.round(pad + asc));
     }
+    ga.setTransform(1, 0, 0, 1, 0, 0); crisp(atlasCanvas, 1.8);
     atlasTex.needsUpdate = true;
     reflMat.uniforms.uPad.value = WORD.pad; wordMat.uniforms.uPad.value = WORD.pad; wordTex.needsUpdate = true; layout();
   }
@@ -1791,8 +1812,8 @@ export function mountJunk(THREE, canvas, opts) {
   var fontTries = 0, fontTimer = 0;
   function waitFont() {
     if (!document.fonts) return;
-    if (document.fonts.check('600 100px "Archivo"') && document.fonts.status === "loaded") { drawWord(); if (!running) frame(performance.now()); return; }
-    document.fonts.load('600 100px "Archivo"').catch(function () {});
+    if (document.fonts.check('400 100px "The Inquisition"') && document.fonts.status === "loaded") { drawWord(); if (!running) frame(performance.now()); return; }
+    document.fonts.load('400 100px "The Inquisition"').catch(function () {});
     if (++fontTries < 40) fontTimer = setTimeout(waitFont, 150);
   }
   waitFont();
