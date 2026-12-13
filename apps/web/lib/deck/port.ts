@@ -1171,18 +1171,18 @@ export function buildPort(K) {
   var smokeMesh = new THREE.Mesh(sGeo, smokeMat); smokeMesh.frustumCulled = false; smokeMesh.layers.set(2); smokeMesh.renderOrder = 2; port.add(smokeMesh);
 
   /* ================= the camera stations, in page order ================= */
-  // p: camera, l: look-at, f: vertical fov, s: lens shift (+ puts the subject right of centre, - left), v: (+ above centre), d: drift over the hold
+  // p: camera, l: look-at, f: vertical fov, s: lens shift (+ puts the subject right of centre, - left), v: (+ above centre), d: drift over the hold, m: a tall screen's own f (fov), v (lift), k (pull-back) and y (rise)
   var ST = {
-    s2: { p: [-6, 22, -74], l: [16, 6, -330], f: 52, s: 0.14, d: [0, 0, -4] },
-    live: { p: [-52, 9, -190], l: [-113, 16, -140], f: 44, s: -0.64, d: [-2, 0.5, 4] },
+    s2: { p: [-6, 22, -74], l: [16, 6, -330], f: 52, s: 0.14, d: [0, 0, -4], m: { v: -0.16, f: 64 } },
+    live: { p: [-52, 9, -190], l: [-113, 16, -140], f: 44, s: -0.64, d: [-2, 0.5, 4], m: { c: 0.25 } },
     traps: { p: [38, 16, -126], l: [88, 2, -212], f: 46, s: 0.38, v: 0.38, d: [3, 0.3, -3] },   // high enough that the rocks, wreck and beacon sit above the card grid
     ways: { p: [-90, 6.5, -230], l: [-124, 3.5, -298], f: 44, s: -0.34, d: [-2, 0, -5] },
-    flow: { p: [96, 17, -262], l: [126, 14, -346], f: 48, s: 0.36, d: [2, 0, -6] },
-    doctor: { p: [-156, 24, -384], l: [-222, -5, -413], f: 46, s: -0.34, d: [-4, -1, 1], m: { p: [-163, 19, -378], l: [-196, 9, -404], f: 58, v: 0.68 } },   // m: phones, the statue above the copy
-    telegram: { p: [114, 7, -434], l: [160, 21, -498], f: 48, s: 0.36, d: [2, 0, -4] },
+    flow: { p: [96, 17, -262], l: [126, 14, -346], f: 48, s: 0.36, d: [2, 0, -6], m: { c: 0.6 } },
+    doctor: { p: [-156, 24, -384], l: [-222, -5, -413], f: 46, s: -0.34, d: [-4, -1, 1], m: { c: 0, k: 1.12 } },
+    telegram: { p: [114, 7, -434], l: [160, 21, -498], f: 48, s: 0.36, d: [2, 0, -4], m: { c: 0.3 } },
     "try": { p: [-180, 6.5, -514], l: [-234, 8, -541], f: 46, s: -0.34, d: [-3, 0, -2] },
     open: { p: [178.5, 7.6, -537], l: [189, 3.2, -640], f: 46, s: 0.3, d: [0.5, 0, -6] },
-    keel: { p: [-236, 12.5, -597], l: [-291, 7, -630], f: 42, s: 0, d: [-1.5, 0.4, -2] , m: { p: [-234, 11, -593], l: [-287, 8, -630], f: 60, v: 0.32 } },
+    keel: { p: [-236, 12.5, -597], l: [-291, 7, -630], f: 42, s: 0, d: [-1.5, 0.4, -2] },
     foot: { p: [-60, 46, -560], l: [40, 8, -900], f: 50, s: 0, d: [0, 4, 0] },
   };
 
