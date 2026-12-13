@@ -1,0 +1,211 @@
+/* The Verify room (WEB-03): the flow over the harbour registry. The shell (curtain, canvas, shade, header) and the
+   dd- type come from the Doctor room's stylesheet; this file sets the flow's own pieces in the same lacquer, sail red
+   and gold, and lays the column over the scene. The site's tokens are re-pointed inside the room, so the shared
+   components (step card, wallet picker, certificate, signer trio) take the room's colours without forks. */
+
+.vr-root {
+  --bg: #0b0706;
+  --surface: rgba(20, 12, 9, 0.84);
+  --raised: rgba(46, 26, 17, 0.92);
+  --text: #ede3da;
+  --muted: #b3a091;
+  --line: rgba(176, 48, 22, 0.34);
+  --line-strong: rgba(233, 187, 102, 0.36);
+  --accent: #b3341a;
+  --accent-ink: #fff4e6;
+  --accent-text: #f0c370;
+  --accent-soft: rgba(156, 42, 20, 0.22);
+  --success: #8fcf9f;
+  --success-text: #a3dcb1;
+  --code-bg: rgba(10, 6, 5, 0.9);
+  --term-bg: rgba(10, 6, 5, 0.92);
+  color: var(--text);
+}
+html:has(.vr-root),
+html:has(.vr-root) body {
+  background: #050403;
+}
+
+/* the column sits over the dark side of the shade; the scene shows on the right */
+.vr-main {
+  position: relative;
+  z-index: 3;
+  padding: clamp(104px, 13vh, 140px) var(--padx) 72px;
+}
+.vr-wrap {
+  max-width: 600px;
+}
+.vr-wrap.is-dev {
+  max-width: 1240px;
+}
+.vr-grid {
+  margin-top: 26px;
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+.vr-wrap.is-dev .vr-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1024px) {
+  .vr-wrap.is-dev .vr-grid {
+    grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
+  }
+}
+html.vr-dev .dd-shade {
+  background: linear-gradient(90deg, rgba(6, 4, 3, 0.92) 0%, rgba(6, 4, 3, 0.86) 60%, rgba(6, 4, 3, 0.7) 100%);
+  transition: background 0.6s;
+}
+
+/* the heading, as on the Doctor page */
+.vr-head .dd-title {
+  max-width: 15ch;
+}
+.vr-head .dd-sub {
+  margin: 14px 0 0;
+  max-width: 54ch;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--muted);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
+}
+.vr-head .ident {
+  color: #f0c370;
+}
+.vr-views {
+  display: inline-flex;
+  margin-top: 20px;
+  box-shadow: inset 0 0 0 1px rgba(176, 48, 22, 0.6);
+  background: rgba(0, 0, 0, 0.35);
+  padding: 3px;
+}
+.vr-views button {
+  height: 34px;
+  padding: 0 14px;
+  font-family: Archivo, sans-serif;
+  font-stretch: 108%;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color 0.2s, background-color 0.2s;
+}
+.vr-views button:hover {
+  color: var(--text);
+}
+.vr-views button[aria-pressed="true"] {
+  color: #fff4e6;
+  background: #9c2a14;
+}
+
+.vr-request {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  border-left: 2px solid #f0c370;
+  background: linear-gradient(90deg, rgba(156, 42, 20, 0.42), rgba(20, 12, 9, 0.84));
+  font-size: 15px;
+}
+.vr-request b {
+  font-weight: 600;
+  color: #fff4e6;
+}
+
+/* labels: the yard's gold small caps */
+.vr-root .mono-label {
+  font-family: "EB Garamond", serif;
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f2c46e;
+}
+
+/* the steps: lacquer panels; the one in play gets the gold corner ticks */
+.vr-steps section {
+  border-radius: 0;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.vr-steps section h3 {
+  font-family: Archivo, sans-serif;
+  font-stretch: 100%;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.vr-steps section[aria-current="step"],
+.vr-steps section.border-error\/60 {
+  background:
+    linear-gradient(rgba(233, 187, 102, 0.55), rgba(233, 187, 102, 0.55)) 6px 6px / 9px 1px no-repeat,
+    linear-gradient(rgba(233, 187, 102, 0.55), rgba(233, 187, 102, 0.55)) 6px 6px / 1px 9px no-repeat,
+    linear-gradient(rgba(233, 187, 102, 0.55), rgba(233, 187, 102, 0.55)) calc(100% - 6px) calc(100% - 6px) / 9px 1px no-repeat,
+    linear-gradient(rgba(233, 187, 102, 0.55), rgba(233, 187, 102, 0.55)) calc(100% - 6px) calc(100% - 6px) / 1px 9px no-repeat,
+    linear-gradient(180deg, rgba(26, 15, 11, 0.93), rgba(14, 8, 6, 0.95));
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+}
+.vr-root .rounded-\[3px\] {
+  border-radius: 0;
+}
+
+/* buttons: the Doctor's */
+.vr-root .btn {
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 0;
+  font-family: Archivo, sans-serif;
+  font-stretch: 108%;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.vr-root .btn-primary {
+  color: #fff4e6;
+  background: #9c2a14;
+  box-shadow: inset 0 0 0 1px rgba(240, 195, 112, 0.5), inset 0 0 0 3px #9c2a14, inset 0 0 0 4px rgba(240, 195, 112, 0.18);
+}
+.vr-root .btn-primary:hover {
+  background: #b3341a;
+}
+.vr-root .btn-quiet {
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(176, 48, 22, 0.7);
+}
+.vr-root .btn-quiet:hover {
+  background: rgba(176, 48, 22, 0.22);
+}
+.vr-root input {
+  border-radius: 0;
+}
+
+.vr-aside > * {
+  background: rgba(14, 8, 6, 0.78);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* phones: the room is on top, the flow below it */
+@media (max-width: 860px), (max-aspect-ratio: 9/10) {
+  .vr-main {
+    padding-top: 44vh;
+  }
+  .vr-wrap {
+    max-width: none;
+  }
+}
+
+/* the page scrolls under the header here (the Doctor's pages do not), so the header gets a dark backing */
+.vr-root .dd-top {
+  background: linear-gradient(180deg, rgba(5, 4, 3, 0.96) 0%, rgba(5, 4, 3, 0.88) 70%, rgba(5, 4, 3, 0) 100%);
+}
+@media (max-width: 860px) {
+  .vr-root .dd-top {
+    background: rgba(5, 4, 3, 0.94);
+    box-shadow: 0 10px 18px rgba(5, 4, 3, 0.7);
+  }
+}
