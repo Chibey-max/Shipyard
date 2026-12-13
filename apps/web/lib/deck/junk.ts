@@ -1547,10 +1547,21 @@ export function mountJunk(THREE, canvas, opts) {
   // the port on the way and every leg keeps an even speed
   function Pose() { return { p: V3(0, 0, 0), l: V3(0, 0, 0), f: 50, s: 0, v: 0, id: "" }; }
   function copyPose(a, b) { a.p.copy(b.p); a.l.copy(b.l); a.f = b.f; a.s = b.s; a.v = b.v; a.id = b.id; return a; }
+  var PT = { a: V3(0, 0, 0), b: V3(0, 0, 0), c: V3(0, 0, 0), up: V3(0, 1, 0) };
   function stPose(id) {
     var st = PORT.stations[id], q = Pose(); q.id = id;
     q.p.fromArray(st.p); q.l.fromArray(st.l); q.f = st.f; q.s = st.s; q.v = st.v || 0;
-    if (portrait) { if (st.m) { q.p.fromArray(st.m.p); q.l.fromArray(st.m.l); q.f = st.m.f; } else { q.p.sub(q.l).multiplyScalar(1.3).add(q.l); q.p.y += 4; q.f += 12; } q.s = 0; q.v = st.m && st.m.v || 0; }
+    // a tall screen keeps the wide screen's camera and turns it to what the wide screen shows in its middle (the lens
+    // shift puts the subject to one side there), then opens the lens; m holds a page's own fov, lift, pull-back and c, how far to turn
+    if (portrait) {
+      var m = st.m || {}, tv = Math.tan(st.f * Math.PI / 360), fw = PT.a.copy(q.l).sub(q.p), len = fw.length(); fw.divideScalar(len);
+      var rt = PT.b.crossVectors(fw, PT.up).normalize(), up = PT.c.crossVectors(rt, fw);
+      var c = m.c != null ? m.c : 1; fw.addScaledVector(rt, -st.s * tv * 1.6 * c).addScaledVector(up, -(st.v || 0) * tv).normalize();
+      if (m.k) q.p.addScaledVector(fw, -len * (m.k - 1));
+      if (m.y) q.p.y += m.y;
+      q.l.copy(q.p).addScaledVector(fw, len);
+      q.f = m.f || Math.min(st.f + 22, 70); q.s = 0; q.v = m.v != null ? m.v : 0.2;
+    }
     return q;
   }
   var PG = { ids: [], keys: [], tab: [], u: 0, from: 0, to: 0, s0: 0, s1: 0, t0: 0, dur: 1 }, NT = 24;
