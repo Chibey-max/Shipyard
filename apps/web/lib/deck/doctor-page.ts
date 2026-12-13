@@ -18,14 +18,12 @@ export function startDoctorPage(DOCTOR) {
   function cn(n) { return n <= 10 ? NUM[n - 1] : n < 20 ? "十" + NUM[n - 11] : NUM[Math.floor(n / 10) - 1] + "十" + (n % 10 ? NUM[n % 10 - 1] : ""); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  // inline code in rule text: `x`, quoted strings and anything that looks like a path, URL or command stays readable
-  function rich(s) { return esc(s).replace(/(https?:\/\/[^\s,;)]+)/g, '<code>$1</code>'); }
   var TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
   var GH = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2a6.8 6.8 0 0 0-2.15 13.25c.34.06.47-.15.47-.33v-1.2c-1.9.41-2.3-.8-2.3-.8-.31-.79-.76-1-.76-1-.62-.42.05-.41.05-.41.69.05 1.05.7 1.05.7.61 1.05 1.6.75 1.99.57.06-.44.24-.75.43-.92-1.51-.17-3.1-.76-3.1-3.37 0-.74.27-1.35.7-1.83-.07-.17-.3-.87.07-1.8 0 0 .57-.18 1.87.7a6.5 6.5 0 0 1 3.4 0c1.3-.88 1.87-.7 1.87-.7.37.93.14 1.63.07 1.8.44.48.7 1.09.7 1.83 0 2.62-1.6 3.2-3.11 3.37.24.21.46.62.46 1.25v1.85c0 .18.12.4.47.33A6.8 6.8 0 0 0 8 1.2Z" fill="currentColor"/></svg>';
   var DOC_I = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.8h5.5L12.5 5v9.2H4z M9.5 1.8V5h3M6 8h4.5M6 10.5h4.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
   function srcLabel(u) {
     var m = /github\.com\/([^/]+\/[^/]+)(?:\/(?:blob|tree)\/[^/]+\/(.+))?/.exec(u);
-    if (m) return { icon: GH, text: m[1] + (m[2] ? " / " + m[2].split("/").pop() : "") };
+    if (m) return { icon: GH, text: m[1] + (m[2] ? " / " + m[2].split("/").pop().replace(/#L(\d+)(?:-L(\d+))?$/, function (_, a, b) { return ":" + a + (b ? "-" + b : ""); }) : "") };
     return { icon: DOC_I, text: u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") };
   }
   var ruleIndex = {}; D.RULES.forEach(function (r, i) { ruleIndex[r.id] = i; });
@@ -41,14 +39,18 @@ export function startDoctorPage(DOCTOR) {
     };
   });
   function mount() {
-    try { scene = mountDoctor(THREE, $("doc-canvas"), { rules: D.RULES }); } catch (e) { root.classList.add("no-3d"); if (window.console) console.error(e); }
+    try { scene = mountDoctor(THREE, $("doc-canvas"), { rules: D.RULES, onReady: function () { settle(lift); } }); } catch (e) { root.classList.add("no-3d"); if (window.console) console.error(e); }
     var q = queue; queue = null;
     if (scene) q.forEach(function (c) { if (c[0] !== "fadeOut" && c[0] !== "pick") scene[c[0]].apply(scene, c[1]); });
   }
 
   /* ---------------- the consult ---------------- */
-  var form = $("dd-form"), input = $("dd-in"), ask = $("dd-ask"), answer = $("dd-answer"), reading = $("dd-reading"), err = $("dd-err"), count = $("dd-count"), chips = $("dd-chips");
-  var col = form.closest(".dd-col"), tabs = [].slice.call(document.querySelectorAll(".dd-tab")), mode = "error", drafts = { error: "", code: "" }, timer = 0;
+  // Three ways in, as on the CLI: an error, a transaction hash, or code. Every answer comes from D.consult, which on the
+  // site is POST /api/diagnose (the same Doctor API as the CLI, the MCP tool and the bot). If that cannot be reached,
+  // Doctor's 21 rules answer here in the browser and the answer says so.
+  var form = $("dd-form"), input = $("dd-in"), ask = $("dd-ask"), answer = $("dd-answer"), reading = $("dd-reading"), stepsEl = $("dd-steps"), err = $("dd-err"), count = $("dd-count"), chips = $("dd-chips");
+  var col = form.closest(".dd-col"), tabs = [].slice.call(document.querySelectorAll(".dd-tab")), mode = "error", drafts = { error: "", tx: "", code: "" }, timer = 0, seq = 0;
+  var LIMIT = { error: 8000, tx: 66, code: 32000 };
   var CODE_EX = [
     { label: "Solidity asks for ME ID", code: "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\ninterface IDid {\n    function kycLevel(address who) external view returns (uint8);\n}\n\ncontract Poll {\n    IDid constant DID = IDid(0x0000000000000000000000000000000000000801);\n\n    function vote(uint256 option) external {\n        require(DID.kycLevel(msg.sender) >= 1, \"no ME ID\");\n    }\n}" },
     { label: "A CosmJS client", code: "import { SigningStargateClient, GasPrice } from \"@cosmjs/stargate\";\n\nconst REST = \"http://118.175.0.247:1317\";\nconst RPC = \"http://118.175.0.247:26657\";\nconst amount = BigInt(1.5 * 1e18); // 1.5 MEC in umec\n\nconst client = await SigningStargateClient.connectWithSigner(RPC, signer, {\n  gasPrice: GasPrice.fromString(\"0.0025umec\"),\n});" },
@@ -56,88 +58,200 @@ export function startDoctorPage(DOCTOR) {
   ];
   var ERR_EX = [
     { label: "Mainnet port 1317", ex: D.EXAMPLES[0] }, { label: "18 decimals, not 8", ex: D.EXAMPLES[1] }, { label: "No ME ID, code 111", ex: D.EXAMPLES[2] },
-    { label: "Solidity reads ME ID", ex: D.EXAMPLES[3] }, { label: "Not an ME trap", ex: D.EXAMPLES[4] },
+    { label: "Solidity reads ME ID", ex: D.EXAMPLES[3] }, { label: "Not one of the 21 rules", ex: D.EXAMPLES[4] },
   ];
+  // transactions from Shipyard's own testnet runs (evidence/second-wallet-dec12.md), and one hash ME never saw
+  var TX_EX = [
+    { label: "A refused join, code 5", tx: "8DE10B81725E8C41AB1DDB886F35224CB8F0A12C8FF75D58F9BF18A4F6E06894" },
+    { label: "A vote that went through", tx: "D2FE053C76F29E5B50F420164C28ED2D0C40467DB9C5BC77937A04200131528C" },
+    { label: "A hash ME never saw", tx: "0x5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed" },
+  ];
+  var MODES = {
+    error: { label: "Error message", ph: "Paste the whole error. Doctor reads all of it.", ex: "Or try a real one, captured on ME", list: ERR_EX },
+    tx: { label: "Transaction hash", ph: "Paste a transaction hash from ME testnet, with or without 0x.", ex: "Or try a transaction from our testnet runs", list: TX_EX },
+    code: { label: "Code", ph: "Paste a contract, a config or the code that calls ME.", ex: "Or try code that hits a trap", list: CODE_EX },
+  };
+  var PLAN = {
+    error: ["Rules checked", "ME testnet read", "ME repositories searched", "Answer written"],
+    code: ["Rules checked", "ME testnet read", "ME repositories searched", "Answer written"],
+    tx: ["Transaction read from ME testnet", "Rules checked", "ME repositories searched", "Answer written"],
+  };
+  function fmt(n) { return n.toLocaleString("en-US"); }
+  function counter() { count.textContent = fmt(input.value.length) + " / " + fmt(LIMIT[mode]); }
   function drawChips() {
-    var list = mode === "code" ? CODE_EX : ERR_EX;
-    $("dd-ex-t").textContent = mode === "code" ? "Or try code that hits a trap" : "Or try a real one, captured on ME";
-    chips.innerHTML = list.map(function (c, i) { return '<button type="button" class="dd-chip-b" data-ex="' + i + '"><i aria-hidden="true">' + cn(i + 1) + "</i>" + esc(c.label) + "</button>"; }).join("");
+    var M = MODES[mode];
+    $("dd-ex-t").textContent = M.ex;
+    chips.innerHTML = M.list.map(function (c, i) { return '<button type="button" class="dd-chip-b" data-ex="' + i + '"><i aria-hidden="true">' + cn(i + 1) + "</i>" + esc(c.label) + "</button>"; }).join("");
   }
   function setMode(m, focus) {
-    if (m === mode) return;
+    if (m === mode || !MODES[m]) return;
     drafts[mode] = input.value; mode = m;
     tabs.forEach(function (t) { var on = t.getAttribute("data-mode") === m; t.setAttribute("aria-selected", on ? "true" : "false"); t.tabIndex = on ? 0 : -1; });
-    input.value = drafts[m]; input.placeholder = m === "code" ? "Paste a contract, a config or the code that calls ME." : "Paste the whole error. Doctor reads all of it.";
-    $("dd-in-label").textContent = m === "code" ? "Code" : "Error message";
-    count.textContent = fmt(input.value.length) + " / " + (m === "code" ? "32,000" : "8,000");
-    err.textContent = ""; drawChips(); if (focus) input.focus();
+    var M = MODES[m];
+    input.value = drafts[m]; input.placeholder = M.ph; input.maxLength = LIMIT[m]; input.classList.toggle("is-tx", m === "tx");
+    $("dd-in-label").textContent = M.label;
+    counter(); err.textContent = ""; drawChips(); if (focus) input.focus();
   }
-  function fmt(n) { return n.toLocaleString("en-US"); }
   tabs.forEach(function (t, i) {
     t.addEventListener("click", function () { setMode(t.getAttribute("data-mode"), true); });
     t.addEventListener("keydown", function (e) { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { var n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; setMode(n.getAttribute("data-mode")); n.focus(); e.preventDefault(); } });
   });
   var lastNod = 0;
+  input.maxLength = LIMIT.error;
   input.addEventListener("input", function () {
-    count.textContent = fmt(input.value.length) + " / " + (mode === "code" ? "32,000" : "8,000"); err.textContent = "";
+    counter(); err.textContent = "";
     var n = performance.now(); if (n - lastNod > 900) { lastNod = n; S.nod(); }
   });
   input.addEventListener("focus", function () { S.listen(true); });
   input.addEventListener("blur", function () { S.listen(false); });
-  input.addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } });
+  input.addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey || mode === "tx")) { e.preventDefault(); submit(); } });
   form.addEventListener("submit", function (e) { e.preventDefault(); submit(); });
   chips.addEventListener("click", function (e) {
     var b = e.target.closest("[data-ex]"); if (!b) return;
-    var i = +b.getAttribute("data-ex");
-    input.value = mode === "code" ? CODE_EX[i].code : ERR_EX[i].ex.error;
-    count.textContent = fmt(input.value.length) + " / " + (mode === "code" ? "32,000" : "8,000");
-    submit();
+    var c = MODES[mode].list[+b.getAttribute("data-ex")];
+    input.value = mode === "code" ? c.code : mode === "tx" ? c.tx : c.ex.error;
+    counter(); submit();
   });
 
-  function submit() {
-    var text = input.value;
-    var res = mode === "code" ? D.ask("", text) : D.ask(text, "");
-    if (res.state === "invalid") {
-      err.textContent = mode === "code" ? "Paste some code first." : "Paste an error message first.";
-      form.classList.remove("is-shake"); void form.offsetWidth; form.classList.add("is-shake"); input.focus(); return;
-    }
-    clearTimeout(timer);
-    input.blur(); S.listen(false);
-    ask.hidden = true; err.textContent = ""; reading.hidden = false; col.classList.add("is-answered");
-    answer.hidden = true; answer.classList.remove("is-shown");
-    var known = res.state === "answered", idx = known ? ruleIndex[res.diagnosis.rule] : -1;
-    answer.innerHTML = render(res, text, idx);
-    S.diagnose(idx, text.slice(0, 900), "方");
-    timer = __later(function () {
-      reading.hidden = true; answer.hidden = false;
-      requestAnimationFrame(function () { requestAnimationFrame(function () { answer.classList.add("is-shown"); }); });
-      var again = answer.querySelector(".dd-again"); if (again) again.focus({ preventScroll: true });
-    }, reduce ? 0 : known ? 1250 : 2300);
+  // the mock's stand-in for POST /diagnose, and the site's fallback: the rules alone, in the API's shape
+  function local(req) {
+    if (req.mode === "tx") return { state: "invalid", message: D.consult ? "Doctor could not reach ME testnet to read this hash. Try again in a minute." : "Transaction hashes are read from ME testnet by the live Doctor." };
+    var r = D.ask(req.error || "", req.code || ""), input0 = req.error || (req.code || "").slice(0, 400);
+    if (r.state === "invalid") return { state: "invalid", message: "Paste an error message first." };
+    var steps = [{ label: "Rules checked", status: "done", note: r.state === "answered" ? "matched " + r.diagnosis.rule : "no rule matched" }];
+    if (D.consult) steps.push({ label: "ME testnet read", status: "failed", note: "the Doctor API did not answer" }, { label: "ME repositories searched", status: "skipped", note: "with the Doctor API" });
+    return r.state === "answered" ? { state: "answered", diagnosis: r.diagnosis, findings: r.findings, facts: [], steps: steps, input: input0, via: "rules" } : { state: "unknown", facts: [], steps: steps, input: input0, via: "rules" };
   }
-  function render(res, text, idx) {
+  function consult(req) {
+    if (!D.consult) return Promise.resolve(local(req));
+    return D.consult(req).then(null, function () { var r = local(req); r.offline = true; return r; });
+  }
+  function check(req) {
+    if (req.mode === "tx") { var h = req.tx.replace(/^0x/i, ""); return /^[0-9a-fA-F]{64}$/.test(h) ? "" : h ? "A transaction hash is 64 hex characters, with or without 0x." : "Paste a transaction hash first."; }
+    if (req.mode === "code") return req.code.trim() ? "" : "Paste some code first.";
+    return req.error.trim() ? "" : "Paste an error message first.";
+  }
+  function shake(msg) { err.textContent = msg; form.classList.remove("is-shake"); void form.offsetWidth; form.classList.add("is-shake"); input.focus(); }
+  var MARK = { done: TICK, failed: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>', skipped: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>' };
+  function stepsHtml(list) {
+    return list.map(function (s) {
+      return '<li class="dd-step is-' + s.status + '"><span class="dd-step-m">' + (MARK[s.status] || "<i></i>") + "</span><span>" + esc(s.label) + (s.note ? '<em>' + esc(s.note) + "</em>" : "") + "</span></li>";
+    }).join("");
+  }
+  function back() {
+    seq++; clearTimeout(timer); answer.hidden = true; answer.classList.remove("is-shown"); reading.hidden = true; ask.hidden = false; col.classList.remove("is-answered"); S.listen(false); S.clear();
+  }
+
+  function submit() {
+    var text = input.value, m = mode;
+    var req = m === "tx" ? { mode: "tx", tx: text.trim() } : m === "code" ? { mode: "code", code: text } : { mode: "error", error: text };
+    var bad = check(req);
+    if (bad) { shake(bad); return; }
+    var my = ++seq, waiting = true;
+    clearTimeout(timer);
+    input.blur();
+    ask.hidden = true; err.textContent = ""; answer.hidden = true; answer.classList.remove("is-shown"); answer.innerHTML = "";
+    $("dd-reading-t").textContent = "Doctor is reading the case";
+    stepsEl.innerHTML = stepsHtml(PLAN[m].map(function (l, i) { return { label: l, status: i ? "wait" : "now" }; }));
+    reading.hidden = false; col.classList.add("is-answered");
+    // while the answer is on its way he listens over the case and nods now and then
+    S.clear(); S.listen(true);
+    (function nod() { if (!waiting || my !== seq) return; S.nod(); __later(nod, 1100); })();
+    consult(req).then(function (res) {
+      if (my !== seq) return;
+      waiting = false; S.listen(false);
+      if (!res || res.state === "invalid") { back(); shake((res && res.message) || "Doctor could not read that."); return; }
+      var d = res.diagnosis, known = res.state === "answered" && d && d.rule != null && ruleIndex[d.rule] != null, idx = known ? ruleIndex[d.rule] : -1;
+      if (res.steps) { stepsEl.innerHTML = stepsHtml(res.steps); $("dd-reading-t").textContent = known ? "Matched by rule" : res.state === "answered" ? "Answered from ME's code and docs" : "Doctor has read the case"; }
+      answer.innerHTML = render(res, text, idx, m);
+      S.diagnose(idx, String(res.input || text).slice(0, 900), known ? "方" : "");
+      timer = __later(function () {
+        reading.hidden = true; answer.hidden = false;
+        requestAnimationFrame(function () { requestAnimationFrame(function () { answer.classList.add("is-shown"); }); });
+        var again = answer.querySelector(".dd-again"); if (again) again.focus({ preventScroll: true });
+      }, reduce ? 0 : known ? 1250 : res.steps ? 2300 : 1400);
+    });
+  }
+
+  // text from the rules and the API: `code` spans, and URLs, stay readable
+  function rich(s) {
+    return String(s).split("`").map(function (p, i) { return i % 2 ? "<code>" + esc(p) + "</code>" : esc(p).replace(/(https?:\/\/[^\s,;)]+)/g, "<code>$1</code>"); }).join("");
+  }
+  function cliLine(m, text, res) {
+    if (m === "tx") return "shipyard doctor --tx " + String(res.input && /^[0-9A-F]{64}$/i.test(res.input) ? res.input : text.trim().replace(/^0x/i, ""));
+    if (m === "code") return "shipyard doctor .";
+    var one = text.replace(/\s+/g, " ").trim();
+    return 'shipyard doctor "' + (one.length > 90 ? one.slice(0, 90) + "..." : one).replace(/(["\\$`])/g, "\\$1") + '"';
+  }
+  function factsHtml(facts) {
+    if (!facts || !facts.length) return "";
+    return '<h3 class="dd-rx-h">Chain facts used</h3><dl class="dd-kv">' + facts.map(function (f) { return "<div><dt>" + esc(f.label) + "</dt><dd>" + esc(f.value) + "</dd></div>"; }).join("") + "</dl>";
+  }
+  function tail(res, m, text, fb) {
+    var h = factsHtml(res.facts);
+    if (res.steps && res.steps.length) h += '<details class="dd-how"><summary>How Doctor answered</summary><ol class="dd-steps">' + stepsHtml(res.steps) + "</ol></details>";
+    if (res.offline) h += '<p class="dd-off">The Doctor API did not answer, so this came from the 21 rules running in your browser.</p>';
+    var line = cliLine(m, text, res);
+    h += '<div class="dd-term"><span aria-hidden="true">$</span><code>' + esc(line) + '</code><button type="button" class="dd-copy" data-copy="' + esc(line) + '">Copy</button></div>';
+    if (fb) h += '<div class="dd-fb" data-q="' + esc(text.replace(/\s+/g, " ").trim().slice(0, 600)) + '"><span>Did this fix it?</span><button type="button" data-fb="yes">Yes</button><button type="button" data-fb="no">No</button></div>';
+    return h;
+  }
+  function render(res, text, idx, m) {
     var one = text.replace(/\s+/g, " ").trim();
     var h = '<div class="dd-case" data-a style="--a:0"><span class="dd-case-l">The case</span><code>' + esc(one.slice(0, 400)) + '</code><button type="button" class="dd-again">Ask again</button></div>';
-    if (res.state !== "answered") {
-      return h + '<div class="dd-rx dd-panel dd-unknown" data-a style="--a:1"><div class="dd-rx-top"><span class="dd-chip is-mute">unknown</span><span>no rule matched</span></div>' +
-        '<h2>No drawer holds this one.</h2><p>Doctor does not guess. This is not one of the 21 ME traps it knows, so the rules have no answer.</p>' +
-        "<p>On the live site Doctor then searches ME's own repositories and answers with the sources, or tells you it does not know.</p></div>";
+    var open = function (cls, chip, note, mute) { return '<article class="dd-rx dd-panel ' + cls + '" data-a style="--a:1"><div class="dd-rx-top"><span class="dd-chip' + (mute ? " is-mute" : "") + '">' + esc(chip) + "</span><span>" + esc(note) + "</span></div>"; };
+    if (res.state === "busy") {
+      return h + open("dd-unknown", "busy", "the free AI budget is used up", true) + "<h2>Doctor is busy. Try again in a minute.</h2><p>The rules still answer the 21 known traps at once. This one needs the AI step, and its free allowance for this minute is spent.</p></article>";
     }
-    var d = res.diagnosis, ev = d.evidence && d.evidence[0], findings = res.findings || [];
-    h += '<article class="dd-rx dd-panel" data-a style="--a:1"><span class="dd-seal" aria-hidden="true">方</span>' +
-      '<div class="dd-rx-top"><span class="dd-chip">' + esc(d.rule) + "</span><span>Drawer " + pad(idx + 1) + ", matched by rule</span></div>" +
-      "<h2>" + esc(d.title) + '</h2><p class="dd-rx-cause">' + rich(d.cause) + "</p>" +
-      '<h3 class="dd-rx-h">The fix</h3><ul class="dd-fix">' + d.fix.map(function (f) { return "<li>" + TICK + "<span>" + rich(f) + "</span></li>"; }).join("") + "</ul>";
+    if (res.state === "tx_not_found") {
+      return h + open("dd-unknown", "not found", "read from ME testnet", true) + "<h2>ME testnet has no transaction with this hash.</h2><p>Check that it came from ME testnet and not mainnet, and that it was sent: a transaction that failed before broadcast has no hash on chain. Paste the error your app showed instead.</p>" + '<p class="dd-ev"><b>Hash</b> ' + esc(res.input || text.trim()) + "</p></article>";
+    }
+    if (res.state === "tx_ok") {
+      return h + open("", "success", "read from ME testnet") + '<span class="dd-seal is-ok" aria-hidden="true">安</span><h2>This transaction went through.</h2><p class="dd-rx-cause">Nothing to fix on chain. If your app still shows an error, paste that error and Doctor reads it.</p>' + factsHtml(res.facts) +
+        (res.explorer ? '<ul class="dd-srcs"><li><a class="dd-src" href="' + esc(res.explorer) + '" target="_blank" rel="noreferrer">' + DOC_I + "<span>Open in the ME explorer</span></a></li></ul>" : "") + tail({ steps: res.steps }, m, text, false) + "</article>";
+    }
+    if (res.state !== "answered") {
+      var api = res.via === "api";
+      return h + open("dd-unknown", "not sure", api ? "searched ME's code and docs" : "no rule matched", true) +
+        "<h2>Doctor is not sure, so it does not guess.</h2><p>" + (api ? "No rule matched, and ME's own code and docs did not cover this closely enough to answer with sources." : "This is not one of the 21 ME traps Doctor knows, so the rules have no answer.") + "</p>" +
+        "<p>What it does know is below. Paste the full error with the lines around it, or open an issue so a rule can be added.</p>" + tail(res, m, text, true) + "</article>";
+    }
+    var d = res.diagnosis, ev = d.evidence && d.evidence[0], findings = res.findings || [], byRule = idx >= 0;
+    h += '<article class="dd-rx dd-panel" data-a style="--a:1">' + (byRule ? '<span class="dd-seal" aria-hidden="true">方</span>' : "") +
+      '<div class="dd-rx-top"><span class="dd-chip">' + esc(byRule ? "Rule: " + d.rule : "Sources") + "</span><span>" + (byRule ? "Drawer " + pad(idx + 1) + ", matched by rule" : "Answered from ME's code and docs") + "</span></div>" +
+      "<h2>" + esc(d.title || "From ME's code and docs") + '</h2><p class="dd-rx-cause">' + rich(d.cause) + "</p>" +
+      '<h3 class="dd-rx-h">The fix</h3><ol class="dd-fix">' + d.fix.map(function (f) { return "<li>" + TICK + "<span>" + rich(f) + "</span></li>"; }).join("") + "</ol>";
     if (ev) h += '<p class="dd-ev"><b>' + (ev.file ? esc(ev.file) + (ev.line ? ":" + ev.line : "") : "Doctor matched") + "</b> " + esc(ev.text) + "</p>";
-    if (d.sources && d.sources.length) h += '<ul class="dd-srcs">' + d.sources.map(function (u) { var s = srcLabel(u); return '<li><a class="dd-src" href="' + esc(u) + '" target="_blank" rel="noreferrer">' + s.icon + "<span>" + esc(s.text) + "</span></a></li>"; }).join("") + "</ul>";
+    if (d.sources && d.sources.length) h += '<h3 class="dd-rx-h">Sources</h3><ul class="dd-srcs">' + d.sources.map(function (u) { var s = srcLabel(u); return '<li><a class="dd-src" href="' + esc(u) + '" target="_blank" rel="noreferrer">' + s.icon + "<span>" + esc(s.text) + "</span></a></li>"; }).join("") + "</ul>";
     var also = (d.also || []).filter(function (x) { return x !== d.rule; });
     if (also.length) h += '<p class="dd-also">Also found: ' + also.map(function (x) { return "<b>" + esc(x) + "</b>"; }).join(", ") + (findings.length > 1 ? ". Fix this one first, then ask again." : ".") + "</p>";
-    return h + "</article>";
+    return h + tail(res, m, text, true) + "</article>";
   }
+  var ISSUE = "https://github.com/Chibey-max/Shipyard/issues/new";
   answer.addEventListener("click", function (e) {
-    if (!e.target.closest(".dd-again")) return;
-    clearTimeout(timer); answer.hidden = true; answer.classList.remove("is-shown"); reading.hidden = true; ask.hidden = false; col.classList.remove("is-answered"); S.clear(); input.focus(); input.select();
+    if (e.target.closest(".dd-again")) { back(); input.focus(); input.select(); return; }
+    var cp = e.target.closest(".dd-copy");
+    if (cp) {
+      var done = function () { cp.textContent = "Copied"; __later(function () { cp.textContent = "Copy"; }, 1600); };
+      if (navigator.clipboard) navigator.clipboard.writeText(cp.getAttribute("data-copy")).then(done, function () {}); return;
+    }
+    var fb = e.target.closest("[data-fb]");
+    if (fb) {
+      var box = fb.closest(".dd-fb"), q = box.getAttribute("data-q") || "";
+      box.innerHTML = fb.getAttribute("data-fb") === "yes"
+        ? "<span>Good. The same answer comes from <code>shipyard doctor</code>, the MCP tool and the bot.</span>"
+        : '<span>Then Doctor should learn this one.</span><a href="' + esc(ISSUE + "?title=" + encodeURIComponent("Doctor: a case it missed") + "&body=" + encodeURIComponent("The error:\n\n```\n" + q + "\n```\n\nWhat fixed it, if you found out:\n")) + '" target="_blank" rel="noreferrer">Open an issue with this case</a>';
+    }
   });
   drawChips();
+
+  /* ---------------- how Doctor knows ME: the live index ---------------- */
+  if (D.health) D.health().then(function (h) {
+    if (!h || !h.index || !h.index.files) return;
+    var el = $("dd-index"), when = h.index.builtAt ? new Date(h.index.builtAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : "";
+    el.innerHTML = "Searches <b>" + fmt(h.index.files) + "</b> files of ME&#39;s code and docs: me-hub, ME&#39;s ethermint fork, me-docs, the JS and Python SDKs and openroll" + (when ? ", rebuilt <b>" + esc(when) + "</b>" : "") + ".";
+    el.hidden = false;
+  }, function () {});
 
   /* ---------------- the cabinet ---------------- */
   var list = $("dd-rules"), card = $("dd-card"), picked = -1;
@@ -229,9 +343,13 @@ export function startDoctorPage(DOCTOR) {
     if (!document.fonts || !document.fonts.load) return 0;
     return Promise.all(['400 52px Archivo', '400 15px Onest', '400 12px "JetBrains Mono"', '600 13px "EB Garamond"', '42px "Ma Shan Zheng"'].map(function (f) { return document.fonts.load(f, /Shan/.test(f) ? "一二三" : "A"); })).catch(function () {});
   }
-  var shown = false;
-  function show() { if (shown) return; shown = true; requestAnimationFrame(function () { root.classList.add("is-ready"); __later(mount, 60); }); }
-  sheetsIn().then(fontsIn).then(show); __later(show, 1600);
+  // the veil stays down until the room has built its shaders and drawn its first frame, so the page and the room arrive together
+  var shown = false, lifted = false;
+  // after the first frame the driver may still finish shaders on first draw: wait for three quick frames in a row
+  function settle(cb) { var t0 = performance.now(), last = t0, good = 0; (function f() { requestAnimationFrame(function () { var n = performance.now(); good = n - last < 100 ? good + 1 : 0; last = n; if (good >= 3 || n - t0 > 9000) cb(); else f(); }); })(); }
+  function lift() { if (lifted) return; lifted = true; root.classList.add("is-ready", "deck-ready"); }
+  function show() { if (shown) return; shown = true; requestAnimationFrame(function () { __later(function () { mount(); if (!scene) lift(); }, 30); }); }
+  sheetsIn().then(fontsIn).then(show); __later(show, 2500); __later(lift, 20000);
   __on(document, "click", function (e) {
     var a = e.target.closest && e.target.closest("a[href='/'], a[href^='/#']");
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
@@ -241,5 +359,5 @@ export function startDoctorPage(DOCTOR) {
   __on(window, "pageshow", function (e) { if (e.persisted) { root.classList.remove("is-leaving"); if (scene) scene.fadeIn(); } });
   window.__doctorPage = { go: go, submit: submit, setMode: setMode, input: input };
 
-  return function () { __cleanup(); if (scene) scene.dispose(); delete window.__doctorPage; document.documentElement.classList.remove("dd-deck", "is-ready", "is-leaving", "no-3d"); };
+  return function () { __cleanup(); if (scene) scene.dispose(); delete window.__doctorPage; document.documentElement.classList.remove("dd-deck", "is-ready", "deck-ready", "is-leaving", "no-3d"); };
 }
