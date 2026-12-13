@@ -485,3 +485,31 @@ html.vr-dev .dd-shade {
     font-size: 10.5px;
   }
 }
+
+/* phones: the copy starts just under the header and stands centred, the light above and around it */
+@media (max-width: 63.99rem) and (max-aspect-ratio: 9/10) {
+  .vr-main {
+    padding-top: max(23vh, 168px);
+  }
+  .vr-head,
+  .vr-intro {
+    text-align: center;
+  }
+  .vr-head .dd-eyebrow {
+    justify-content: center;
+    text-align: left;
+  }
+  .vr-head .dd-title,
+  .vr-intro .dd-sub {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .vr-views {
+    justify-self: center;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .vr-root .dd-shade {
+    background: linear-gradient(180deg, rgba(5, 4, 3, 0.5) 0%, rgba(5, 4, 3, 0.12) 14%, rgba(5, 4, 3, 0.3) 26%, rgba(5, 4, 3, 0.72) 42%, rgba(5, 4, 3, 0.9) 58%, rgba(5, 4, 3, 0.96) 100%);
+  }
+}
