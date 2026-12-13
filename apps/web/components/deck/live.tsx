@@ -8,6 +8,27 @@ const POLL_MS = 60_000;
 const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
+/** Runs f once the deck's 3D scene is up (at once if it already is), so the live reads never slow the scene's load. */
+function afterDeck(f: () => void): () => void {
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    f();
+  };
+  if (document.documentElement.classList.contains("deck-ready")) {
+    go();
+    return () => {};
+  }
+  window.addEventListener("deck:ready", go, { once: true });
+  const t = setTimeout(go, 13_000);
+  return () => {
+    done = true;
+    window.removeEventListener("deck:ready", go);
+    clearTimeout(t);
+  };
+}
+
 /** The deck's counters, read from /api/stats every minute while the tab is visible, in the deck's own markup. */
 export function DeckCounters() {
   const [stats, setStats] = useState<Stats | null>(null);
@@ -31,8 +52,9 @@ export function DeckCounters() {
       }
       if (!stop) timer = setTimeout(load, POLL_MS);
     };
-    load();
+    const cancel = afterDeck(load);
     return () => {
+      cancel();
       stop = true;
       clearTimeout(timer);
     };
@@ -78,15 +100,18 @@ export function DeckPoll() {
 
   useEffect(() => {
     let stop = false;
-    fetch("/api/poll")
-      .then(async (r) => {
-        const b = await r.json();
-        if (stop) return;
-        if (!r.ok) setError(b.error ?? "The poll did not load.");
-        else setPoll(b as PollState);
-      })
-      .catch(() => !stop && setError("The poll did not load."));
+    const cancel = afterDeck(() => {
+      fetch("/api/poll")
+        .then(async (r) => {
+          const b = await r.json();
+          if (stop) return;
+          if (!r.ok) setError(b.error ?? "The poll did not load.");
+          else setPoll(b as PollState);
+        })
+        .catch(() => !stop && setError("The poll did not load."));
+    });
     return () => {
+      cancel();
       stop = true;
     };
   }, []);
