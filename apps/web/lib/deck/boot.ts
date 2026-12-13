@@ -19,6 +19,7 @@ export function bootLanding() {
     api[k] = function () { if (real) return real[k].apply(real, arguments); if (q) q.push([k, arguments]); return 0; };
   });
   api.pageAt = function () { return real ? real.pageAt() : 0; };
+  api.flight = function (b) { return real && real.flight ? real.flight(b) : b || 2100; };
   window.hero = api;
   var mount = function () {
     if (dead) return;
