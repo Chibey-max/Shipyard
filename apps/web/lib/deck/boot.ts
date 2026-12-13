@@ -3,12 +3,10 @@
 import * as THREE from "three";
 import { mountJunk } from "./junk";
 import { startStage } from "./stage";
-import { veilDragon } from "./dragon";
 
 /** Mount the junk and the port on #hero-canvas, then start the deck. Returns a cleanup for unmount. */
 export function bootLanding() {
   var htmlClass = document.documentElement.className;
-  var stopVeil = veilDragon();
   var o = { sails: "rust", glow: 1, motion: true };
   o.wordAbove = document.querySelector(".sy-scroll");
   o.scroll = o.wordAbove;
@@ -51,7 +49,7 @@ export function bootLanding() {
   raf = requestAnimationFrame(function () { tm = window.setTimeout(mount, 30); });
   var stopStage = startStage();
   return function () {
-    dead = true; stopVeil(); cancelAnimationFrame(raf); clearTimeout(tm); clearTimeout(safety); clearTimeout(fontT); stopStage();
+    dead = true; cancelAnimationFrame(raf); clearTimeout(tm); clearTimeout(safety); clearTimeout(fontT); stopStage();
     if (real) real.dispose();
     delete window.hero;
     document.documentElement.className = htmlClass;
