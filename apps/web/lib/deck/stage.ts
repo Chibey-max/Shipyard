@@ -59,7 +59,9 @@ export function startStage() {
   }
 
   function toHero() {
-    if (locked || state === "hero") return;
+    if (locked || busy || state === "hero") return;
+    if (cur && !reduced) return homeFrom();
+    if (cur) { var P = pages[cur]; stopAnims(P); P.inert = true; P.classList.remove("is-in", "is-on"); cur = 0; hero.page(0, { instant: true }); }
     locked = true; state = "hero"; stage.classList.remove("is-s2"); settle(); setInert(); if (window.__deckMark) window.__deckMark();
     if (reduced) {
       hero.cam(0, 0, 1e-3); hero.sink(0, null, 1e-3); hero.roll(1, 0, 1e-3);
@@ -111,7 +113,7 @@ export function startStage() {
     var b = document.createElement("button"); b.type = "button"; b.className = "deck-tick"; b.dataset.i = i;
     b.innerHTML = '<span class="deck-tick-l"><span class="deck-tick-t">' + label + '</span><b aria-hidden="true">' + glyph + '</b></span><i class="deck-emb" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + (EMB[id] || "") + '</svg></i>';
     b.setAttribute("aria-label", label);
-    b.addEventListener("click", function () { go(i); });
+    b.addEventListener("click", function () { if (!i && !cur && state === "hero") toS2(); else go(i); });
     rail.appendChild(b);
   });
   document.body.appendChild(rail);
@@ -164,10 +166,53 @@ export function startStage() {
     __later(function () { [].forEach.call(P.querySelectorAll(".yd-flow, .yd-doctor, .yd-case"), function (e) { e.setAttribute("data-in", ""); }); }, instant ? 0 : 380);
   }
   function later2(ms, fn) { timers.push(__later(fn, ms)); }
+  // the hero copy leaves as it does on the way to the yard
+  function heroOut() {
+    anim(title, [{ transform: "translateY(-100%)" }], { duration: 280, easing: CIN });
+    anim(body, [{ transform: "translateY(100%)" }], { delay: 50, duration: 250, easing: CIN });
+    hero.roll(0, 0, 420, true);
+    anim(scroll, [{ opacity: 0, transform: "translateY(14px)" }], { delay: 260, duration: 240, easing: CIN });
+    hero.sink(1, sinkDelays(80), 450, true);
+  }
+  // from the hero straight to page i: one flight up over the masts, through the gate and on to that page's place,
+  // without stopping at the yard on the way
+  function heroTo(i) {
+    var P1 = pages[i];
+    locked = true; busy = true; state = "s2"; settle(); setInert(); s2.inert = true;
+    stage.classList.add("is-s2");
+    s2In.forEach(function (p) { anim(p[0], [{ opacity: 0, transform: "none" }], { duration: 1 }); });
+    anim(shade, [{ opacity: 0 }], { duration: 1 });
+    cur = i; mark(); setHash(i);
+    hero.page(i, { instant: true });
+    var dur = hero.flight ? hero.flight(2300) : 2300;
+    heroOut();
+    hero.cam(1, 480, dur);
+    later2(480 + dur * 0.72, function () { pageIn(P1, 1, false); });
+    later2(480 + dur, function () { busy = false; locked = false; });
+  }
+  // and from any page straight home to the hero, the same flight backwards
+  function homeFrom() {
+    var P0 = pages[cur], h = innerHeight, dur = hero.flight ? hero.flight(2100) : 2100, b = dur - 1300;
+    locked = true; busy = true; state = "hero"; stage.classList.remove("is-s2"); settle();
+    var had = P0.contains(document.activeElement);
+    pageOut(P0, -1); cur = 0; setInert(); mark(); setHash(0);
+    s2In.forEach(function (p) { anim(p[0], [{ opacity: 0, transform: "translateY(" + h + "px)" }], { duration: 1 }); });
+    anim(shade, [{ opacity: 0 }], { duration: 500, easing: COUT });
+    hero.cam(0, 150, dur);
+    anim(title, [{ transform: "translateY(-100%)" }, { transform: "none" }], { delay: b + 390, duration: 950, easing: COUT });
+    anim(body, [{ transform: "translateY(100%)" }, { transform: "none" }], { delay: b + 450, duration: 900, easing: COUT });
+    anim(scroll, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { delay: b + 520, duration: 420, easing: COUT });
+    hero.roll(1, b + 600, 1500, false);
+    hero.sink(0, LETTER_DELAYS.map(function (d) { return b + 630 + d; }), 600, false);
+    if (had) { var hh = heroT.querySelector("h1") || heroT; hh.tabIndex = -1; hh.focus({ preventScroll: true }); }
+    // the camera is home: the track goes back to the yard for the next walk out
+    later2(150 + dur + 40, function () { hero.page(0, { instant: true }); busy = false; locked = false; });
+  }
   function go(i, o) {
     o = o || {};
     if (i < 0 || i >= pages.length || i === cur || busy || locked) return;
     var from = cur, dirn = i > from ? 1 : -1, P0 = pages[from], P1 = pages[i];
+    if (from === 0 && state === "hero" && !reduced && !o.instant) return heroTo(i);
     if (from === 0 && state === "hero") { toS2(true); stage.classList.add("is-s2"); }
     busy = true; cur = i; mark(); setHash(i);
     var had = P0.contains(document.activeElement);
@@ -202,7 +247,7 @@ export function startStage() {
     if (t.closest && t.closest("input, textarea, select, [contenteditable], [role='dialog'], [role='tablist']")) return;
     var dn = k === "ArrowDown" || k === "PageDown" || (k === " " && !e.shiftKey && !(t.closest && t.closest("button, a")));
     var upk = k === "ArrowUp" || k === "PageUp" || (k === " " && e.shiftKey);
-    if (k === "Home" || k === "End") { e.preventDefault(); return go(k === "Home" ? 0 : pages.length - 1); }
+    if (k === "Home" || k === "End") { e.preventDefault(); if (busy || locked) return; return k === "Home" ? toHero() : go(pages.length - 1); }
     if (!dn && !upk) return;
     var P = pages[cur];
     if (canScroll(P, dn ? 1 : -1)) { e.preventDefault(); P.scrollBy({ top: (dn ? 0.8 : -0.8) * P.clientHeight, behavior: reduced ? "auto" : "smooth" }); return; }
@@ -229,7 +274,7 @@ export function startStage() {
   __on(window, "click", function (e) {
     var a = e.target.closest && e.target.closest("a[href^='#']"); if (!a) return;
     var id = a.getAttribute("href").slice(1); e.preventDefault();
-    if (!id) { if (cur) go(0, { then: function () { if (state === "s2") toHero(); } }); else if (state === "s2") toHero(); return; }
+    if (!id) { if (cur || state === "s2") toHero(); return; }
     var el = document.getElementById(id), P = el && (el.closest(".yd-page") || (stage.contains(el) ? stage : null));
     var i = P ? pages.indexOf(P) : id === "yard" ? 0 : -1;
     if (i < 0) return;
