@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { veilDragon } from "@/lib/deck/dragon";
 import { attachRoom, detachRoom } from "@/lib/deck/registry-stage";
 import { ROOM_FONTS, settle } from "@/lib/deck/room";
 import { VERIFY_TOP } from "./verify-markup";
@@ -22,7 +21,6 @@ export function VerifyRoom({ children }: { children: React.ReactNode }) {
     let lifted = false;
     let scene: { dispose: () => void } | null = null;
     root.classList.add("vr-deck");
-    const stopVeil = veilDragon();
     const lift = () => {
       if (lifted || gone) return;
       lifted = true;
@@ -46,7 +44,6 @@ export function VerifyRoom({ children }: { children: React.ReactNode }) {
     });
     return () => {
       gone = true;
-      stopVeil();
       clearTimeout(safety);
       detachRoom();
       scene?.dispose();
