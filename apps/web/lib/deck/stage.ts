@@ -391,6 +391,45 @@ export function startStage() {
       if (on) later(reduce ? 0 : 700, function () { show(0); }); else card.classList.add("is-wait");
     }).observe(sec, { attributes: true, attributeFilter: ["class"] });
   }
+  // the six traps on a touch screen: each card turns to its fix, turns back and the row slides on; a tap turns a card
+  // by hand and the row waits a while before it carries on
+  (function () {
+    var sec = document.getElementById("traps"), row = sec && sec.querySelector(".yd-traps");
+    if (!row) return;
+    var cards = [].slice.call(row.children), at = 0, step = 0, hold = 0, tick = null, on = false;
+    var phone = window.matchMedia("(max-width: 63.99rem)"), touch = window.matchMedia("(hover: none)");
+    var dots = document.createElement("div"); dots.className = "yd-trap-dots"; dots.setAttribute("aria-hidden", "true");
+    cards.forEach(function (c, i) { var b = document.createElement("button"); b.type = "button"; b.tabIndex = -1; b.addEventListener("click", function () { pause(); goTo(i); }); dots.appendChild(b); });
+    row.after(dots);
+    function paint() { [].forEach.call(dots.children, function (b, i) { b.classList.toggle("is-on", i === at); }); }
+    function goTo(i) { cards.forEach(function (c) { c.classList.remove("is-flip"); }); at = (i + cards.length) % cards.length; step = 0; paint(); row.scrollTo({ left: cards[at].offsetLeft - row.offsetLeft - (row.clientWidth - cards[at].offsetWidth) / 2, behavior: reduce ? "auto" : "smooth" }); }
+    function run() {
+      clearTimeout(tick); if (!on) return;
+      tick = __later(function () {
+        if (Date.now() < hold) return run();
+        if (step === 0) { cards[at].classList.add("is-flip"); step = 1; } else goTo(at + 1);
+        run();
+      }, step === 0 ? 2600 : 4200);
+    }
+    function pause() { hold = Date.now() + 9000; }
+    row.addEventListener("click", function (e) {
+      var c = e.target.closest(".yd-trap"); if (!c || !(phone.matches || touch.matches)) return;
+      pause(); c.classList.toggle("is-flip"); c.blur(); var i = cards.indexOf(c); if (i !== at) { at = i; paint(); } step = c.classList.contains("is-flip") ? 1 : 0;
+    });
+    row.addEventListener("touchstart", pause, { passive: true });
+    var sc = null;
+    row.addEventListener("scroll", function () { clearTimeout(sc); sc = __later(function () {
+      var mid = row.scrollLeft + row.clientWidth / 2, best = 0;
+      cards.forEach(function (c, i) { if (Math.abs(c.offsetLeft - row.offsetLeft + c.offsetWidth / 2 - mid) < Math.abs(cards[best].offsetLeft - row.offsetLeft + cards[best].offsetWidth / 2 - mid)) best = i; });
+      if (best !== at) { cards[at].classList.remove("is-flip"); at = best; step = 0; paint(); }
+    }, 120); }, { passive: true });
+    paint();
+    new MutationObserver(function () {
+      var now = sec.classList.contains("is-in") && (phone.matches || touch.matches) && !reduce;
+      if (now === on) return; on = now;
+      if (on) { hold = 0; step = 0; run(); } else { clearTimeout(tick); cards.forEach(function (c) { c.classList.remove("is-flip"); }); }
+    }).observe(sec, { attributes: true, attributeFilter: ["class"] });
+  })();
   __on(document, "click", function (e) {
     var a = e.target.closest && e.target.closest("a[href^='/doctor'], a[href^='/verify']");
     if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
