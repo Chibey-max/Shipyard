@@ -1,6 +1,7 @@
 // @ts-nocheck
 /* Generated from the Shipyard 3D mock. The engine is kept as written (plain ES5) so the site and the mock stay one design. */
 import * as THREE from "three";
+import { syQuality } from "./quality";
 
 /* Shipyard Verify: the harbour light. A lighthouse on the rocks at the harbour mouth, at night. Three lamps stand on its
    gallery, one for each signer: each is lit while its signer reads ME Hub, burns gold when it agrees and goes cold when it
@@ -11,7 +12,8 @@ export function mountLighthouse(THREE, canvas, opts) {
   var o = Object.assign({}, opts || {});
   var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: "high-performance" });
-  var PR = Math.min(window.devicePixelRatio || 1, 1.5);
+  // how much this device draws: the tier picks the pixel ratio, and the frames can lower it (quality.js)
+  var Q = syQuality(renderer), PR = Q.pr();
   renderer.setPixelRatio(PR);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -459,13 +461,14 @@ export function mountLighthouse(THREE, canvas, opts) {
     compMat.uniforms.tScene.value = sceneRT.texture; compMat.uniforms.tB0.value = lv[0][0].texture; compMat.uniforms.tB1.value = lv[1][0].texture; compMat.uniforms.tB2.value = lv[2][0].texture;
     pass(compMat, null);
   }
-  function loop(now) { raf = requestAnimationFrame(loop); frame(now); }
+  function loop(now) { raf = requestAnimationFrame(loop); frame(now); Q.tick(now); }
   function start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(loop); }
   function stop() { running = false; cancelAnimationFrame(raf); }
   function kick() { if (!running) frame(performance.now()); }
   function onMove(e) { mouse.tx = (e.clientX / window.innerWidth) * 2 - 1; mouse.ty = (e.clientY / window.innerHeight) * 2 - 1; }
   function onVis() { if (document.hidden) stop(); else if (visible) start(); }
   var ro = new ResizeObserver(resize); ro.observe(canvas);
+  var offQ = Q.on(function () { PR = Q.pr(); renderer.setPixelRatio(PR); resize(); });
   window.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("visibilitychange", onVis);
   WARM.on = true;
@@ -505,7 +508,7 @@ export function mountLighthouse(THREE, canvas, opts) {
     fadeOut: function (ms) { var t0 = performance.now(); return new Promise(function (res) { (function f() { var k = Math.min(1, (performance.now() - t0) / ms); compMat.uniforms.uFade.value = 1 - k; if (!running) kick(); if (k < 1) requestAnimationFrame(f); else res(); })(); }); },
     start: start, stop: stop, kick: kick,
     setVisible: function (v) { visible = v; if (v && !document.hidden && !reduce) start(); else stop(); },
-    dispose: function () { disposed = true; stop(); ro.disconnect(); window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); bin.forEach(function (x) { if (x && x.dispose) x.dispose(); }); renderer.dispose(); },
+    dispose: function () { offQ(); disposed = true; stop(); ro.disconnect(); window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); bin.forEach(function (x) { if (x && x.dispose) x.dispose(); }); renderer.dispose(); },
   };
   
   return api;
