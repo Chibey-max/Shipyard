@@ -95,14 +95,14 @@ export function mountJunk(THREE, canvas, opts) {
   ].join("\n") + "\n";
   // Haze replaces three's fog in every built-in material. In the boathouse it is exactly the old FogExp2; out in the port
   // it thins, measures true distance, thickens near the water, and takes the sky's colour: warm toward the sun.
-  var HZ = { A: { value: FOG.clone() }, B: { value: FOG.clone() }, P: { value: new THREE.Vector4(0.0095, 0, 0, 1) }, S: { value: SUND } };
+  var HZ = { A: { value: FOG.clone() }, B: { value: FOG.clone() }, P: { value: new THREE.Vector4(0.0095, 0, 0, 1) }, S: { value: SUND }, C: { value: 1e9 } };
   var HZA = new THREE.Color(0.05, 0.036, 0.044), HZB = new THREE.Color(0.66, 0.23, 0.07);
   function hazeShader(sh) {
-    sh.uniforms.hzA = HZ.A; sh.uniforms.hzB = HZ.B; sh.uniforms.hzP = HZ.P; sh.uniforms.hzS = HZ.S;
+    sh.uniforms.hzA = HZ.A; sh.uniforms.hzB = HZ.B; sh.uniforms.hzP = HZ.P; sh.uniforms.hzS = HZ.S; sh.uniforms.hzC = HZ.C;
     sh.vertexShader = sh.vertexShader.replace("#include <fog_pars_vertex>", "#include <fog_pars_vertex>\n#ifdef USE_FOG\nvarying vec3 vHzW;\n#endif")
       .replace("#include <fog_vertex>", "#include <fog_vertex>\n#ifdef USE_FOG\n vHzW = cameraPosition + transpose(mat3(viewMatrix)) * mvPosition.xyz;\n#endif");
-    sh.fragmentShader = sh.fragmentShader.replace("#include <fog_pars_fragment>", "#include <fog_pars_fragment>\n#ifdef USE_FOG\nuniform vec3 hzA; uniform vec3 hzB; uniform vec4 hzP; uniform vec3 hzS; varying vec3 vHzW;\n#endif")
-      .replace("#include <fog_fragment>", "#ifdef USE_FOG\n vec3 hzV = vHzW - cameraPosition; float hzL = max(length(hzV), 1e-3); float hzD = mix(vFogDepth, hzL, hzP.y);\n" +
+    sh.fragmentShader = sh.fragmentShader.replace("#include <fog_pars_fragment>", "#include <fog_pars_fragment>\n#ifdef USE_FOG\nuniform vec3 hzA; uniform vec3 hzB; uniform vec4 hzP; uniform vec3 hzS; uniform float hzC; varying vec3 vHzW;\n#endif")
+      .replace("#include <fog_fragment>", "#ifdef USE_FOG\n if (vHzW.y > hzC) discard;\n vec3 hzV = vHzW - cameraPosition; float hzL = max(length(hzV), 1e-3); float hzD = mix(vFogDepth, hzL, hzP.y);\n" +
         " float hzK = hzP.x * (1. + hzP.z * exp(-(abs(vHzW.y) + max(cameraPosition.y, 0.)) * 0.5 / hzP.w)); float hzF = 1. - exp(-hzK * hzK * hzD * hzD);\n" +
         " gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(hzA, hzB, pow(max(dot(hzV / hzL, hzS), 0.), 8.)), hzF);\n#endif");
   }
@@ -881,6 +881,8 @@ export function mountJunk(THREE, canvas, opts) {
     var M = { l: 30, t: 96, r: 40, b: 40 };
     gc.style.cssText = "position:absolute;left:-" + M.l + "px;top:-" + M.t + "px;width:calc(100% + " + (M.l + M.r) + "px);height:calc(100% + " + (M.t + M.b) + "px);pointer-events:none;display:block";
     try { r2 = new THREE.WebGLRenderer({ canvas: gc, antialias: true, alpha: true }); } catch (e) { return null; }
+    // asked once, now: later the GPU is busy building the port's shaders and this query would wait for all of them
+    var MAXANI = Math.min(8, r2.capabilities.getMaxAnisotropy());
     var sPR = Math.min(window.devicePixelRatio || 1, 2);
     r2.setPixelRatio(sPR); r2.setClearColor(0x000000, 0);
     el.appendChild(gc); el.classList.add("sy-gl");
@@ -992,7 +994,7 @@ export function mountJunk(THREE, canvas, opts) {
     function mkTex(c, srgb) {
       var t = new THREE.CanvasTexture(c);
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = Math.min(8, r2.capabilities.getMaxAnisotropy());
+      t.anisotropy = MAXANI;
       return t;
     }
     var GOLD = ["#2e180a", "#8a5a24", "#d7a95e", "#f6dc9c", "#b07c38", "#4a2a10"];
@@ -1389,6 +1391,7 @@ export function mountJunk(THREE, canvas, opts) {
     }
     return {
       place: place, render: render,
+      replay: function () { if (ready && !RV.set) { RV.t0 = performance.now() + 350; } },
       roll: function (to, delay, dur, easeIn) { RV.from = ready ? rvNow : to; RV.to = to; RV.t0 = performance.now() + (delay || 0); RV.dur = dur || 1; RV.easeIn = !!easeIn; RV.set = true; },
       dispose: function () {
         clearTimeout(goTimer);
@@ -1477,6 +1480,30 @@ export function mountJunk(THREE, canvas, opts) {
     " gl_FragColor = vec4(c, 1.);" + OUT + " gl_FragColor.rgb += (hh(vUv*1000.+uTime) - 0.5) * 0.016; }",
     { tScene: { value: null }, tB0: { value: null }, tB1: { value: null }, tB2: { value: null }, tRays: { value: null }, uBloom: { value: 0.36 }, uTx: { value: new THREE.Vector2(1e-3, 1e-3) }, uSharp: { value: 0.45 }, uRays: { value: 0.55 }, uTime: { value: 0 }, uAsp: { value: new THREE.Vector2(1.3, 1) } });
   function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(postScene, postCam); }
+
+  // First visit: the GPU driver builds every shader before the first frame, on its own threads where the browser allows it
+  // (KHR_parallel_shader_compile), so the page never freezes while it compiles. One dry frame records what a real frame
+  // draws (each scene, camera, target, clipping and post-pass material); all of that is compiled, then frames start.
+  var WARM = { on: false };
+  function warmUp() {
+    if (!renderer.compileAsync) return Promise.resolve();
+    var calls = [], real = renderer.render, none = new THREE.Scene();
+    renderer.render = function (s, c) { calls.push({ s: s, c: c, t: renderer.getRenderTarget(), clip: renderer.clippingPlanes.slice(), m: s === postScene ? quad.material : null }); };
+    WARM.on = false;
+    try { frame(performance.now()); } catch (e) { if (window.console) console.error(e); } finally { renderer.render = real; WARM.on = true; }
+    var jobs = [], seen = {};
+    calls.forEach(function (k) {
+      var key = (k.m ? k.m.uuid : k.s.uuid) + "|" + k.clip.length;
+      if (seen[key]) return; seen[key] = 1;
+      try {
+        renderer.setRenderTarget(k.t); renderer.clippingPlanes = k.clip; real.call(renderer, none, k.c);
+        if (k.m) quad.material = k.m;
+        jobs.push(renderer.compileAsync(k.s, k.c).catch(function () {}));
+      } catch (e) { if (window.console) console.error(e); }
+    });
+    renderer.clippingPlanes = []; renderer.setRenderTarget(null);
+    return Promise.race([Promise.all(jobs), new Promise(function (r) { setTimeout(r, 15000); })]);
+  }
 
   /* ================= camera & layout ================= */
   var size = { w: 1, h: 1 }, mouse = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -1652,6 +1679,7 @@ export function mountJunk(THREE, canvas, opts) {
   var TPOSE = Pose(), FPOSE = Pose(), HPOSE = Pose();
   var last = performance.now(), raf = 0, running = false, visible = true, T = 7.5;
   function frame(now) {
+    if (WARM.on) return;
     // rAF stamps can trail a performance.now() taken elsewhere: never let time run backwards
     var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = Math.max(last, now);
     if (o.motion && !reduce) T += dt;
@@ -1721,10 +1749,10 @@ export function mountJunk(THREE, canvas, opts) {
 
     // 1. mirrored world into the reflection target
     world.scale.y = -1; world.updateMatrixWorld(true); skyMat.uniforms.uFlip.value = -1;
-    renderer.clippingPlanes = clip; water.visible = false;
+    HZ.C.value = 0.02; water.visible = false; // the haze shader drops what is above the mirror line, so no clipped twin shaders
     camera.layers.disable(2); renderer.setRenderTarget(rt); renderer.render(scene, camera); camera.layers.enable(2);
     world.scale.y = 1; world.updateMatrixWorld(true); skyMat.uniforms.uFlip.value = 1;
-    renderer.clippingPlanes = []; water.visible = true;
+    HZ.C.value = 1e9; water.visible = true;
     // 2. the scene in HDR
     renderer.setRenderTarget(sceneRT); renderer.render(scene, camera);
     // 3. bloom chain
@@ -1768,9 +1796,14 @@ export function mountJunk(THREE, canvas, opts) {
     if (++fontTries < 40) fontTimer = setTimeout(waitFont, 150);
   }
   waitFont();
+  WARM.on = true;
   resize();
-  frame(performance.now());
-  start();
+  warmUp().then(function () {
+    if (disposed) return;
+    WARM.on = false; frame(performance.now()); start();
+    if (SC && SC.replay) SC.replay();
+    if (o.onReady) o.onReady();
+  });
   // While the page is idle, build the shaders of everything not drawn yet (the rest of the port, and every part's mirrored,
   // clipped twin), one at a time and never during a page flight, so a flight never stops to build them. A last pass then draws
   // each part once into a 1x1 target, on a layer nothing else uses, so its buffers and textures are already on the GPU when a
@@ -1780,7 +1813,7 @@ export function mountJunk(THREE, canvas, opts) {
     scene.traverse(function (x) { if (x.material) objs.push(x); });
     var idle = window.requestIdleCallback ? function (f) { return window.requestIdleCallback(f, { timeout: 400 }); } : function (f) { return setTimeout(f, 50); };
     function one() {
-      var x = objs[k++], prev = renderer.getRenderTarget(), built = false, mirrored = phase === 1;
+      var x = objs[k++], prev = renderer.getRenderTarget(), built = false, mirrored = false;
       try {
         if (mirrored) { renderer.setRenderTarget(rt); renderer.clippingPlanes = clip; renderer.render(none, camera); } else renderer.setRenderTarget(sceneRT);
         renderer.compile(x, camera, scene);
