@@ -2,6 +2,7 @@
 /* Generated from the Shipyard 3D mock. The engine is kept as written (plain ES5) so the site and the mock stay one design. */
 import * as THREE from "three";
 import { mountDoctor } from "./doctor-scene";
+import { veilDragon } from "./dragon";
 
 /* Doctor page: the consult (paste an error or code, Doctor's rules answer) and the cabinet (the 21 rules), as two pages
    that the camera moves between. Every answer comes from DOCTOR, the rules layer of packages/doctor, run here. */
@@ -10,6 +11,7 @@ export function startDoctorPage(DOCTOR) {
   function __on(t, n, f, o) { t.addEventListener(n, f, o); __L.push([t, n, f, o]); }
   function __later(f, ms) { var id = window.setTimeout(f, ms); __T.push(id); return id; }
   function __cleanup() { __L.forEach(function (x) { x[0].removeEventListener(x[1], x[2], x[3]); }); __T.forEach(function (id) { clearTimeout(id); }); __L = []; __T = []; }
+  var __stopVeil = veilDragon();
 
   var D = DOCTOR, root = document.documentElement;
   var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -359,5 +361,5 @@ export function startDoctorPage(DOCTOR) {
   __on(window, "pageshow", function (e) { if (e.persisted) { root.classList.remove("is-leaving"); if (scene) scene.fadeIn(); } });
   window.__doctorPage = { go: go, submit: submit, setMode: setMode, input: input };
 
-  return function () { __cleanup(); if (scene) scene.dispose(); delete window.__doctorPage; document.documentElement.classList.remove("dd-deck", "is-ready", "deck-ready", "is-leaving", "no-3d"); };
+  return function () { __stopVeil(); __cleanup(); if (scene) scene.dispose(); delete window.__doctorPage; document.documentElement.classList.remove("dd-deck", "is-ready", "deck-ready", "is-leaving", "no-3d"); };
 }
