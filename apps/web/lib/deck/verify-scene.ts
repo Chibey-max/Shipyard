@@ -2,628 +2,282 @@
 /* Generated from the Shipyard 3D mock. The engine is kept as written (plain ES5) so the site and the mock stay one design. */
 import * as THREE from "three";
 
-/* Shipyard Verify's room: the harbour registry at night. The register lies open on the desk, the ship's certificate beside it,
-   and each of the three signers sets a wax seal on it; when the proof is recorded the registrar's stamp comes down.
-   Built on the Doctor room's engine (light, moonbeam, post). three.js r158 (UMD build). */
-export function mountRegistry(THREE, canvas, opts) {
+/* Shipyard Verify: the harbour light. A lighthouse on the rocks at the harbour mouth, at night. Three lamps stand on its
+   gallery, one for each signer: each is lit while its signer reads ME Hub, burns gold when it agrees and goes cold when it
+   refuses. When two agree and the proof is recorded, the great lamp comes up and its beam sweeps the harbour, and a junk
+   comes in through the mouth by its light. The keeper's window lights when your ME ID is found.
+   Same engine as Doctor's room and the registry (warm-up compile, intro, bloom, vignette, grain). three.js r158 (UMD). */
+export function mountLighthouse(THREE, canvas, opts) {
   var o = Object.assign({}, opts || {});
   var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: "high-performance" });
   var PR = Math.min(window.devicePixelRatio || 1, 1.5);
   renderer.setPixelRatio(PR);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setClearColor(0x050403, 1);
+  renderer.toneMappingExposure = 1.05;
+  renderer.setClearColor(0x03050a, 1);
 
   var PI = Math.PI, V3 = function (x, y, z) { return new THREE.Vector3(x, y, z); };
   var bin = [];
   function keep(x) { bin.push(x); return x; }
   var scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x0d0a09, 0.06);
-  var camera = new THREE.PerspectiveCamera(38, 1, 0.05, 60);
-  var room = new THREE.Group(); scene.add(room);
+  var FOG = new THREE.Color(0x0a121c);
+  var camera = new THREE.PerspectiveCamera(40, 1, 0.3, 1400);
   var OUT = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n";
-
   function rnd(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
   function mkCanvas(w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
-  function texOf(c, srgb, rx, ry) {
-    var t = keep(new THREE.CanvasTexture(c));
-    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-    if (rx) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry || rx); }
-    return t;
-  }
-  // a tangent-space normal map from the luminance of a canvas
-  function normalFrom(src, k, rx, ry) {
-    var w = src.width, h = src.height, s = src.getContext("2d").getImageData(0, 0, w, h).data, c = mkCanvas(w, h), g = c.getContext("2d"), im = g.createImageData(w, h), D = new Uint32Array(im.data.buffer), L = new Float32Array(w * h), kk = k / 765;
-    for (var i = 0, j = 0; j < L.length; i += 4, j++) L[j] = (s[i] + s[i + 1] + s[i + 2]) * kk;
-    for (var y = 0; y < h; y++) {
-      var r0 = y * w, ru = ((y + h - 1) % h) * w, rd = ((y + 1) % h) * w;
-      for (var x = 0; x < w; x++) {
-        var dx = L[r0 + (x < w - 1 ? x + 1 : 0)] - L[r0 + (x ? x - 1 : w - 1)], dy = L[rd + x] - L[ru + x], n = 127.5 / Math.sqrt(dx * dx + dy * dy + 1);
-        D[r0 + x] = 0xff000000 | (((n + 127.5) | 0) << 16) | (((dy * n + 127.5) | 0) << 8) | ((-dx * n + 127.5) | 0);
-      }
-    }
-    g.putImageData(im, 0, 0);
-    return texOf(c, false, rx, ry);
-  }
   function std(p) { return keep(new THREE.MeshStandardMaterial(p)); }
-  function phys(p) { return keep(new THREE.MeshPhysicalMaterial(p)); }
   function geo(g) { return keep(g); }
-  function mesh(g, m, x, y, z, parent, noShadow) {
-    var me = new THREE.Mesh(g, m); me.position.set(x || 0, y || 0, z || 0);
-    if (!noShadow) { me.castShadow = true; me.receiveShadow = true; }
-    (parent || room).add(me); return me;
-  }
-  var BOX = geo(new THREE.BoxGeometry(1, 1, 1));
-  function box(w, h, d, m, x, y, z, parent, noShadow) { var b = mesh(BOX, m, x, y, z, parent, noShadow); b.scale.set(w, h, d); return b; }
+  function mesh(g, m, x, y, z, parent) { var e = new THREE.Mesh(g, m); e.position.set(x || 0, y || 0, z || 0); (parent || scene).add(e); return e; }
   function cyl(rt, rb, h, seg, m, x, y, z, parent, open) { return mesh(geo(new THREE.CylinderGeometry(rt, rb, h, seg || 24, 1, !!open)), m, x, y, z, parent); }
-  function lathe(pts, seg, m, x, y, z, parent) { return mesh(geo(new THREE.LatheGeometry(pts.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), seg || 32)), m, x, y, z, parent); }
+  function lathe(pts, seg, m, x, y, z, parent) { return mesh(geo(new THREE.LatheGeometry(pts.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), seg || 48)), m, x, y, z, parent); }
+  function hot(hex, k) { return keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), fog: false })); }
 
-  /* ================= painted textures ================= */
-  // canvases that become normal maps are drawn on the CPU: reading a GPU canvas back costs seconds
-  function woodCanvas(w, h, base, seed, planks, dark) {
-    var c = mkCanvas(w, h), g = c.getContext("2d", { willReadFrequently: true }), r = rnd(seed), ph = h / (planks || 1);
-    g.fillStyle = base; g.fillRect(0, 0, w, h);
-    for (var p = 0; p < h - 1; p += ph) {
-      var sh = (r() - 0.5) * 0.22;
-      g.fillStyle = sh > 0 ? "rgba(255,214,170," + (sh * 0.35).toFixed(3) + ")" : "rgba(0,0,0," + (-sh).toFixed(3) + ")"; g.fillRect(0, p, w, ph);
-      var off = r() * w;
-      for (var i = 0; i < ph * 0.7; i++) {
-        var y = p + r() * ph, a = 0.03 + r() * (dark || 0.11), amp = 0.6 + r() * 2.6, fr = 0.002 + r() * 0.012, f0 = r() * 9;
-        g.strokeStyle = (r() < 0.2 ? "rgba(255,226,190," : "rgba(0,0,0,") + a.toFixed(3) + ")"; g.lineWidth = 0.4 + r() * 1.3;
-        g.beginPath(); for (var x = -8; x <= w + 8; x += 8) { var yy = y + Math.sin((x + off) * fr + f0) * amp; if (x < 0) g.moveTo(x, yy); else g.lineTo(x, yy); } g.stroke();
-      }
-      for (var k = 0; k < 2; k++) if (r() < 0.5) { var kx = r() * w, ky = p + ph * (0.2 + r() * 0.6), kr = 4 + r() * 9; var gr = g.createRadialGradient(kx, ky, 0, kx, ky, kr * 2.2); gr.addColorStop(0, "rgba(20,8,2,.55)"); gr.addColorStop(0.4, "rgba(30,12,4,.25)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.beginPath(); g.ellipse(kx, ky, kr * 2.4, kr, 0, 0, 2 * PI); g.fill(); }
-      if (planks > 1) { g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(0, p, w, 1.6); g.fillStyle = "rgba(255,220,180,.06)"; g.fillRect(0, p + 1.6, w, 1); for (var e = 0; e < 2; e++) { var ex = r() * w; g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(ex, p, 1.4, ph); } }
-    }
-    return c;
-  }
-  function plasterCanvas(w, h, seed) {
-    var c = mkCanvas(w, h), g = c.getContext("2d", { willReadFrequently: true }), r = rnd(seed);
-    g.fillStyle = "#8f8270"; g.fillRect(0, 0, w, h);
-    for (var i = 0; i < 260; i++) { var x = r() * w, y = r() * h, rr = 10 + r() * 90, gr = g.createRadialGradient(x, y, 0, x, y, rr); var dk = r() < 0.6; gr.addColorStop(0, dk ? "rgba(40,28,20," + (0.04 + r() * 0.1).toFixed(3) + ")" : "rgba(230,214,190," + (0.03 + r() * 0.07).toFixed(3) + ")"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
-    for (i = 0; i < 9000; i++) { g.fillStyle = r() < 0.5 ? "rgba(0,0,0,.08)" : "rgba(255,240,220,.06)"; g.fillRect(r() * w, r() * h, 1 + r() * 1.5, 1 + r() * 1.5); }
-    for (i = 0; i < 14; i++) { var sx = r() * w; g.strokeStyle = "rgba(40,26,16,.12)"; g.lineWidth = 1 + r() * 3; g.beginPath(); g.moveTo(sx, r() * h * 0.3); for (var t = 0; t < 8; t++) g.lineTo(sx + (r() - 0.5) * 12, (t + 1) * h / 8); g.stroke(); }
-    for (i = 0; i < 12; i++) { var cx0 = r() * w, cy0 = r() * h; g.strokeStyle = "rgba(30,20,12,.22)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(cx0, cy0); for (var q = 0; q < 6; q++) { cx0 += (r() - 0.5) * 30; cy0 += r() * 22; g.lineTo(cx0, cy0); } g.stroke(); }
-    return c;
-  }
-  function paperCanvas(w, h, seed, tone) {
-    var c = mkCanvas(w, h), g = c.getContext("2d"), r = rnd(seed);
-    g.fillStyle = tone || "#d9c79e"; g.fillRect(0, 0, w, h);
-    for (var i = 0; i < 600; i++) { g.strokeStyle = "rgba(120,90,50," + (0.03 + r() * 0.06).toFixed(3) + ")"; g.lineWidth = 0.5; var x = r() * w, y = r() * h, a = r() * PI; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * (4 + r() * 14), y + Math.sin(a) * (4 + r() * 14)); g.stroke(); }
-    for (i = 0; i < 18; i++) { var sx = r() * w, sy = r() * h, sr = 8 + r() * 40, gr = g.createRadialGradient(sx, sy, sr * 0.6, sx, sy, sr); gr.addColorStop(0, "rgba(150,110,60,.0)"); gr.addColorStop(0.8, "rgba(140,100,50,.10)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(sx - sr, sy - sr, sr * 2, sr * 2); }
-    var vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(70,40,15,.45)"); g.fillStyle = vg; g.fillRect(0, 0, w, h);
-    return c;
-  }
-  function porcelainCanvas(seed) {
-    var w = 512, h = 256, c = mkCanvas(w, h), g = c.getContext("2d"), r = rnd(seed), B = "rgba(30,56,122,";
-    g.fillStyle = "#e8e2d4"; g.fillRect(0, 0, w, h);
-    g.fillStyle = B + ".92)"; g.fillRect(0, 18, w, 6); g.fillRect(0, 30, w, 2); g.fillRect(0, h - 42, w, 2); g.fillRect(0, h - 34, w, 7);
-    g.strokeStyle = B + ".85)"; g.lineWidth = 2;
-    for (var x = 0; x < w; x += 24) { g.beginPath(); g.moveTo(x, 34); g.lineTo(x + 12, 46); g.lineTo(x + 24, 34); g.stroke(); }       // a band of points below the rim
-    for (x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x + 2, h - 44); g.quadraticCurveTo(x + 16, h - 74, x + 30, h - 44); g.stroke(); }   // lotus panels at the foot
-    g.lineWidth = 2.6; g.beginPath();
-    for (x = 0; x <= w; x += 4) { var y = h * 0.53 + Math.sin(x / w * PI * 6) * 24; if (x) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
-    g.fillStyle = B + ".7)";
-    for (x = 10; x < w; x += 26) { var y2 = h * 0.53 + Math.sin(x / w * PI * 6) * 24, up = Math.cos(x / w * PI * 6) > 0 ? -1 : 1; g.save(); g.translate(x, y2 + up * 9); g.rotate(up * 0.7 + (r() - 0.5) * 0.4); g.beginPath(); g.ellipse(0, 0, 9, 3.6, 0, 0, 2 * PI); g.fill(); g.restore(); }
-    for (var i = 0; i < 6; i++) {
-      var fx = (i + 0.25) * w / 6, fy = h * 0.53 + Math.sin(fx / w * PI * 6) * 24 + (i % 2 ? 30 : -30);
-      g.lineWidth = 1.8; for (var k = 0; k < 8; k++) { var a = k / 8 * 2 * PI; g.beginPath(); g.ellipse(fx + Math.cos(a) * 9, fy + Math.sin(a) * 9, 7, 3.4, a, 0, 2 * PI); g.stroke(); }
-      g.beginPath(); g.arc(fx, fy, 3.2, 0, 2 * PI); g.stroke();
-    }
-    for (i = 0; i < 1800; i++) { g.fillStyle = "rgba(90,80,60,.05)"; g.fillRect(r() * w, r() * h, 1.5, 1.5); }
-    return c;
-  }
-  function rugCanvas() {
-    var w = 1024, h = 640, c = mkCanvas(w, h), g = c.getContext("2d"), r = rnd(41);
-    g.fillStyle = "#4a1410"; g.fillRect(0, 0, w, h);
-    g.fillStyle = "#18203a"; g.fillRect(0, 0, w, 70); g.fillRect(0, h - 70, w, 70); g.fillRect(0, 0, 70, h); g.fillRect(w - 70, 0, 70, h);
-    g.strokeStyle = "#a07a3e"; g.lineWidth = 5;
-    function fret(x0, y0, len, horiz) { var n = Math.floor(len / 36); g.beginPath(); for (var i = 0; i < n; i++) { var a = horiz ? [x0 + i * 36, y0] : [x0, y0 + i * 36]; if (horiz) { g.moveTo(a[0], a[1] + 22); g.lineTo(a[0], a[1]); g.lineTo(a[0] + 26, a[1]); g.lineTo(a[0] + 26, a[1] + 16); g.lineTo(a[0] + 12, a[1] + 16); g.lineTo(a[0] + 12, a[1] + 8); } else { g.moveTo(a[0] + 22, a[1]); g.lineTo(a[0], a[1]); g.lineTo(a[0], a[1] + 26); g.lineTo(a[0] + 16, a[1] + 26); g.lineTo(a[0] + 16, a[1] + 12); g.lineTo(a[0] + 8, a[1] + 12); } } g.stroke(); }
-    fret(40, 24, w - 80, true); fret(40, h - 46, w - 80, true); fret(24, 80, h - 160, false); fret(w - 46, 80, h - 160, false);
-    g.strokeStyle = "#a07a3e"; g.lineWidth = 3; g.strokeRect(84, 84, w - 168, h - 168);
-    g.save(); g.translate(w / 2, h / 2); g.strokeStyle = "rgba(190,140,70,.75)"; g.lineWidth = 4;
-    for (var k = 0; k < 8; k++) { g.rotate(PI / 4); g.beginPath(); g.ellipse(0, -70, 26, 70, 0, 0, 2 * PI); g.stroke(); }
-    g.beginPath(); g.arc(0, 0, 150, 0, 2 * PI); g.stroke(); g.beginPath(); g.arc(0, 0, 30, 0, 2 * PI); g.fillStyle = "#18203a"; g.fill(); g.restore();
-    for (var i = 0; i < 26000; i++) { g.fillStyle = r() < 0.5 ? "rgba(0,0,0,.12)" : "rgba(255,200,160,.05)"; g.fillRect(r() * w, r() * h, 2, 2); }
-    for (i = 0; i < 30; i++) { var x = r() * w, y = r() * h, rr = 30 + r() * 120, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, "rgba(0,0,0,.22)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
-    return c;
-  }
+  // the moon, low over the open sea to the left, behind the light
+  var MOON = V3(-0.62, 0.2, -0.76).normalize();
 
-  /* ================= materials ================= */
-  var floorC = woodCanvas(1024, 1024, "#3a2618", 3, 8, 0.14), floorT = texOf(floorC, true, 3, 3), floorN = normalFrom(floorC, 2.2, 3, 3);
-  var darkC = woodCanvas(512, 512, "#2c1a10", 7, 1, 0.16), darkT = texOf(darkC, true, 1, 1);
-  var cabC = woodCanvas(512, 512, "#4a2e1a", 11, 1, 0.13), cabT = texOf(cabC, true, 1, 1), cabN = normalFrom(cabC, 1.6, 1, 1);
-  var plasterC = plasterCanvas(1024, 1024, 5), plasterT = texOf(plasterC, true, 0.25, 0.25), plasterN = normalFrom(plasterC, 3.5, 0.25, 0.25);
-  var paperT = texOf(paperCanvas(512, 512, 9), true);
-  var M = {
-    floor: std({ map: floorT, normalMap: floorN, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.62, color: 0xb8a490 }),
-    plaster: std({ map: plasterT, normalMap: plasterN, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.95, color: 0x8c7c6a }),
-    dark: std({ map: darkT, roughness: 0.7, color: 0x8a7464 }),
-    cab: std({ map: cabT, normalMap: cabN, normalScale: new THREE.Vector2(0.35, 0.35), roughness: 0.48, color: 0xa88a70 }),
-    cabIn: std({ color: 0x1a0f09, roughness: 0.9 }),
-    lac: std({ color: 0x5e1a10, roughness: 0.42, map: darkT }),
-    gold: std({ color: 0xb48a46, metalness: 0.85, roughness: 0.34 }),
-    brass: std({ color: 0xa47c40, metalness: 0.9, roughness: 0.3 }),
-    iron: std({ color: 0x1c1a18, metalness: 0.6, roughness: 0.55 }),
-    paper: std({ map: paperT, roughness: 0.9, color: 0xe8dcc0 }),
-    stone: std({ color: 0x5a544c, roughness: 0.92, map: plasterT }),
-    wax: std({ color: 0xe9dcc0, roughness: 0.6, emissive: 0x2a1404, emissiveIntensity: 0.6 }),
-    rug: std({ map: texOf(rugCanvas(), true), roughness: 0.96 }),
-    herb: std({ color: 0x4a3a22, roughness: 1 }),
-  };
-
-  /* ================= the room ================= */
-  var RM = { x0: -6.5, x1: 6.5, z0: -4.0, z1: 5.5, h: 5.0 };
-  var WIN = { x: 0.0, y: 2.42, r: 1.12, r2: 0.5, sp: 0.205 };
-  var floor = mesh(geo(new THREE.PlaneGeometry(RM.x1 - RM.x0, RM.z1 - RM.z0)), M.floor, 0, 0, (RM.z0 + RM.z1) / 2);
-  floor.rotation.x = -PI / 2; floor.castShadow = false;
-  // the back wall, with the round window cut through it
-  (function () {
-    var s = new THREE.Shape(); s.moveTo(RM.x0, 0); s.lineTo(RM.x1, 0); s.lineTo(RM.x1, RM.h); s.lineTo(RM.x0, RM.h); s.lineTo(RM.x0, 0);
-    var hole = new THREE.Path(); hole.absarc(WIN.x, WIN.y, WIN.r + 0.06, 0, 2 * PI, true); s.holes.push(hole);
-    var g = geo(new THREE.ExtrudeGeometry(s, { depth: 0.34, bevelEnabled: false, curveSegments: 72 }));
-    var w = mesh(g, M.plaster, 0, 0, RM.z0 - 0.34); w.castShadow = true;
-  })();
-  [RM.x0, RM.x1].forEach(function (x, i) { var p = mesh(geo(new THREE.PlaneGeometry(RM.z1 - RM.z0, RM.h)), M.plaster, x, RM.h / 2, (RM.z0 + RM.z1) / 2); p.rotation.y = i ? -PI / 2 : PI / 2; p.castShadow = false; });
-  var ceil = mesh(geo(new THREE.PlaneGeometry(RM.x1 - RM.x0, RM.z1 - RM.z0)), M.dark, 0, RM.h, (RM.z0 + RM.z1) / 2); ceil.rotation.x = PI / 2; ceil.castShadow = false;
-  for (var bz = RM.z0 + 0.6; bz < RM.z1; bz += 1.7) box(RM.x1 - RM.x0, 0.26, 0.2, M.dark, 0, RM.h - 0.13, bz);
-  box(RM.x1 - RM.x0, 0.3, 0.3, M.dark, 0, RM.h - 0.55, RM.z0 + 0.16);
-  // wainscot and skirting along the back wall
-  box(RM.x1 - RM.x0, 0.14, 0.06, M.dark, 0, 0.07, RM.z0 + 0.03);
-  box(RM.x1 - RM.x0, 0.05, 0.05, M.dark, 0, 0.98, RM.z0 + 0.025);
-  for (var px = RM.x0 + 0.5; px < -1.3; px += 0.9) { box(0.8, 0.72, 0.03, M.dark, px + 0.45, 0.55, RM.z0 + 0.015); }
-  // lacquered columns framing the window bay, on stone drums, with a beam across
-  var COLS = [-1.75, 1.75];
-  COLS.forEach(function (x) {
-    cyl(0.13, 0.14, RM.h - 0.2, 28, M.lac, x, (RM.h - 0.2) / 2 + 0.1, RM.z0 + 0.32);
-    lathe([[0, 0], [0.24, 0], [0.25, 0.05], [0.22, 0.14], [0.17, 0.2], [0, 0.2]], 28, M.stone, x, 0, RM.z0 + 0.32);
-  });
-  box(3.9, 0.34, 0.26, M.lac, 0, 3.95, RM.z0 + 0.32);
-  box(3.9, 0.06, 0.3, M.gold, 0, 3.76, RM.z0 + 0.32);
-  // brackets (que ti) under the beam, carved in silhouette
-  COLS.forEach(function (x, i) {
-    var s = new THREE.Shape(), d = i ? -1 : 1;
-    s.moveTo(0, 0); s.lineTo(0.62 * d, 0); s.bezierCurveTo(0.5 * d, -0.05, 0.42 * d, -0.12, 0.36 * d, -0.1); s.bezierCurveTo(0.3 * d, -0.2, 0.18 * d, -0.22, 0.12 * d, -0.3); s.bezierCurveTo(0.08 * d, -0.42, 0.02 * d, -0.46, 0, -0.5); s.lineTo(0, 0);
-    var b = mesh(geo(new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false })), M.lac, x, 3.78, RM.z0 + 0.27);
-  });
-
-  /* ---- the moon window ---- */
-  var winG = new THREE.Group(); winG.position.set(WIN.x, WIN.y, RM.z0 - 0.17); room.add(winG);
-  var ring = mesh(geo(new THREE.TorusGeometry(WIN.r + 0.03, 0.07, 14, 120)), M.dark, 0, 0, 0, winG); ring.scale.z = 2.2;
-  mesh(geo(new THREE.TorusGeometry(WIN.r2, 0.026, 10, 90)), M.dark, 0, 0, 0, winG).scale.z = 2.2;
-  // the lattice: a compass rose, sixteen rays from the clear centre to the rim, the four cardinal points drawn as
-  // diamonds, and a ring of short chords between them, the harbour registry's mark
-  var LAT = (function () {
-    var R = WIN.r + 0.02, r2 = WIN.r2, out = [], i, a, n = 16;
-    for (i = 0; i < n; i++) {
-      a = i / n * 2 * PI; var r0 = i % 4 === 0 ? r2 : i % 2 ? r2 + 0.26 : r2 + 0.12;
-      out.push([Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * R, Math.sin(a) * R]);
-      if (i % 4 === 0) [-1, 1].forEach(function (s) { var b = a + s * 0.2, rm = r2 + (R - r2) * 0.42; out.push([Math.cos(a) * r2, Math.sin(a) * r2, Math.cos(b) * rm, Math.sin(b) * rm]); out.push([Math.cos(b) * rm, Math.sin(b) * rm, Math.cos(a) * (R - 0.02), Math.sin(a) * (R - 0.02)]); });
-    }
-    var rr = r2 + (R - r2) * 0.62, m = 48;
-    for (i = 0; i < m; i++) { a = i / m * 2 * PI; var b2 = (i + 1) / m * 2 * PI; out.push([Math.cos(a) * rr, Math.sin(a) * rr, Math.cos(b2) * rr, Math.sin(b2) * rr]); }
-    var im = new THREE.InstancedMesh(BOX, M.dark, out.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), zax = V3(0, 0, 1);
-    out.forEach(function (sg, i) { var dx = sg[2] - sg[0], dy = sg[3] - sg[1], L = Math.hypot(dx, dy); q.setFromAxisAngle(zax, Math.atan2(dy, dx)); m4.compose(V3((sg[0] + sg[2]) / 2, (sg[1] + sg[3]) / 2, 0), q, V3(L + 0.02, 0.026, 0.055)); im.setMatrixAt(i, m4); });
-    im.castShadow = true; im.receiveShadow = true; winG.add(im);
-    // the same pattern as a mask for the moonbeam: white where light passes
-    var N = 512, cv = mkCanvas(N, N), g = cv.getContext("2d"), k2 = N / (2 * R);
-    g.fillStyle = "#000"; g.fillRect(0, 0, N, N); g.fillStyle = "#fff"; g.beginPath(); g.arc(N / 2, N / 2, (R - 0.03) * k2, 0, 2 * PI); g.fill();
-    g.strokeStyle = "#000"; g.lineCap = "round"; g.lineWidth = 0.03 * k2;
-    out.forEach(function (sg) { g.beginPath(); g.moveTo(N / 2 + sg[0] * k2, N / 2 - sg[1] * k2); g.lineTo(N / 2 + sg[2] * k2, N / 2 - sg[3] * k2); g.stroke(); });
-    g.lineWidth = 0.05 * k2; g.beginPath(); g.arc(N / 2, N / 2, r2 * k2, 0, 2 * PI); g.stroke();
-    var t = texOf(cv, false); t.anisotropy = 1;
-    return { tex: t, R: R };
-  })();
-  // a carved frame around the opening, flush with the wall
-  (function () {
-    var s = new THREE.Shape(); s.absarc(0, 0, WIN.r + 0.34, 0, 2 * PI, false); var h = new THREE.Path(); h.absarc(0, 0, WIN.r + 0.05, 0, 2 * PI, true); s.holes.push(h);
-    var fr = mesh(geo(new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2, curveSegments: 96 })), M.cab, 0, 0, 0.17, winG);
-    var s2 = new THREE.Shape(); s2.absarc(0, 0, WIN.r + 0.27, 0, 2 * PI, false); var h2 = new THREE.Path(); h2.absarc(0, 0, WIN.r + 0.2, 0, 2 * PI, true); s2.holes.push(h2);
-    mesh(geo(new THREE.ExtrudeGeometry(s2, { depth: 0.012, bevelEnabled: false, curveSegments: 96 })), M.gold, 0, 0, 0.245, winG);
-  })();
-  // stone sill
-  box(1.3, 0.08, 0.5, M.stone, WIN.x, WIN.y - WIN.r - 0.12, RM.z0 + 0.05);
-
-  /* ---- the night outside: sky, moon, the harbour's roofs and masts ---- */
-  var skyC = mkCanvas(1024, 1024), sg = skyC.getContext("2d");
-  (function () {
-    var r = rnd(77), g = sg; g.clearRect(0, 0, 1024, 1024);
-    g.fillStyle = "#000"; g.beginPath(); g.moveTo(0, 1024); g.lineTo(0, 760);
-    [[0, 760], [120, 742], [180, 700], [260, 712], [300, 690], [380, 700], [430, 668], [520, 676], [560, 720], [640, 716], [700, 684], [780, 690], [840, 730], [940, 720], [1024, 740]].forEach(function (p, i, a) { if (i) { var q = a[i - 1]; g.quadraticCurveTo((q[0] + p[0]) / 2, Math.min(q[1], p[1]) - 18, p[0], p[1]); } });
-    g.lineTo(1024, 1024); g.closePath(); g.fill();
-    g.strokeStyle = "#000";
-    [[150, 700, 440], [176, 702, 520], [612, 716, 470], [640, 714, 560], [668, 715, 500], [890, 724, 600]].forEach(function (m) { g.lineWidth = 4; g.beginPath(); g.moveTo(m[0], m[1]); g.lineTo(m[0], m[2]); g.stroke(); g.lineWidth = 2; g.beginPath(); g.moveTo(m[0], m[2] + 20); g.lineTo(m[0] + 46, m[1] - 4); g.stroke(); g.beginPath(); g.moveTo(m[0], m[2] + 20); g.lineTo(m[0] - 40, m[1] - 6); g.stroke(); });
-    for (var i = 0; i < 6; i++) { var lx = 100 + r() * 820, ly = 700 + r() * 60; var gr = g.createRadialGradient(lx, ly, 0, lx, ly, 8); gr.addColorStop(0, "rgba(255,170,80,1)"); gr.addColorStop(1, "rgba(255,120,40,0)"); g.fillStyle = gr; g.fillRect(lx - 8, ly - 8, 16, 16); }
-  })();
-  var skyT = texOf(skyC, true);
+  /* ================= the sky: night blue, a warm haze over the far town, stars, thin cloud, the moon ================= */
+  var SKYF = "float h31(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz+33.33); return fract((p.x+p.y)*p.z); }\n" +
+    "float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }\n" +
+    "float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x), mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x), f.y); }\n" +
+    "float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a*n2(p); p *= 2.03; a *= .5; } return s; }\n" +
+    "vec3 skyBase(vec3 d, vec3 moon){ float y = d.y;\n" +
+    " vec3 c = mix(vec3(.034,.060,.092), vec3(.004,.008,.020), smoothstep(0., .6, y));\n" +
+    " c += vec3(.13,.07,.035) * exp(-max(y,0.)*16.) * (.35 + .65*smoothstep(-.2, .8, d.x));\n" +
+    " float md = max(dot(d, moon), 0.); c += vec3(.55,.62,.75) * (pow(md, 60.)*.25 + pow(md, 8.)*.05); return c; }\n";
   var skyMat = keep(new THREE.ShaderMaterial({
-    uniforms: { tSil: { value: skyT }, uTime: { value: 0 }, uMoon: { value: new THREE.Vector2(0.54, 0.565) } },
-    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
-    fragmentShader: "uniform sampler2D tSil; uniform float uTime; uniform vec2 uMoon; varying vec2 vUv;\n" +
-      "float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }\n" +
-      "float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x), mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x), f.y); }\n" +
-      "float fb(vec2 p){ float s = 0., a = .5; for(int i=0;i<5;i++){ s += a*n(p); p *= 2.03; a *= .5; } return s; }\n" +
-      "void main(){ vec2 uv = vUv; vec3 c = mix(vec3(.05,.08,.16), vec3(.012,.02,.05), smoothstep(.2,1.,uv.y));\n" +
-      " float d = length((uv-uMoon)*vec2(1.,1.)); c += vec3(.35,.45,.7)*exp(-d*7.)*0.9 + vec3(.5,.6,.9)*exp(-d*22.)*1.2;\n" +
-      " float disc = smoothstep(.062,.056,d); float mare = fb(uv*38.+3.)*.35; c = mix(c, vec3(4.2,4.3,4.6)*(1.-mare), disc);\n" +
-      " float cl = smoothstep(.45,.85, fb(vec2(uv.x*3.+uTime*.012, uv.y*7.))); c = mix(c, c*.35 + vec3(.06,.07,.1)*(1.+3.*exp(-d*6.)), cl*.8*smoothstep(.35,.6,uv.y));\n" +
-      " float st = step(.9975, h(floor(uv*420.))) * smoothstep(.4,.9,uv.y) * (1.-disc); c += st*vec3(1.5);\n" +
-      " vec4 s = texture2D(tSil, uv); c = mix(c, vec3(.004,.005,.01), s.a*(1.-s.r)); c += s.rgb*s.r*3.;\n" +
-      " gl_FragColor = vec4(c,1.);" + OUT + "}",
-    depthWrite: true, fog: false,
+    uniforms: { uTime: { value: 0 }, uMoon: { value: MOON } },
+    vertexShader: "varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix*modelViewMatrix*vec4(position + cameraPosition, 1.); gl_Position = p.xyww; }",
+    fragmentShader: "uniform float uTime; uniform vec3 uMoon; varying vec3 vDir;\n" + SKYF +
+      "void main(){ vec3 d = normalize(vDir); vec3 c = skyBase(d, uMoon); float y = d.y;\n" +
+      " vec3 q = d*260.; vec3 ce = floor(q); float h = h31(ce); vec3 sp = ce + .5 + (vec3(h31(ce+1.7), h31(ce+5.3), h31(ce+9.1)) - .5)*.6;\n" +
+      " float st = step(.985, h) * smoothstep(.45, .0, length(q - sp)) * smoothstep(.02, .3, y);\n" +
+      " st *= .55 + .45*sin(uTime*(1.5 + h*4.) + h*60.); c += vec3(.8,.85,1.) * st * (h - .985) * 140.;\n" +
+      " vec2 cp = d.xz/(y + .14); float cl = smoothstep(.5, .82, fbm(cp*vec2(.55,1.6) + vec2(uTime*.006, 0.))) * smoothstep(.02, .22, y) * smoothstep(.75, .3, y);\n" +
+      " float md = max(dot(d, uMoon), 0.);\n" +
+      " c = mix(c, vec3(.018,.026,.04) + vec3(.35,.4,.5)*pow(md, 10.), cl*.75);\n" +
+      " float disc = smoothstep(.99955, .99975, md); vec2 mp = (d - uMoon*md).xy*900.; float mare = .82 + .18*n2(mp*.9 + 3.);\n" +
+      " c = mix(c, vec3(2.6,2.5,2.25)*mare, disc); c += vec3(.6,.66,.8) * pow(md, 1400.) * .9;\n" +
+      " gl_FragColor = vec4(c, 1.); }",
+    side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
   }));
-  var sky = mesh(geo(new THREE.PlaneGeometry(5.6, 5.6)), skyMat, WIN.x + 0.3, WIN.y + 0.2, RM.z0 - 2.4, room, true);
+  var sky = new THREE.Mesh(geo(new THREE.SphereGeometry(10, 48, 24)), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
 
-  /* ---- the shelves to the left of the window: the registers, one ledger for every season of the harbour ---- */
-  var SH = { x0: -5.6, x1: -2.15, z: RM.z0 + 0.25, y: [0.08, 0.95, 1.75, 2.55, 3.3], d: 0.48 };
-  (function () {
-    var w = SH.x1 - SH.x0, cx = (SH.x0 + SH.x1) / 2;
-    SH.y.forEach(function (y) { box(w, 0.05, SH.d, M.dark, cx, y, SH.z); });
-    for (var x = SH.x0; x <= SH.x1 + 1e-3; x += w / 3) box(0.06, SH.y[SH.y.length - 1], SH.d, M.dark, x, SH.y[SH.y.length - 1] / 2, SH.z);
-    box(w + 0.1, 0.08, SH.d + 0.06, M.dark, cx, SH.y[SH.y.length - 1] + 0.05, SH.z);
-    // spines: cloth and leather, a gold band near the head and the foot
-    var sc = mkCanvas(64, 256), q = sc.getContext("2d"); q.fillStyle = "#fff"; q.fillRect(0, 0, 64, 256);
-    q.fillStyle = "rgba(0,0,0,.25)"; for (var k = 0; k < 400; k++) q.fillRect(Math.random() * 64, Math.random() * 256, 1, 2);
-    q.fillStyle = "#e0b060"; [26, 34, 214, 222].forEach(function (y) { q.fillRect(0, y, 64, 3); }); q.fillRect(14, 90, 36, 46);
-    q.fillStyle = "rgba(0,0,0,.35)"; q.fillRect(0, 0, 5, 256); q.fillRect(59, 0, 5, 256);
-    var spM = std({ map: texOf(sc, true), roughness: 0.62 });
-    var r = rnd(19), books = [];
-    for (var s = 0; s < SH.y.length - 1; s++) for (var b = 0; b < 3; b++) {
-      var bx0 = SH.x0 + b * w / 3 + 0.06, bx1 = bx0 + w / 3 - 0.12, y0 = SH.y[s] + 0.025, xx = bx0, top = SH.y[s + 1] - SH.y[s] - 0.1;
-      if ((s * 3 + b) % 5 === 3) { // a stack lying flat
-        for (var f = 0; f < 5; f++) books.push([bx0 + 0.32 + (r() - 0.5) * 0.04, y0 + 0.03 + f * 0.062, SH.z, 0.5, 0.058, 0.34, 1, r()]);
-        xx = bx0 + 0.62;
-      }
-      while (xx < bx1 - 0.04) {
-        var t = 0.04 + r() * 0.05, h = top * (0.62 + r() * 0.3), lean = xx > bx1 - 0.2 && r() < 0.5 ? 0.18 : 0;
-        books.push([xx + t / 2, y0 + h / 2, SH.z + (r() - 0.5) * 0.04, t, h, 0.3 + r() * 0.08, 0, r(), lean]); xx += t + 0.004;
-        if (r() < 0.06) xx += 0.12;
-      }
-    }
-    var im = new THREE.InstancedMesh(BOX, spM, books.length), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
-    var hues = [0x5a1a10, 0x2a1a12, 0x1e2a3a, 0x3a2a14, 0x4a3418, 0x18261c, 0x6a2a14];
-    books.forEach(function (it, i) {
-      qq.setFromEuler(e.set(0, it[6] ? 1.57 + (it[7] - 0.5) * 0.2 : 0, it[8] ? -it[8] : 0));
-      m4.compose(V3(it[0], it[1], it[2]), qq, it[6] ? V3(it[5], it[4], it[3]) : V3(it[3], it[4], it[5])); im.setMatrixAt(i, m4);
-      im.setColorAt(i, col.setHex(hues[Math.floor(it[7] * hues.length)]).multiplyScalar(1.6));
-    });
-    im.castShadow = im.receiveShadow = true; room.add(im);
-  })();
-
-  /* ---- the rack of certificates: a pigeonhole for every proof, rolled and tied ---- */
-  var CAB = { x0: 2.15, x1: 5.95, z: RM.z0, d: 0.56, yd0: 0.84, yd1: 2.34, top: 2.62, cols: 7, rows: 4 };
-  (function () {
-    var g = new THREE.Group(); room.add(g);
-    var W = CAB.x1 - CAB.x0, cx = (CAB.x0 + CAB.x1) / 2, zf = CAB.z + CAB.d, side = 0.07, sep = 0.04;
-    box(W, CAB.top, 0.04, M.cab, cx, CAB.top / 2, CAB.z + 0.02, g);
-    [CAB.x0 + side / 2, CAB.x1 - side / 2].forEach(function (x) { box(side, CAB.top, CAB.d, M.cab, x, CAB.top / 2, CAB.z + CAB.d / 2, g); });
-    box(W + 0.16, 0.07, CAB.d + 0.1, M.cab, cx, CAB.top + 0.035, CAB.z + CAB.d / 2 + 0.03, g);
-    box(W + 0.24, 0.05, CAB.d + 0.16, M.cab, cx, CAB.top + 0.095, CAB.z + CAB.d / 2 + 0.05, g);
-    box(W + 0.04, 0.12, CAB.d + 0.02, M.dark, cx, 0.06, CAB.z + CAB.d / 2, g);
-    var gx = (W - 2 * side - (CAB.cols - 1) * sep) / CAB.cols, gy = (CAB.yd1 - CAB.yd0 - (CAB.rows - 1) * sep) / CAB.rows;
-    for (var c = 1; c < CAB.cols; c++) box(sep, CAB.yd1 - CAB.yd0, CAB.d - 0.02, M.cab, CAB.x0 + side + c * (gx + sep) - sep / 2, (CAB.yd0 + CAB.yd1) / 2, CAB.z + CAB.d / 2, g);
-    for (var rr = 0; rr <= CAB.rows; rr++) box(W - 2 * side, sep, CAB.d - 0.02, M.cab, cx, CAB.yd0 - sep / 2 + rr * (gy + sep), CAB.z + CAB.d / 2, g);
-    box(W - 2 * side, 0.04, CAB.d - 0.02, M.cab, cx, CAB.top - 0.02, CAB.z + CAB.d / 2, g);
-    // the counter below: two doors with brass plates
-    var dh = CAB.yd0 - 0.12 - sep - 0.04;
-    [-1, 1].forEach(function (s) {
-      var dw = (W - 2 * side) / 2 - 0.02, dx = cx + s * (dw / 2 + 0.01);
-      box(dw, dh, 0.04, M.cab, dx, 0.12 + dh / 2 + 0.02, zf - 0.02, g);
-      box(dw - 0.14, dh - 0.14, 0.012, M.dark, dx, 0.12 + dh / 2 + 0.02, zf + 0.002, g);
-      box(0.05, 0.16, 0.012, M.brass, cx + s * 0.06, 0.12 + dh / 2 + 0.02, zf + 0.008, g);
-    });
-    // rolled certificates, tied with red cord; a few cells hold a ledger lying flat instead
-    var r = rnd(33), rolls = [], ties = [], flat = [];
-    for (var i = 0; i < CAB.rows * CAB.cols; i++) {
-      var row = Math.floor(i / CAB.cols), col = i % CAB.cols, x = CAB.x0 + side + col * (gx + sep) + gx / 2, y = CAB.yd1 - row * (gy + sep) - gy / 2, y0 = y - gy / 2;
-      if (r() < 0.14) { flat.push([x, y0 + 0.03, zf - CAB.d / 2]); continue; }
-      var n = 3 + Math.floor(r() * 5);
-      for (var k = 0; k < n; k++) {
-        var lay = k < 3 ? 0 : 1, px = x + (k % 3 - 1) * 0.105 + (r() - 0.5) * 0.02, py = y0 + 0.04 + lay * 0.07, ln = 0.36 + r() * 0.12;
-        if (lay) px = x + (k - 3.5) * 0.1;
-        rolls.push([px, py, zf - ln / 2 - 0.02 + (r() - 0.5) * 0.04, ln, r()]);
-        ties.push([px, py, zf - 0.12 - r() * 0.05]);
-      }
-    }
-    var rollG = geo(new THREE.CylinderGeometry(0.034, 0.034, 1, 14)), rollM = std({ map: paperT, color: 0xe2d0a6, roughness: 0.85 });
-    var tieG = geo(new THREE.TorusGeometry(0.036, 0.006, 6, 18)), tieM = std({ color: 0x8a1a0c, roughness: 0.7 });
-    var im = new THREE.InstancedMesh(rollG, rollM, rolls.length), it = new THREE.InstancedMesh(tieG, tieM, ties.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-    rolls.forEach(function (a, j) { q.setFromEuler(e.set(PI / 2, 0, (a[4] - 0.5) * 0.12)); m4.compose(V3(a[0], a[1], a[2]), q, V3(1, a[3], 1)); im.setMatrixAt(j, m4); });
-    ties.forEach(function (a, j) { q.identity(); m4.compose(V3(a[0], a[1], a[2]), q, V3(1, 1, 1)); it.setMatrixAt(j, m4); });
-    im.castShadow = im.receiveShadow = it.receiveShadow = true; g.add(im); g.add(it);
-    flat.forEach(function (f) { box(gx - 0.08, 0.05, CAB.d - 0.12, std({ color: 0x3a1a10, roughness: 0.6 }), f[0], f[1], f[2], g); });
-    // a carved plaque above: 船舶登記, "the registry of ships"
-    var pc = mkCanvas(1024, 256);
-    var plaque = box(2.3, 0.56, 0.06, std({ map: texOf(pc, true), roughness: 0.5, metalness: 0.0 }), cx, 3.16, CAB.z + 0.06, g);
-    CAB.drawPlaque = function () {
-      var q2 = pc.getContext("2d");
-      q2.fillStyle = "#3a0e08"; q2.fillRect(0, 0, 1024, 256);
-      var gr = q2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "rgba(255,200,160,.08)"); gr.addColorStop(1, "rgba(0,0,0,.3)"); q2.fillStyle = gr; q2.fillRect(0, 0, 1024, 256);
-      q2.strokeStyle = "#b48a46"; q2.lineWidth = 8; q2.strokeRect(14, 14, 996, 228); q2.lineWidth = 2; q2.strokeRect(30, 30, 964, 196);
-      q2.fillStyle = "#d8a84e"; q2.textAlign = "center"; q2.textBaseline = "middle"; q2.font = '150px "Ma Shan Zheng", "Noto Serif CJK SC", serif';
-      q2.shadowColor = "rgba(0,0,0,.6)"; q2.shadowBlur = 6; q2.shadowOffsetY = 3;
-      "船舶登記".split("").forEach(function (ch, k) { q2.fillText(ch, 512 + (k - 1.5) * 220, 134); });
-      plaque.material.map.needsUpdate = true;
-    };
-    // a ship's bell and a brass telescope on the top
-    var bell = lathe([[0, 0.2], [0.03, 0.2], [0.05, 0.17], [0.06, 0.08], [0.085, 0.01], [0.09, 0], [0, 0]], 32, M.brass, CAB.x0 + 0.6, CAB.top + 0.14, CAB.z + CAB.d / 2, g);
-    var tel = cyl(0.03, 0.045, 0.9, 20, M.brass, CAB.x1 - 1.1, CAB.top + 0.2, CAB.z + CAB.d / 2, g); tel.rotation.z = PI / 2 - 0.08;
-    [[-0.4, 0.04], [0.3, 0.04]].forEach(function (s) { box(0.04, 0.08, 0.12, M.dark, CAB.x1 - 1.1 + s[0], CAB.top + 0.16, CAB.z + CAB.d / 2, g); });
-  })();
-
-  /* ---- the desk and what is on it ---- */
-  var DESK = { x: 0.55, z: -1.5, w: 2.5, d: 1.05, h: 0.8 };
-  var deskTop = DESK.h;
-  (function () {
-    var g = new THREE.Group(); g.position.set(DESK.x, 0, DESK.z); room.add(g);
-    box(DESK.w, 0.07, DESK.d, M.cab, 0, DESK.h - 0.035, 0, g);
-    box(DESK.w - 0.1, 0.12, DESK.d - 0.1, M.dark, 0, DESK.h - 0.13, 0, g);
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) {
-      var lx = s[0] * (DESK.w / 2 - 0.1), lz = s[1] * (DESK.d / 2 - 0.08);
-      box(0.08, DESK.h - 0.07, 0.08, M.cab, lx, (DESK.h - 0.07) / 2, lz, g);
-      var f = box(0.11, 0.05, 0.11, M.cab, lx + s[0] * 0.02, 0.025, lz + s[1] * 0.02, g);
-    });
-    box(DESK.w - 0.2, 0.05, 0.04, M.cab, 0, 0.12, DESK.d / 2 - 0.08, g);
-    // the curled apron at the front
-    var s = new THREE.Shape(); s.moveTo(-DESK.w / 2 + 0.14, 0); s.lineTo(DESK.w / 2 - 0.14, 0); s.lineTo(DESK.w / 2 - 0.14, -0.1);
-    s.bezierCurveTo(DESK.w / 2 - 0.22, -0.1, DESK.w / 2 - 0.3, -0.06, DESK.w / 2 - 0.42, -0.06); s.lineTo(-DESK.w / 2 + 0.42, -0.06);
-    s.bezierCurveTo(-DESK.w / 2 + 0.3, -0.06, -DESK.w / 2 + 0.22, -0.1, -DESK.w / 2 + 0.14, -0.1); s.lineTo(-DESK.w / 2 + 0.14, 0);
-    mesh(geo(new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false })), M.cab, 0, DESK.h - 0.19, DESK.d / 2 - 0.06, g);
-  })();
-  // a rug under it
-  var rug = mesh(geo(new THREE.PlaneGeometry(3.6, 2.3)), M.rug, DESK.x, 0.006, DESK.z + 0.2, room); rug.rotation.x = -PI / 2; rug.castShadow = false;
-
-  // candles: a brass dish with three, and one more by the book
-  var FLAMES = [], flameMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 } },
-    vertexShader: "attribute float aPh; varying vec2 vUv; varying float vPh; void main(){ vUv = uv; vPh = aPh; vec3 c = (modelMatrix*vec4(0.,0.,0.,1.)).xyz; vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); vec3 u = vec3(0.,1.,0.);\n" +
-      " vec3 w = c + r*position.x*0.05 + u*position.y*0.11; gl_Position = projectionMatrix*viewMatrix*vec4(w,1.); }",
-    fragmentShader: "uniform float uTime; varying vec2 vUv; varying float vPh; void main(){ vec2 p = vUv - vec2(.5,.22); float t = uTime*9. + vPh*7.;\n" +
-      " p.x += sin(p.y*7. + t)*.035*p.y*2. + sin(t*.7)*.02*p.y; float w = mix(.2,.02, clamp(p.y/.7,0.,1.)); float d = length(vec2(p.x/w*0.5, (p.y < 0. ? p.y*4. : p.y*1.15)));\n" +
-      " float f = smoothstep(1.,.25,d); float core = smoothstep(.55,.05,d); vec3 c = mix(vec3(1.,.35,.06), vec3(1.,.86,.55), core)*(3.5 + 1.5*core); c = mix(c, vec3(.25,.4,1.)*2., smoothstep(-.02,-.12,p.y)*.6);\n" +
-      " gl_FragColor = vec4(c*f, f); }",
+  /* ================= the far shore: two ridges, the town's lights along the water ================= */
+  function ridge(z, w, h, base, seed, col, haze) {
+    var m = keep(new THREE.ShaderMaterial({
+      uniforms: { uCol: { value: new THREE.Color(col) }, uFog: { value: FOG }, uHaze: { value: haze }, uSeed: { value: seed } },
+      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+      fragmentShader: "uniform vec3 uCol; uniform vec3 uFog; uniform float uHaze; uniform float uSeed; varying vec2 vUv;\n" + SKYF +
+        "void main(){ float x = vUv.x*7. + uSeed; float hgt = .18 + .5*fbm(vec2(x, uSeed)) + .22*pow(abs(sin(x*.8 + uSeed)), 3.);\n" +
+        " hgt *= smoothstep(0., .1, vUv.x) * smoothstep(1., .9, vUv.x) * .8 + .2;\n" +
+        " if (vUv.y > hgt) discard; vec3 c = mix(uCol, uFog, uHaze * (1. - vUv.y/hgt*.3)); gl_FragColor = vec4(c, 1.); }",
+      fog: false,
+    }));
+    var p = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), m); p.position.set(0, base + h / 2, z); scene.add(p); return p;
+  }
+  ridge(-620, 1700, 110, -2, 3.1, 0x0d1826, 0.55);
+  ridge(-430, 1300, 70, -2, 8.7, 0x060a10, 0.2);
+  var townN = 90, tpos = new Float32Array(townN * 3), tcol = new Float32Array(townN * 3), tr = rnd(17);
+  for (var ti = 0; ti < townN; ti++) {
+    var tx = -380 + tr() * 820; tpos[ti * 3] = tx; tpos[ti * 3 + 1] = 0.8 + tr() * tr() * 9; tpos[ti * 3 + 2] = -425 + tr() * 6;
+    var warm = tr(); tcol[ti * 3] = 1.0; tcol[ti * 3 + 1] = 0.55 + warm * 0.3; tcol[ti * 3 + 2] = 0.22 + warm * 0.2;
+  }
+  var tg = geo(new THREE.BufferGeometry()); tg.setAttribute("position", new THREE.BufferAttribute(tpos, 3)); tg.setAttribute("color", new THREE.BufferAttribute(tcol, 3));
+  var townMat = keep(new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uPx: { value: 1 } },
+    vertexShader: "attribute vec3 color; uniform float uTime; uniform float uPx; varying vec3 vC; void main(){ vC = color * (.75 + .25*sin(uTime*1.3 + position.x*.7)); vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; gl_PointSize = uPx * 3.2; }",
+    fragmentShader: "varying vec3 vC; void main(){ float a = smoothstep(.5, .0, length(gl_PointCoord-.5)); gl_FragColor = vec4(vC*2.2*a, a); }",
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
   }));
-  var flameG = geo(new THREE.PlaneGeometry(1, 1, 1, 1)); flameG.translate(0, 0.5, 0);
-  function candle(x, y, z, h, parent, ph) {
-    var c = cyl(0.022, 0.025, h, 16, M.wax, x, y + h / 2, z, parent);
-    mesh(geo(new THREE.CylinderGeometry(0.003, 0.003, 0.02, 4)), M.iron, x, y + h + 0.008, z, parent, true);
-    var fg = flameG.clone(); keep(fg); var a = new Float32Array(4).fill(ph); fg.setAttribute("aPh", new THREE.BufferAttribute(a, 1));
-    var f = new THREE.Mesh(fg, flameMat); f.position.set(x, y + h + 0.004, z); f.frustumCulled = false; f.renderOrder = 3; (parent || room).add(f); FLAMES.push(f);
+  var town = new THREE.Points(tg, townMat); town.frustumCulled = false; scene.add(town);
+
+  /* ================= the rocks, the keeper's house, the tower ================= */
+  var rockMat = std({ color: 0x2b2724, roughness: 0.92, metalness: 0.0, flatShading: true });
+  var wetMat = std({ color: 0x15130f, roughness: 0.35, metalness: 0.1, flatShading: true });
+  var rr = rnd(9);
+  function rock(x, y, z, r, sx, sy, sz, m) {
+    var g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position, v = V3(0, 0, 0);
+    for (var i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); var k = 0.75 + 0.5 * Math.abs(Math.sin(v.x * 2.1 + x) * Math.cos(v.z * 1.7 + z) + Math.sin(v.y * 3.3 + r)); v.multiplyScalar(k); p.setXYZ(i, v.x, v.y, v.z); }
+    g.computeVertexNormals(); geo(g);
+    var e = mesh(g, m || rockMat, x, y, z); e.scale.set(sx, sy, sz); e.rotation.set(rr() * 3, rr() * 3, rr() * 3); return e;
+  }
+  [[0, -0.6, 0, 6.2, 1, 0.55, 1], [4.6, -0.4, 3.2, 3.2, 1, 0.8, 1], [-5.2, -0.5, 2.4, 3.6, 1.2, 0.7, 1], [6.8, -0.8, -2.4, 3.8, 1, 0.6, 1.2], [-6.2, -0.7, -3.6, 4.2, 1.1, 0.6, 1],
+    [2.4, -0.8, 6.6, 2.2, 1, 0.6, 1], [-2.6, -0.9, 6.8, 2.0, 1.2, 0.5, 1], [9.6, -0.9, 2.2, 2.0, 1, 0.6, 1], [-9.4, -1.0, 0.6, 2.4, 1, 0.5, 1], [11.5, -1.2, -1.2, 1.6, 1, 0.6, 1],
+    [-11.8, -1.1, -2.8, 1.8, 1, 0.6, 1.2], [0.5, -0.9, -6.6, 3.4, 1.3, 0.6, 1]].forEach(function (a, i) { rock(a[0], a[1], a[2], a[3], a[4], a[5], a[6], i > 5 && i % 2 ? wetMat : rockMat); });
+
+  // plaster and stone, painted: a cream tower with two lacquer bands, stains running down from the gallery
+  function towerCanvas() {
+    var W = 512, H = 1024, c = mkCanvas(W, H), g = c.getContext("2d"), r = rnd(5);
+    g.fillStyle = "#cfc4b2"; g.fillRect(0, 0, W, H);
+    for (var i = 0; i < 1400; i++) { g.fillStyle = "rgba(" + (r() < 0.5 ? "60,50,40," : "255,250,240,") + (0.03 + r() * 0.05) + ")"; g.fillRect(r() * W, r() * H, 2 + r() * 10, 1 + r() * 4); }
+    for (i = 0; i < 40; i++) { var x = r() * W, w = 2 + r() * 8, gr = g.createLinearGradient(0, 0, 0, H * (0.2 + r() * 0.5)); gr.addColorStop(0, "rgba(50,40,30,.22)"); gr.addColorStop(1, "rgba(50,40,30,0)"); g.fillStyle = gr; g.fillRect(x, 0, w, H); }
+    // lathe v runs bottom (1) to top (0) in canvas terms
+    [[0.62, 0.075], [0.3, 0.075]].forEach(function (b) { g.fillStyle = "#8a2414"; g.fillRect(0, b[0] * H, W, b[1] * H); g.fillStyle = "rgba(0,0,0,.18)"; g.fillRect(0, (b[0] + b[1]) * H - 4, W, 4); g.fillStyle = "rgba(240,190,120,.35)"; g.fillRect(0, b[0] * H, W, 2); });
+    g.fillStyle = "#3a3026"; g.fillRect(0, H * 0.965, W, H * 0.035);
     return c;
   }
-  var dish = lathe([[0, 0], [0.13, 0], [0.16, 0.02], [0.165, 0.03], [0.15, 0.025], [0, 0.02]], 32, M.brass, DESK.x + 0.95, deskTop, DESK.z - 0.05);
-  candle(DESK.x + 0.92, deskTop + 0.02, DESK.z - 0.08, 0.26, room, 0.1);
-  candle(DESK.x + 1.0, deskTop + 0.02, DESK.z, 0.17, room, 0.6);
-  candle(DESK.x + 0.99, deskTop + 0.02, DESK.z - 0.13, 0.11, room, 0.33);
-  candle(DESK.x - 1.12, deskTop, DESK.z - 0.08, 0.14, room, 0.85);
-  // a tall brass candle stand at the right of the cabinet, so the far drawers read
-  var STAND = { x: CAB.x1 + 0.22, z: CAB.z + CAB.d + 0.95 };
-  (function () {
-    var g = new THREE.Group(); g.position.set(STAND.x, 0, STAND.z); room.add(g);
-    lathe([[0, 0], [0.17, 0], [0.17, 0.02], [0.12, 0.05], [0.05, 0.09], [0.03, 0.13], [0, 0.13]], 28, M.brass, 0, 0, 0, g);
-    cyl(0.016, 0.02, 1.42, 12, M.brass, 0, 0.13 + 0.71, 0, g);
-    mesh(geo(new THREE.SphereGeometry(0.04, 16, 12)), M.brass, 0, 0.72, 0, g);
-    mesh(geo(new THREE.SphereGeometry(0.03, 16, 12)), M.brass, 0, 1.18, 0, g);
-    lathe([[0, 0], [0.025, 0], [0.11, 0.03], [0.125, 0.05], [0.115, 0.05], [0.02, 0.025], [0, 0.025]], 28, M.brass, 0, 1.53, 0, g);
-    candle(0, 1.56, 0, 0.2, g, 0.71);
-  })();
-  var standLight = new THREE.PointLight(0xff9c4a, 2.0, 0, 2); standLight.position.set(STAND.x, 1.86, STAND.z); room.add(standLight);
-  var candleLight = new THREE.PointLight(0xff9a48, 2.4, 0, 2); candleLight.position.set(DESK.x + 0.95, deskTop + 0.36, DESK.z - 0.05); room.add(candleLight);
-  var candleLight2 = new THREE.PointLight(0xff8a3a, 0.9, 0, 2); candleLight2.position.set(DESK.x - 1.12, deskTop + 0.24, DESK.z - 0.08); room.add(candleLight2);
-
-  /* ---- the register, open on the desk: every proof is a line in it ---- */
-  var LEDGER = { x: DESK.x - 0.42, z: DESK.z + 0.06, w: 0.74, d: 0.5, ry: 0.08 };
-  var ledgerC = mkCanvas(1536, 1024), ledgerT = texOf(ledgerC, true), ledgerBase = (function () {
-    var c = mkCanvas(1536, 1024), q = c.getContext("2d"); q.drawImage(paperCanvas(1536, 1024, 13, "#dac79c"), 0, 0);
-    q.fillStyle = "rgba(0,0,0,.28)"; q.fillRect(764, 0, 8, 1024);
-    var sh = q.createLinearGradient(700, 0, 836, 0); sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(0.5, "rgba(60,30,10,.35)"); sh.addColorStop(1, "rgba(0,0,0,0)"); q.fillStyle = sh; q.fillRect(700, 0, 136, 1024);
+  function towerGlow() {
+    var W = 512, H = 1024, c = mkCanvas(W, H), g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+    // small arched windows facing the harbour, u = 0 faces the camera (and wraps)
+    [[0.02, 0.8], [0.97, 0.52], [0.03, 0.2]].forEach(function (w) { [w[0] * W, w[0] * W - W, w[0] * W + W].forEach(function (x) { g.fillStyle = "#ffb060"; g.fillRect(x - 9, w[1] * H - 24, 18, 36); g.beginPath(); g.arc(x, w[1] * H - 24, 9, PI, 0); g.fill(); }); });
     return c;
-  })();
-  var LROWS = 16, LROW0 = 210, LROWH = 46, ledgerRow = 11;
-  function drawLedger(entry) {
-    var q = ledgerC.getContext("2d"), r = rnd(8); q.drawImage(ledgerBase, 0, 0);
-    for (var pg = 0; pg < 2; pg++) {
-      var x0 = pg * 768 + 64, x1 = x0 + 640;
-      q.fillStyle = "#5a1a0e"; q.textAlign = "left"; q.font = '600 34px "EB Garamond", Georgia, serif';
-      q.fillText(pg ? "OF SHIPS AND THEIR KEEPERS" : "REGISTER", x0, 112);
-      q.fillStyle = "rgba(90,26,14,.75)"; q.fillRect(x0, 130, 640, 3); q.fillRect(x0, 138, 640, 1);
-      q.font = '600 19px "EB Garamond", Georgia, serif'; q.fillStyle = "rgba(60,30,14,.8)";
-      ["No.", "WALLET", "LEVEL", "SEALS", "UNTIL"].forEach(function (h, i) { q.fillText(h, x0 + [0, 70, 380, 470, 560][i], 182); });
-      q.strokeStyle = "rgba(120,40,20,.35)"; q.lineWidth = 1.2;
-      [62, 370, 460, 550].forEach(function (cx) { q.beginPath(); q.moveTo(x0 + cx, 160); q.lineTo(x0 + cx, LROW0 + LROWS * LROWH - 20); q.stroke(); });
-      for (var i = 0; i < LROWS; i++) {
-        var y = LROW0 + i * LROWH; q.strokeStyle = "rgba(60,80,120,.22)"; q.beginPath(); q.moveTo(x0, y + 12); q.lineTo(x1, y + 12); q.stroke();
-        var idx = pg * LROWS + i;
-        if (pg === 1 && i >= ledgerRow) continue;
-        // a hand-written entry: a number, a scrawled address, a level, three little seals, a date
-        q.fillStyle = "rgba(40,24,14,.75)"; q.font = 'italic 22px "EB Garamond", Georgia, serif'; q.fillText(String(310 + idx), x0 + 6, y);
-        q.strokeStyle = "rgba(36,22,14," + (0.5 + r() * 0.3).toFixed(2) + ")"; q.lineWidth = 2;
-        q.beginPath(); var wx = x0 + 74; q.moveTo(wx, y - 4);
-        for (var k = 0; k < 26; k++) { wx += 8 + r() * 3; q.lineTo(wx, y - 4 + (r() - 0.5) * 12); } q.stroke();
-        q.fillText("L" + (r() < 0.7 ? 1 : 2), x0 + 400, y);
-        for (var s = 0; s < 3; s++) { if (s === 2 && r() < 0.5) continue; q.fillStyle = "rgba(150,30,14,.75)"; q.beginPath(); q.arc(x0 + 486 + s * 18, y - 8, 6, 0, 2 * PI); q.fill(); }
-        q.fillStyle = "rgba(40,24,14,.7)"; q.fillText((1 + Math.floor(r() * 28)) + " Jan", x0 + 568, y);
-      }
-    }
-    if (entry) {
-      var x2 = 768 + 64, y2 = LROW0 + ledgerRow * LROWH;
-      q.fillStyle = "#7a1608"; q.font = 'italic 600 23px "EB Garamond", Georgia, serif'; q.fillText(String(310 + LROWS + ledgerRow), x2 + 6, y2);
-      q.font = '500 21px "JetBrains Mono", ui-monospace, monospace'; q.fillText(entry.who || "", x2 + 74, y2);
-      q.font = 'italic 600 23px "EB Garamond", Georgia, serif'; q.fillText(entry.level ? "L" + entry.level : "", x2 + 400, y2);
-      for (var s2 = 0; s2 < (entry.seals || 0); s2++) { q.beginPath(); q.arc(x2 + 486 + s2 * 18, y2 - 8, 6, 0, 2 * PI); q.fill(); }
-      if (entry.until) q.fillText(entry.until, x2 + 568, y2);
-    }
-    ledgerT.needsUpdate = true;
   }
-  (function () {
-    var g = new THREE.Group(); g.position.set(LEDGER.x, deskTop, LEDGER.z); g.rotation.y = LEDGER.ry; room.add(g); LEDGER.g = g;
-    var pgG = geo(new THREE.PlaneGeometry(LEDGER.w, LEDGER.d, 32, 1)), p = pgG.attributes.position;
-    for (var i = 0; i < p.count; i++) { var x = p.getX(i), u = Math.abs(x) / (LEDGER.w / 2); p.setZ(i, 0.042 * Math.sin(Math.min(1, u) * PI * 0.5) * (1 - u) * 1.6 + 0.02 * (1 - u * u) + 0.008); }
-    pgG.computeVertexNormals();
-    var pages = mesh(pgG, std({ map: ledgerT, roughness: 0.92 }), 0, 0.03, 0, g); pages.rotation.x = -PI / 2;
-    box(LEDGER.w + 0.05, 0.03, LEDGER.d + 0.04, std({ color: 0x3a1008, roughness: 0.55, map: darkT }), 0, 0.015, 0, g);
-    // the page block under the open pages, and a ribbon
-    box(LEDGER.w - 0.02, 0.022, LEDGER.d - 0.01, M.paper, 0, 0.036, 0, g);
-    var rib = box(0.018, 0.002, 0.2, std({ color: 0x9a1a0c, roughness: 0.6 }), 0.02, 0.006, LEDGER.d / 2 + 0.08, g); rib.rotation.y = 0.2;
-    // a warm line of light that finds the wallet's row
-    var hl = mesh(geo(new THREE.PlaneGeometry(0.31, 0.024)), keep(new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })), LEDGER.w / 4 - 0.004, 0.068, -LEDGER.d / 2 + (LROW0 + ledgerRow * LROWH - 8) / 1024 * LEDGER.d, g, true);
-    hl.rotation.x = -PI / 2; LEDGER.hl = hl;
-  })();
+  function tex(c, srgb) { var t = keep(new THREE.CanvasTexture(c)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+  var towerMat = std({ map: tex(towerCanvas(), true), emissiveMap: tex(towerGlow(), true), emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.85 });
+  var stoneMat = std({ color: 0x4a4038, roughness: 0.9 });
+  var ironMat = std({ color: 0x141414, roughness: 0.5, metalness: 0.7 });
+  var brassMat = std({ color: 0xb58a42, roughness: 0.32, metalness: 0.9 });
+  var roofMat = std({ color: 0x1c2a25, roughness: 0.45, metalness: 0.55 });
+  var lacquer = std({ color: 0x7a1d10, roughness: 0.45, metalness: 0.1 });
 
-  /* ---- the certificate: what the wallet gets, with a place for each signer's seal ---- */
-  var CERT = { x: DESK.x + 0.32, z: DESK.z + 0.1, w: 0.36, h: 0.48, ry: -0.14 };
-  var certC = mkCanvas(768, 1024), certT = texOf(certC, true), certBase = paperCanvas(768, 1024, 29, "#e2d1a8");
-  var SEALUV = [[0.24, 0.815], [0.5, 0.815], [0.76, 0.815]], STAMPUV = [0.72, 0.58];
-  var certData = {};
-  function drawCert(d) {
-    d = d || certData; certData = d;
-    var q = certC.getContext("2d"); q.drawImage(certBase, 0, 0);
-    q.strokeStyle = "rgba(150,34,16,.8)"; q.lineWidth = 6; q.strokeRect(30, 30, 708, 964); q.strokeStyle = "rgba(170,130,60,.9)"; q.lineWidth = 2; q.strokeRect(44, 44, 680, 936);
-    [[44, 44], [724, 44], [44, 980], [724, 980]].forEach(function (c) { q.fillStyle = "rgba(150,34,16,.85)"; q.beginPath(); q.arc(c[0], c[1], 9, 0, 2 * PI); q.fill(); });
-    q.textAlign = "center"; q.fillStyle = "#5a1a0e"; q.font = '600 28px "EB Garamond", Georgia, serif'; q.fillText("HARBOUR OF ME NETWORK", 384, 112);
-    q.fillStyle = "#24160e"; q.font = '600 62px "EB Garamond", Georgia, serif'; q.fillText("Certificate", 384, 190);
-    q.font = 'italic 30px "EB Garamond", Georgia, serif'; q.fillStyle = "#3a2618"; q.fillText("of a real person behind this wallet", 384, 236);
-    q.fillStyle = "rgba(150,34,16,.7)"; q.fillRect(184, 262, 400, 2);
-    q.textAlign = "left"; q.font = '600 19px "EB Garamond", Georgia, serif'; q.fillStyle = "rgba(90,40,20,.85)";
-    var rows = [["WALLET", d.who || "awaiting a wallet"], ["ME ID", d.level ? "Level " + d.level + (d.level >= 2 ? ", Advanced" : ", Real person") : "not yet read"], ["VALID UNTIL", d.until || "set when recorded"], ["ASKED BY", d.app || "any Solidity app"]];
-    rows.forEach(function (rw, i) {
-      var y = 330 + i * 92; q.font = '600 19px "EB Garamond", Georgia, serif'; q.fillStyle = "rgba(90,40,20,.85)"; q.fillText(rw[0], 92, y);
-      q.font = (i === 0 ? '500 27px "JetBrains Mono", ui-monospace, monospace' : 'italic 34px "EB Garamond", Georgia, serif'); q.fillStyle = "#24160e"; q.fillText(rw[1], 92, y + 40);
-      q.fillStyle = "rgba(90,40,20,.25)"; q.fillRect(92, y + 56, 584, 1);
-    });
-    q.textAlign = "center"; q.font = '600 17px "EB Garamond", Georgia, serif';
-    ["RENDER", "CLOUDFLARE", "VERCEL"].forEach(function (n, i) {
-      var cx = SEALUV[i][0] * 768, cy = SEALUV[i][1] * 1024;
-      q.strokeStyle = "rgba(120,40,20,.45)"; q.lineWidth = 2; q.setLineDash([5, 5]); q.beginPath(); q.arc(cx, cy, 60, 0, 2 * PI); q.stroke(); q.setLineDash([]);
-      q.fillStyle = "rgba(90,40,20,.85)"; q.fillText(n, cx, cy + 92);
-    });
-    q.font = 'italic 22px "EB Garamond", Georgia, serif'; q.fillStyle = "#3a2618"; q.fillText("Two of three seals make it good.", 384, 960);
-    if (d.stamped) {
-      q.save(); q.translate(STAMPUV[0] * 768, STAMPUV[1] * 1024); q.rotate(-0.12); q.globalAlpha = 0.9;
-      q.fillStyle = "rgba(170,28,14,.9)"; q.fillRect(-82, -82, 164, 164); q.fillStyle = "#efdcb6"; q.fillRect(-71, -71, 142, 142); q.fillStyle = "rgba(170,28,14,.94)"; q.fillRect(-64, -64, 128, 128);
-      q.fillStyle = "#efdcb6"; q.textBaseline = "middle"; q.font = '54px "Ma Shan Zheng", "Noto Serif CJK SC", serif'; q.fillText("登", -28, -26); q.fillText("記", 28, -26);
-      q.font = '600 17px "EB Garamond", Georgia, serif'; q.fillText("ME TESTNET", 0, 34); q.restore();
-    }
-    certT.needsUpdate = true;
-  }
-  var certG = new THREE.Group(); certG.position.set(CERT.x, deskTop + 0.004, CERT.z); certG.rotation.y = CERT.ry; room.add(certG);
-  var certSheet = mesh(geo(new THREE.PlaneGeometry(CERT.w, CERT.h)), std({ map: certT, roughness: 0.88, emissive: 0xffd8a0, emissiveMap: certT, emissiveIntensity: 0 }), 0, 0, 0, certG);
-  certSheet.rotation.x = -PI / 2; certSheet.castShadow = false;
-  function onCert(u, v, y, out) { return out.set((u - 0.5) * CERT.w, y, (v - 0.5) * CERT.h); }
-  // the three seals: dull until a signer is asked, then red wax that glows as it sets
-  var SEALS = [];
-  (function () {
-    var waxG = geo(new THREE.LatheGeometry([[0, 0], [0.034, 0], [0.039, 0.003], [0.04, 0.008], [0.034, 0.012], [0.022, 0.013], [0, 0.011]].map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 28));
-    var ringG = geo(new THREE.TorusGeometry(0.018, 0.0022, 6, 28)), tmp = V3(0, 0, 0);
-    for (var i = 0; i < 3; i++) {
-      var m = std({ color: 0x6e1208, roughness: 0.3, metalness: 0.05, emissive: 0xc8300e, emissiveIntensity: 0 });
-      var g = new THREE.Group(); onCert(SEALUV[i][0], SEALUV[i][1], 0.001, tmp); g.position.copy(tmp); certG.add(g);
-      var w = mesh(waxG, m, 0, 0, 0, g); var rg = mesh(ringG, m, 0, 0.0125, 0, g); rg.rotation.x = PI / 2;
-      g.rotation.y = i * 1.3; g.scale.setScalar(0.001);
-      SEALS.push({ g: g, m: m, st: "idle", k: 0, glow: 0, t0: 0 });
-    }
-  })();
-  var sealLight = new THREE.PointLight(0xff6a30, 0, 1.2, 2); certG.add(sealLight); sealLight.position.set(0, 0.12, (SEALUV[1][1] - 0.5) * CERT.h);
-  // the brass stamp on its ink pad, which comes down once the proof is recorded
-  var STAMP = { home: V3(DESK.x + 0.7, deskTop, DESK.z + 0.32), t0: 0, done: false };
-  (function () {
-    box(0.15, 0.022, 0.11, M.dark, STAMP.home.x, deskTop + 0.011, STAMP.home.z);
-    box(0.13, 0.004, 0.09, std({ color: 0x6a0e06, roughness: 0.8 }), STAMP.home.x, deskTop + 0.024, STAMP.home.z).castShadow = false;
-    var g = new THREE.Group(); room.add(g); STAMP.g = g;
-    box(0.07, 0.028, 0.07, M.brass, 0, 0.014, 0, g);
-    lathe([[0, 0], [0.03, 0], [0.018, 0.03], [0.012, 0.07], [0.02, 0.1], [0.028, 0.13], [0.02, 0.16], [0, 0.165]], 24, std({ color: 0x3a1a0c, roughness: 0.4, map: darkT }), 0, 0.028, 0, g);
-    STAMP.rest = V3(STAMP.home.x, deskTop + 0.026, STAMP.home.z); g.position.copy(STAMP.rest);
-  })();
-  var stampFlash = new THREE.PointLight(0xffb070, 0, 1.4, 2); room.add(stampFlash);
-  // ink, a quill, and the ship this certificate is for: a model junk on a stand
-  (function () {
-    var x = DESK.x - 1.0, z = DESK.z + 0.28;
-    lathe([[0, 0], [0.045, 0], [0.05, 0.02], [0.048, 0.05], [0.025, 0.06], [0.02, 0.075], [0, 0.075]], 24, phys({ color: 0x101820, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.9 }), x, deskTop, z);
-    var quill = new THREE.Group(); quill.position.set(x + 0.01, deskTop + 0.06, z); quill.rotation.set(0.15, 0.4, -0.55); room.add(quill);
-    cyl(0.0025, 0.0015, 0.3, 6, std({ color: 0xd8c8a8, roughness: 0.6 }), 0, 0.15, 0, quill);
-    var vane = mesh(geo(new THREE.PlaneGeometry(0.045, 0.22)), std({ color: 0xe8dcc8, roughness: 0.8, side: THREE.DoubleSide }), 0.012, 0.19, 0, quill); vane.rotation.y = 0.3;
-  })();
-  // the patient: a model junk on a stand
-  (function () {
-    var g = new THREE.Group(); g.position.set(DESK.x - 0.86, deskTop + 0.06, DESK.z - 0.34); g.rotation.y = 0.35; g.scale.setScalar(0.9); room.add(g);
-    box(0.36, 0.02, 0.1, M.dark, 0, -0.04, 0, g); [-0.1, 0.1].forEach(function (x) { box(0.015, 0.05, 0.06, M.dark, x, -0.015, 0, g); });
-    var s = new THREE.Shape(); s.moveTo(-0.24, 0.07); s.quadraticCurveTo(-0.2, -0.01, -0.06, -0.02); s.lineTo(0.12, -0.02); s.quadraticCurveTo(0.22, -0.01, 0.27, 0.1); s.lineTo(0.2, 0.06); s.lineTo(-0.16, 0.05); s.lineTo(-0.24, 0.07);
-    var hull = mesh(geo(new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 2 })), std({ color: 0x4a2a16, roughness: 0.6, map: darkT }), 0, 0, -0.04, g);
-    var sailC = mkCanvas(128, 256), sq = sailC.getContext("2d"); sq.fillStyle = "#8a2a12"; sq.fillRect(0, 0, 128, 256); sq.strokeStyle = "rgba(20,8,4,.8)"; sq.lineWidth = 3; for (var y = 18; y < 256; y += 30) { sq.beginPath(); sq.moveTo(0, y); sq.lineTo(128, y - 8); sq.stroke(); }
-    var sailM = std({ map: texOf(sailC, true), roughness: 0.8, side: THREE.DoubleSide });
-    [[-0.13, 0.2, 0.11], [0.02, 0.27, 0.15], [0.16, 0.18, 0.1]].forEach(function (m) {
-      cyl(0.004, 0.005, m[1] + 0.04, 6, M.dark, m[0], 0.06 + (m[1] + 0.04) / 2, 0, g);
-      var sp = mesh(geo(new THREE.PlaneGeometry(m[2], m[1] * 0.8)), sailM, m[0] - m[2] * 0.35, 0.09 + m[1] * 0.45, 0.004, g); sp.rotation.y = 0.15;
-    });
-  })();
+  var BASE = 2.4, TOP = 16.2;
+  cyl(3.1, 3.4, 1.6, 40, stoneMat, 0, BASE - 0.8 + 0.01, 0);
+  lathe([[2.35, 0], [2.3, 0.3], [2.18, 0.6], [1.62, TOP - BASE - 0.1], [1.7, TOP - BASE]], 64, towerMat, 0, BASE, 0);
+  // the door, toward the harbour
+  var door = mesh(geo(new THREE.PlaneGeometry(0.95, 1.9)), lacquer, 0, BASE + 0.95, 2.315); door.rotation.x = -0.035;
+  // gallery: corbels, deck, rail
+  var GAL = TOP + 0.05;
+  for (var ci = 0; ci < 20; ci++) { var a = ci / 20 * PI * 2, cb = mesh(geo(new THREE.BoxGeometry(0.16, 0.5, 0.55)), stoneMat, Math.sin(a) * 1.85, GAL - 0.3, Math.cos(a) * 1.85); cb.rotation.y = a; }
+  cyl(2.45, 2.3, 0.22, 64, stoneMat, 0, GAL, 0);
+  var rail = mesh(geo(new THREE.TorusGeometry(2.36, 0.035, 6, 72)), ironMat, 0, GAL + 0.95, 0); rail.rotation.x = PI / 2;
+  var rail2 = mesh(geo(new THREE.TorusGeometry(2.36, 0.022, 6, 72)), ironMat, 0, GAL + 0.5, 0); rail2.rotation.x = PI / 2;
+  for (ci = 0; ci < 28; ci++) { a = ci / 28 * PI * 2; cyl(0.022, 0.022, 0.95, 6, ironMat, Math.sin(a) * 2.36, GAL + 0.55, Math.cos(a) * 2.36); }
+  // the lantern room: brass frame, glass, the great lamp inside, a pagoda roof
+  var LR = GAL + 0.11, LH = 2.1, LAMP = V3(0, LR + LH * 0.5, 0);
+  cyl(1.4, 1.45, 0.4, 32, lacquer, 0, LR + 0.2, 0);
+  var glassMat = keep(new THREE.MeshStandardMaterial({ color: 0x0c1418, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.32, emissive: 0xffb257, emissiveIntensity: 0, depthWrite: false }));
+  var glass = cyl(1.26, 1.26, LH - 0.4, 32, glassMat, 0, LR + 0.4 + (LH - 0.4) / 2, 0, null, true); glass.renderOrder = 2;
+  for (ci = 0; ci < 10; ci++) { a = ci / 10 * PI * 2; var mu = mesh(geo(new THREE.BoxGeometry(0.06, LH - 0.4, 0.06)), brassMat, Math.sin(a) * 1.27, LR + 0.4 + (LH - 0.4) / 2, Math.cos(a) * 1.27); mu.rotation.y = a; }
+  var ring = mesh(geo(new THREE.TorusGeometry(1.27, 0.04, 6, 48)), brassMat, 0, LR + 1.05, 0); ring.rotation.x = PI / 2;
+  var lens = cyl(0.42, 0.42, 1.1, 24, keep(new THREE.MeshStandardMaterial({ color: 0x6a5a40, roughness: 0.1, metalness: 0.4, emissive: 0xffc070, emissiveIntensity: 0 })), 0, LAMP.y, 0);
+  var coreMat = hot(0xffd08a, 0.2), core = mesh(geo(new THREE.SphereGeometry(0.26, 20, 14)), coreMat, 0, LAMP.y, 0);
+  var RT0 = LR + LH;
+  lathe([[2.15, 0.32], [2.0, 0.12], [1.62, 0.3], [1.1, 0.82], [0.55, 1.32], [0.16, 1.68], [0.0, 1.74]], 48, roofMat, 0, RT0, 0);
+  mesh(geo(new THREE.SphereGeometry(0.16, 16, 10)), brassMat, 0, RT0 + 1.86, 0);
+  cyl(0.02, 0.04, 0.9, 6, brassMat, 0, RT0 + 2.35, 0);
+  // the eaves' tips curl up, with a small bell at each
+  for (ci = 0; ci < 8; ci++) { a = ci / 8 * PI * 2 + PI / 8; var tip = mesh(geo(new THREE.ConeGeometry(0.07, 0.42, 6)), roofMat, Math.sin(a) * 2.2, RT0 + 0.48, Math.cos(a) * 2.2); tip.rotation.set(Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6); mesh(geo(new THREE.SphereGeometry(0.06, 8, 6)), brassMat, Math.sin(a) * 2.12, RT0 + 0.15, Math.cos(a) * 2.12); }
 
-  /* ---- a red paper lantern hanging at the left, and dried herbs from the beam ---- */
-  var paperLantern = new THREE.Group(); paperLantern.position.set(-3.1, 3.6, -1.6); room.add(paperLantern);
-  (function () {
-    var lm = std({ color: 0x8a1a0c, emissive: 0xff3a14, emissiveIntensity: 1.6, roughness: 0.8, transparent: true, opacity: 0.96 });
-    var l = lathe([[0, -0.3], [0.16, -0.28], [0.26, -0.15], [0.29, 0], [0.26, 0.15], [0.16, 0.28], [0, 0.3]], 28, lm, 0, 0, 0, paperLantern); l.castShadow = false;
-    cyl(0.12, 0.12, 0.05, 20, M.gold, 0, 0.31, 0, paperLantern); cyl(0.12, 0.12, 0.05, 20, M.gold, 0, -0.31, 0, paperLantern);
-    cyl(0.004, 0.004, RM.h - 3.6 - 0.33, 4, M.iron, 0, 0.33 + (RM.h - 3.6 - 0.33) / 2, 0, paperLantern);
-    for (var t = 0; t < 7; t++) cyl(0.004, 0.004, 0.22, 3, std({ color: 0xb8301a, roughness: 0.9 }), (t - 3) * 0.012, -0.45, 0, paperLantern);
-  })();
-  var redLight = new THREE.PointLight(0xff4a20, 1.6, 0, 2); redLight.position.copy(paperLantern.position); room.add(redLight);
-  /* ================= light ================= */
-  var hemi = new THREE.HemisphereLight(0x3a4a70, 0x1a0e08, 0.32); scene.add(hemi);
-  var MOON = { to: V3(DESK.x + 0.4, 0, DESK.z + 1.4) }; MOON.from = V3(WIN.x, WIN.y, RM.z0 - 0.17).sub(MOON.to).multiplyScalar(1.8).add(V3(WIN.x, WIN.y, RM.z0 - 0.17));
-  var moon = new THREE.SpotLight(0x9ab4ff, 320, 0, 0.26, 0.5, 2);
-  moon.position.copy(MOON.from); moon.target.position.copy(MOON.to); room.add(moon); room.add(moon.target);
-  moon.castShadow = true; moon.shadow.autoUpdate = false; moon.shadow.needsUpdate = true; moon.shadow.mapSize.set(2048, 2048); moon.shadow.camera.near = 4; moon.shadow.camera.far = 22; moon.shadow.bias = -0.0003; moon.shadow.normalBias = 0.015;
-  var fill = new THREE.PointLight(0xff8a50, 1.1, 0, 2); fill.position.set(-1.6, 2.2, 2.4); room.add(fill);
+  // the keeper's house on the rocks beside the tower: whitewashed, a dark tiled roof, one window toward us
+  var house = new THREE.Group(); house.position.set(-5.6, 2.1, 1.2); house.rotation.y = 0.35; scene.add(house);
+  var wall = std({ color: 0xbdb3a2, roughness: 0.9 });
+  mesh(geo(new THREE.BoxGeometry(4.2, 2.6, 3.0)), wall, 0, 1.3, 0, house);
+  var rg = new THREE.BufferGeometry();
+  rg.setAttribute("position", new THREE.Float32BufferAttribute([-2.5, 2.5, 1.85, 2.5, 2.5, 1.85, 2.5, 4.0, 0, -2.5, 2.5, 1.85, 2.5, 4.0, 0, -2.5, 4.0, 0, -2.5, 2.5, -1.85, -2.5, 4.0, 0, 2.5, 4.0, 0, -2.5, 2.5, -1.85, 2.5, 4.0, 0, 2.5, 2.5, -1.85], 3)); rg.computeVertexNormals(); geo(rg);
+  var roof = new THREE.Mesh(rg, keep(new THREE.MeshStandardMaterial({ color: 0x1a1714, roughness: 0.7, side: THREE.DoubleSide }))); house.add(roof);
+  var gable = new THREE.BufferGeometry(); gable.setAttribute("position", new THREE.Float32BufferAttribute([-2.1, 2.6, 0, 2.1, 2.6, 0, 0, 3.9, 0], 3)); gable.computeVertexNormals(); geo(gable);
+  [1.5, -1.5].forEach(function (z) { var gm = new THREE.Mesh(gable, wall); gm.position.z = z; if (z < 0) gm.rotation.y = PI; house.add(gm); });
+  var winMat = hot(0xffa850, 0.05), win = mesh(geo(new THREE.PlaneGeometry(0.8, 0.9)), winMat, 0.6, 1.45, 1.505, house);
+  mesh(geo(new THREE.BoxGeometry(0.05, 0.9, 0.02)), ironMat, 0.6, 1.45, 1.52, house); mesh(geo(new THREE.BoxGeometry(0.8, 0.05, 0.02)), ironMat, 0.6, 1.45, 1.52, house);
+  mesh(geo(new THREE.PlaneGeometry(0.85, 1.7)), lacquer, -1.0, 0.85, 1.505, house);
+  var winLight = new THREE.PointLight(0xffa050, 0, 12, 2); winLight.position.set(0.6, 1.45, 2.2); house.add(winLight);
 
-  /* ---- the moonbeam: marched through the room, shaped by the lattice ---- */
-  var depthRT = keep(new THREE.WebGLRenderTarget(8, 8, { depthBuffer: true })), depthMat = keep(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
-  var BMIN = V3(WIN.x - 2.6, 0.01, RM.z0 + 0.02), BMAX = V3(WIN.x + 2.4, WIN.y + WIN.r + 0.2, DESK.z + 3.6);
+  /* ================= the three signers' lamps on the gallery ================= */
+  var glowTex = (function () { var c = mkCanvas(128, 128), g = c.getContext("2d"), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.18, "rgba(255,255,255,.55)"); gr.addColorStop(0.45, "rgba(255,255,255,.12)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return tex(c, true); })();
+  function glowSprite(col) { var s = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))); s.renderOrder = 5; return s; }
+  var LAMPS = [], C_ASK = new THREE.Color(0xffa040), C_OK = new THREE.Color(0xffd27a), C_BAD = new THREE.Color(0xa0302a), C_OFF = new THREE.Color(0x8a4a1c);
+  [-0.62, 0, 0.62].forEach(function (ang, i) {
+    var g = new THREE.Group(), R = 2.02; g.position.set(Math.sin(ang) * R, GAL + 0.11, Math.cos(ang) * R); g.rotation.y = ang; scene.add(g);
+    cyl(0.2, 0.24, 0.12, 12, brassMat, 0, 0.06, 0, g);
+    var gm = keep(new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.55, emissive: 0xffc070, emissiveIntensity: 0 }));
+    cyl(0.17, 0.17, 0.42, 16, gm, 0, 0.33, 0, g, true);
+    for (var k = 0; k < 4; k++) { var b = mesh(geo(new THREE.BoxGeometry(0.025, 0.44, 0.025)), brassMat, Math.sin(k * PI / 2 + PI / 4) * 0.175, 0.33, Math.cos(k * PI / 2 + PI / 4) * 0.175, g); }
+    var cap = mesh(geo(new THREE.ConeGeometry(0.24, 0.2, 12)), roofMat, 0, 0.64, 0, g);
+    var hd = mesh(geo(new THREE.TorusGeometry(0.07, 0.015, 6, 16)), brassMat, 0, 0.8, 0, g);
+    var cm = hot(0xffffff, 1), cc = mesh(geo(new THREE.SphereGeometry(0.075, 12, 8)), cm, 0, 0.33, 0, g); cm.color.copy(C_OFF);
+    var sp = glowSprite(0xffc070); sp.position.set(0, 0.36, 0); sp.scale.setScalar(0.001); g.add(sp);
+    var L = new THREE.PointLight(0xffb060, 0, 9, 2); L.position.set(0, 0.36, 0.25); g.add(L);
+    LAMPS.push({ g: g, gm: gm, cm: cm, sp: sp, L: L, st: "idle", t0: 0, k: 0, col: C_OFF.clone(), w: V3(0, 0, 0) });
+  });
+
+  /* ================= the great lamp and its beam ================= */
+  var mainLight = new THREE.PointLight(0xffc070, 0, 40, 2); mainLight.position.copy(LAMP); scene.add(mainLight);
+  var flare = glowSprite(0xffd090); flare.position.copy(LAMP); flare.scale.setScalar(0.001); scene.add(flare);
   var beamMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uL: { value: MOON.from }, uWin: { value: V3(WIN.x, WIN.y, RM.z0 - 0.17) }, uR: { value: LAT.R }, tLat: { value: LAT.tex }, uBMin: { value: BMIN }, uBMax: { value: BMAX },
-      uCol: { value: new THREE.Color(0.32, 0.44, 0.85) }, uTime: { value: 0 }, uAmt: { value: 0.085 }, tDepth: { value: depthRT.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uNF: { value: new THREE.Vector2(0.05, 60) }, uFwd: { value: V3(0, 0, -1) } },
-    vertexShader: "varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }",
-    fragmentShader: "#include <packing>\nuniform vec3 uL; uniform vec3 uWin; uniform float uR; uniform sampler2D tLat; uniform vec3 uBMin; uniform vec3 uBMax; uniform vec3 uCol; uniform float uTime; uniform float uAmt;\n" +
-      "uniform sampler2D tDepth; uniform vec2 uRes; uniform vec2 uNF; uniform vec3 uFwd; varying vec3 vW;\n" +
-      "float h3(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }\n" +
-      "float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x), mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y), mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x), mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y), f.z); }\n" +
-      "float lat(vec2 q){ vec2 uv = q/(2.*uR) + .5; if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return 0.; return texture2D(tLat, uv).r; }\n" +
-      "float dens(vec3 p){ if (p.z < uWin.z+.2 || p.y < 0.) return 0.; vec3 d = p - uL; float t = (uWin.z - uL.z)/d.z; vec2 q = (uL + d*t).xy - uWin.xy; float m = lat(q);\n" +
-      " float fall = exp(-distance(p, uWin)*.24); float nz = .55 + .45*n3(p*2.3 + vec3(0., uTime*.06, uTime*.04)); return m*fall*nz; }\n" +
-      "void main(){ vec3 ro = cameraPosition, rd = normalize(vW - ro); vec3 inv = 1./rd; vec3 a0 = (uBMin-ro)*inv, a1 = (uBMax-ro)*inv; vec3 tn = min(a0,a1), tx = max(a0,a1);\n" +
-      " float a = max(max(tn.x,tn.y),max(tn.z,0.)), b = min(min(tx.x,tx.y),tx.z);\n" +
-      " vec2 suv = gl_FragCoord.xy/uRes; float vz = perspectiveDepthToViewZ(unpackRGBAToDepth(texture2D(tDepth, suv)), uNF.x, uNF.y); b = min(b, -vz/max(dot(rd,uFwd),1e-3));\n" +
-      " if (b <= a) discard; float st = (b-a)/28., j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)) + uTime*7.)*43758.5453)*st, acc = 0.;\n" +
-      " for (int i = 0; i < 28; i++) acc += dens(ro + rd*(a + j + st*float(i)));\n" +
-      " gl_FragColor = vec4(uCol*acc*st*uAmt, 1.); }",
-    side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+    uniforms: { uI: { value: 0 } },
+    vertexShader: "varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }",
+    fragmentShader: "uniform float uI; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float al = 1. - vUv.y; float e = pow(abs(dot(normalize(vN), normalize(vV))), 2.2);\n" +
+      " float a = e * exp(-al*3.2) * smoothstep(0., .02, al) * uI; gl_FragColor = vec4(vec3(1.,.82,.52) * a * 1.4, a); }",
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
   }));
-  var beamScene = new THREE.Scene(), beamRT = keep(new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthBuffer: false }));
-  var beam = new THREE.Mesh(BOX, beamMat); beam.position.copy(BMIN).add(BMAX).multiplyScalar(0.5); beam.scale.copy(BMAX).sub(BMIN); beam.frustumCulled = false; beamScene.add(beam);
+  var beamG = new THREE.Group(); beamG.position.copy(LAMP); scene.add(beamG);
+  var BL = 170, cone = geo(new THREE.CylinderGeometry(0.35, 13, BL, 40, 1, true));
+  [1, -1].forEach(function (s) { var b = new THREE.Mesh(cone, beamMat); b.rotation.z = s * PI / 2 + s * 0.035; b.position.x = s * BL / 2; b.frustumCulled = false; b.renderOrder = 6; beamG.add(b); });
+  beamG.visible = false;
 
-  // dust in the beam
-  var DN = 900, dpos = new Float32Array(DN * 3), dph = new Float32Array(DN), dr = rnd(4);
-  for (var di = 0; di < DN; di++) { dpos[di * 3] = BMIN.x + dr() * (BMAX.x - BMIN.x); dpos[di * 3 + 1] = BMIN.y + dr() * (BMAX.y - BMIN.y); dpos[di * 3 + 2] = BMIN.z + dr() * (BMAX.z - BMIN.z); dph[di] = dr(); }
-  var dg = geo(new THREE.BufferGeometry()); dg.setAttribute("position", new THREE.BufferAttribute(dpos, 3)); dg.setAttribute("aPh", new THREE.BufferAttribute(dph, 1));
-  var dustMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uL: beamMat.uniforms.uL, uWin: beamMat.uniforms.uWin, uR: beamMat.uniforms.uR, uBMin: { value: BMIN }, uBMax: { value: BMAX }, uPx: { value: 1 } },
-    vertexShader: "attribute float aPh; uniform float uTime; uniform vec3 uL; uniform vec3 uWin; uniform float uR; uniform vec3 uBMin; uniform vec3 uBMax; uniform float uPx; varying float vA;\n" +
-      "void main(){ vec3 p = position; vec3 sz = uBMax - uBMin; p.y = uBMin.y + mod(p.y - uBMin.y - uTime*(.02 + aPh*.03), sz.y); p.x += sin(uTime*.3 + aPh*30.)*.08; p.z += cos(uTime*.23 + aPh*20.)*.08;\n" +
-      " vec3 d = p - uL; float t = (uWin.z - uL.z)/d.z; vec2 q = (uL + d*t).xy - uWin.xy; float inb = smoothstep(uR, uR*.8, length(q)) * step(uWin.z+.2, p.z);\n" +
-      " vA = inb * (.35 + .65*fract(aPh*7.31 + uTime*.15)) * exp(-distance(p, uWin)*.2); vec4 mv = modelViewMatrix*vec4(p,1.); gl_Position = projectionMatrix*mv; gl_PointSize = uPx*(1.2 + aPh*1.6)*(2.6/ -mv.z); }",
-    fragmentShader: "varying float vA; void main(){ vec2 c = gl_PointCoord - .5; float a = smoothstep(.5,.1,length(c))*vA; gl_FragColor = vec4(vec3(.75,.85,1.)*2.2*a, a); }",
+  /* ================= the junk that comes in by the light ================= */
+  var ship = new THREE.Group(); ship.visible = false; scene.add(ship);
+  var junkT = new THREE.Group(); ship.add(junkT);
+  (function () {
+    var hullMat = std({ color: 0x1a120d, roughness: 0.8 }), sailMat = keep(new THREE.MeshStandardMaterial({ color: 0x5a2014, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x2a0a04, emissiveIntensity: 0.4 }));
+    var sh = new THREE.Shape(); sh.moveTo(-7.4, 2.6); sh.lineTo(-6.4, 0.7); sh.lineTo(-4, 0); sh.lineTo(4.2, 0); sh.lineTo(6.6, 1.1); sh.lineTo(7.2, 1.9); sh.lineTo(6.9, 2.1); sh.lineTo(-6.8, 2.3); sh.lineTo(-7.4, 3.2); sh.lineTo(-7.6, 3.1); sh.closePath();
+    var hg = geo(new THREE.ExtrudeGeometry(sh, { depth: 3.0, bevelEnabled: false })); hg.translate(0, 0, -1.5);
+    mesh(hg, hullMat, 0, -0.4, 0, junkT);
+    [[-3.2, 9.5, 0.9], [0.6, 12.5, 1.2], [4.4, 8, 0.75]].forEach(function (m) {
+      cyl(0.08, 0.12, m[1], 6, hullMat, m[0], m[1] / 2 + 1, 0, junkT);
+      var s = new THREE.Shape(), w = 4.4 * m[2], h = m[1] * 0.78; s.moveTo(-w * 0.15, 0); s.lineTo(w * 0.85, 0); s.quadraticCurveTo(w * 1.05, h * 0.55, w * 0.7, h); s.lineTo(-w * 0.05, h * 0.92); s.closePath();
+      var sm = mesh(geo(new THREE.ShapeGeometry(s, 8)), sailMat, m[0] - w * 0.2, 2.2, 0.15, junkT); sm.rotation.y = 0.25;
+    });
+    [[-6.6, 3.6], [6.6, 2.6]].forEach(function (p) { mesh(geo(new THREE.SphereGeometry(0.22, 10, 8)), hot(0xff7a30, 4), p[0], p[1], 1.0, junkT); });
+  })();
+  // Check's lookout: the fleet riding at anchor in the harbour, each with its lanterns lit
+  var LOOK = o.mode === "lookout", FLEET = [];
+  if (LOOK) [[-34, -70, 0.5], [34, -100, -0.6], [-84, -146, 0.9], [72, -168, 2.6], [-6, -214, -0.2], [128, -236, 0.3], [-150, -258, 1.2], [44, -300, 2.2]].forEach(function (a, i) {
+    var j = junkT.clone(); j.position.set(a[0], 0, a[1]); j.rotation.y = a[2]; j.scale.setScalar(1.3); scene.add(j); FLEET.push({ g: j, ph: i * 1.7, y: a[2] });
+  });
+  var shipLight = new THREE.PointLight(0xff8a40, 0, 30, 2); shipLight.position.set(0, 4, 2); ship.add(shipLight);
+  ship.scale.setScalar(1.3);
+  var SHIP = { t0: 0, dur: 46, x0: -170, x1: 190, z: -78 };
+
+  /* ================= the sea ================= */
+  var seaMat = keep(new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uMoon: { value: MOON }, uFog: { value: FOG }, uL: { value: [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)] }, uLC: { value: [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)] }, uBeam: { value: 0 }, uBeamDir: { value: new THREE.Vector2(1, 0) } },
+    vertexShader: "varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }",
+    fragmentShader: "uniform float uTime; uniform vec3 uMoon; uniform vec3 uFog; uniform vec3 uL[6]; uniform vec3 uLC[6]; uniform float uBeam; uniform vec2 uBeamDir; varying vec3 vW;\n" + SKYF +
+      "vec3 waves(vec2 p, float fade){ vec2 g = vec2(0.); float t = uTime;\n" +
+      " for (int i = 0; i < 9; i++){ float fi = float(i); float an = fi*2.39 + .4; vec2 dir = vec2(cos(an), sin(an)); float k = .22*pow(1.42, fi); float a = .1/pow(1.5, fi);\n" +
+      "  float ph = dot(dir, p)*k + t*sqrt(9.8*k)*.55; g += dir * (a*k*cos(ph)); }\n" +
+      " float e = .35; g += (vec2(n2(p*1.7 + t*.6), n2(p*1.7 - t*.5 + 7.)) - .5) * e * (1. - fade);\n" +
+      " g *= 1. - fade*.8; return normalize(vec3(-g.x, 1., -g.y)); }\n" +
+      "void main(){ vec3 p = vW; vec3 V = cameraPosition - p; float dist = length(V); V /= dist;\n" +
+      " float fade = smoothstep(30., 420., dist); vec3 n = waves(p.xz, fade);\n" +
+      " vec3 R = reflect(-V, n); R.y = abs(R.y);\n" +
+      " float fr = .02 + .98*pow(1. - max(dot(n, V), 0.), 5.);\n" +
+      " vec3 col = vec3(.003,.009,.014);\n" +
+      " col = mix(col, skyBase(R, uMoon)*1.1, fr);\n" +
+      " float mr = max(dot(R, uMoon), 0.); col += vec3(.85,.88,1.) * (pow(mr, 900.)*6. + pow(mr, 90.)*.35 + pow(mr, 12.)*.02);\n" +
+      " for (int i = 0; i < 6; i++){ vec3 Ld = uL[i] - p; float ld = length(Ld); Ld /= ld; float s = max(dot(R, Ld), 0.);\n" +
+      "  col += uLC[i] * (pow(s, 420.)*2.2 + pow(s, 40.)*.18 + pow(s, 6.)*.01) * (60./(ld + 30.)); }\n" +
+      " vec2 q = p.xz; float rq = length(q); vec2 dq = q/max(rq, 1e-3); float al = abs(dot(dq, uBeamDir)); float side = sqrt(max(1. - al*al, 0.))*rq;\n" +
+      " col += vec3(1.,.8,.5) * uBeam * smoothstep(9. + rq*.06, 0., side) * exp(-rq*.018) * smoothstep(4., 14., rq) * (.35 + .65*fr) * .55;\n" +
+      " float f = 1. - exp(-dist*.0042); col = mix(col, uFog*.8, f*.9);\n" +
+      " gl_FragColor = vec4(col, 1.); }",
+    fog: false,
+  }));
+  var sea = new THREE.Mesh(geo(new THREE.PlaneGeometry(3000, 3000)), seaMat); sea.rotation.x = -PI / 2; sea.renderOrder = -5; scene.add(sea);
+  // foam where the sea meets the rocks
+  var foamMat = keep(new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+    fragmentShader: "uniform float uTime; varying vec2 vUv;\n" + SKYF + "void main(){ vec2 c = vUv - .5; float r = length(c)*2.; float an = atan(c.y, c.x);\n" +
+      " float edge = .62 + .1*sin(an*5. + 1.3) + .06*sin(an*11.); float w = smoothstep(.16, .0, abs(r - edge - .03*sin(uTime*1.1 + an*3.)));\n" +
+      " float n = n2(vec2(an*12., r*20. - uTime*.8)); float a = w * smoothstep(.45, .8, n) * .5; gl_FragColor = vec4(vec3(.55,.62,.68)*a, a); }",
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
   }));
-  var dust = new THREE.Points(dg, dustMat); dust.frustumCulled = false; dust.renderOrder = 6; scene.add(dust);
+  var foam = new THREE.Mesh(geo(new THREE.PlaneGeometry(34, 30)), foamMat); foam.rotation.x = -PI / 2; foam.position.y = 0.05; scene.add(foam);
 
-  /* ================= post: bloom, glow rays from the moon, vignette, grain ================= */
+  /* ================= lights ================= */
+  scene.add(new THREE.HemisphereLight(0x2a3e5c, 0x07090c, 0.55));
+  var moonLight = new THREE.DirectionalLight(0xa8bce0, 0.9); moonLight.position.copy(MOON).multiplyScalar(100); scene.add(moonLight);
+  var fill = new THREE.DirectionalLight(0xffb070, 0.12); fill.position.set(40, 10, 60); scene.add(fill);
+  // the night on the seaward face: a cool wash from where we stand, so the tower reads against the sky
+  var front = new THREE.DirectionalLight(0x8fa6cc, 0.45); front.position.set(18, 26, 80); scene.add(front);
+
+  /* ================= post: bloom, vignette, grain ================= */
   var sceneRT = keep(new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 4 }));
   function mkRT() { return keep(new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthBuffer: false })); }
-  var lv = [[mkRT(), mkRT()], [mkRT(), mkRT()], [mkRT(), mkRT()]], raysRT = mkRT();
+  var lv = [[mkRT(), mkRT()], [mkRT(), mkRT()], [mkRT(), mkRT()]];
   var postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   var quad = new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), null); quad.frustumCulled = false; postScene.add(quad);
   var PV = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }";
@@ -631,198 +285,177 @@ export function mountRegistry(THREE, canvas, opts) {
   var brightMat = post("uniform sampler2D tSrc; uniform vec2 uTx; uniform float uThr; varying vec2 vUv;\n" +
     "void main(){ vec3 c = (texture2D(tSrc, vUv+uTx*vec2(-1.,-1.)).rgb + texture2D(tSrc, vUv+uTx*vec2(1.,-1.)).rgb + texture2D(tSrc, vUv+uTx*vec2(-1.,1.)).rgb + texture2D(tSrc, vUv+uTx*vec2(1.,1.)).rgb)*0.25;\n" +
     " float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * (max(l-uThr,0.)/max(l,1e-4)), 1.); }",
-    { tSrc: { value: null }, uTx: { value: new THREE.Vector2() }, uThr: { value: 1.1 } });
+    { tSrc: { value: null }, uTx: { value: new THREE.Vector2() }, uThr: { value: 0.9 } });
   var blurMat = post("uniform sampler2D tSrc; uniform vec2 uDir; varying vec2 vUv;\n" +
     "void main(){ vec3 s = texture2D(tSrc, vUv).rgb*0.227027;\n" +
     " s += (texture2D(tSrc, vUv+uDir*1.3846).rgb + texture2D(tSrc, vUv-uDir*1.3846).rgb)*0.316216;\n" +
     " s += (texture2D(tSrc, vUv+uDir*3.2308).rgb + texture2D(tSrc, vUv-uDir*3.2308).rgb)*0.070270; gl_FragColor = vec4(s,1.); }",
     { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } });
-  var raysMat = post("uniform sampler2D tSrc; uniform vec2 uSun; varying vec2 vUv;\n" +
-    "void main(){ vec2 d = (vUv - uSun) * (0.7/40.0); vec2 uv = vUv; vec3 acc = vec3(0.); float w = 1.0;\n" +
-    " for(int i=0;i<40;i++){ uv -= d; acc += texture2D(tSrc, uv).rgb * w * smoothstep(.2, .02, distance(uv, uSun)); w *= 0.955; } gl_FragColor = vec4(acc/40.0, 1.); }",
-    { tSrc: { value: null }, uSun: { value: new THREE.Vector2(0.5, 0.5) } });
-  var compMat = post("uniform vec2 uTx; uniform float uSharp; uniform sampler2D tScene; uniform sampler2D tB0; uniform sampler2D tB1; uniform sampler2D tB2; uniform sampler2D tRays; uniform sampler2D tBeam; uniform float uBloom; uniform float uRays; uniform float uTime; uniform vec2 uAsp; uniform float uFade; varying vec2 vUv;\n" +
+  var compMat = post("uniform sampler2D tScene; uniform sampler2D tB0; uniform sampler2D tB1; uniform sampler2D tB2; uniform float uBloom; uniform float uTime; uniform vec2 uAsp; uniform float uFade; varying vec2 vUv;\n" +
     "float hh(vec2 p){ p = fract(p*vec2(443.897,441.423)); p += dot(p, p.yx+19.19); return fract((p.x+p.y)*p.x); }\n" +
     "void main(){ vec3 c = texture2D(tScene, vUv).rgb;\n" +
-    " vec3 nb = texture2D(tScene, vUv+vec2(uTx.x,0.)).rgb + texture2D(tScene, vUv-vec2(uTx.x,0.)).rgb + texture2D(tScene, vUv+vec2(0.,uTx.y)).rgb + texture2D(tScene, vUv-vec2(0.,uTx.y)).rgb;\n" +
-    " c = max(c + clamp((c - nb*0.25)*uSharp, vec3(-0.1), vec3(0.1)), vec3(0.));\n" +
-    " c += (texture2D(tB0, vUv).rgb*0.45 + texture2D(tB1, vUv).rgb*0.65 + texture2D(tB2, vUv).rgb*0.9) * uBloom;\n" +
-    " c += texture2D(tRays, vUv).rgb * uRays + texture2D(tBeam, vUv).rgb;\n" +
-    " float v = smoothstep(1.25, 0.25, length((vUv-0.5)*uAsp)); c *= mix(0.42, 1.0, v); c *= uFade;\n" +
-    " gl_FragColor = vec4(c, 1.);" + OUT + " gl_FragColor.rgb += (hh(vUv*1000.+uTime) - 0.5) * 0.018; }",
-    { tScene: { value: null }, tB0: { value: null }, tB1: { value: null }, tB2: { value: null }, tRays: { value: null }, tBeam: { value: null }, uBloom: { value: 0.42 }, uTx: { value: new THREE.Vector2(1e-3, 1e-3) }, uSharp: { value: 0.4 }, uRays: { value: 0.5 }, uTime: { value: 0 }, uAsp: { value: new THREE.Vector2(1.3, 1) }, uFade: { value: 0 } });
+    " c += (texture2D(tB0, vUv).rgb*0.5 + texture2D(tB1, vUv).rgb*0.75 + texture2D(tB2, vUv).rgb*1.0) * uBloom;\n" +
+    " float v = smoothstep(1.3, 0.25, length((vUv-0.5)*uAsp)); c *= mix(0.45, 1.0, v); c *= uFade;\n" +
+    " gl_FragColor = vec4(c, 1.);" + OUT + " gl_FragColor.rgb += (hh(vUv*1000.+uTime) - 0.5) * 0.02; }",
+    { tScene: { value: null }, tB0: { value: null }, tB1: { value: null }, tB2: { value: null }, uBloom: { value: 0.55 }, uTime: { value: 0 }, uAsp: { value: new THREE.Vector2(1.6, 1) }, uFade: { value: 0 } });
   function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(postScene, postCam); }
 
-  // First visit: the GPU driver builds every shader before the first frame, on its own threads where the browser allows it
-  // (KHR_parallel_shader_compile), so the page never freezes while it compiles. One dry frame records what a real frame
-  // draws (each scene, camera, target, clipping and post-pass material); all of that is compiled, then frames start.
+  // first visit: every shader is built (on the driver's own threads where it can) before the first real frame
   var WARM = { on: false };
   function warmUp() {
     if (!renderer.compileAsync) return Promise.resolve();
     var calls = [], real = renderer.render, none = new THREE.Scene();
-    renderer.render = function (s, c) { calls.push({ s: s, c: c, t: renderer.getRenderTarget(), clip: renderer.clippingPlanes.slice(), m: s === postScene ? quad.material : null }); };
+    renderer.render = function (s, c) { calls.push({ s: s, c: c, t: renderer.getRenderTarget(), m: s === postScene ? quad.material : null }); };
+    beamG.visible = true; ship.visible = true;
     WARM.on = false;
     try { frame(performance.now()); } catch (e) { if (window.console) console.error(e); } finally { renderer.render = real; WARM.on = true; }
     var jobs = [], seen = {};
     calls.forEach(function (k) {
-      var key = (k.m ? k.m.uuid : k.s.uuid) + "|" + k.clip.length;
+      var key = k.m ? k.m.uuid : k.s.uuid;
       if (seen[key]) return; seen[key] = 1;
-      try {
-        renderer.setRenderTarget(k.t); renderer.clippingPlanes = k.clip; real.call(renderer, none, k.c);
-        if (k.m) quad.material = k.m;
-        jobs.push(renderer.compileAsync(k.s, k.c).catch(function () {}));
-      } catch (e) { if (window.console) console.error(e); }
+      try { renderer.setRenderTarget(k.t); real.call(renderer, none, k.c); if (k.m) quad.material = k.m; jobs.push(renderer.compileAsync(k.s, k.c).catch(function () {})); } catch (e) { if (window.console) console.error(e); }
     });
-    renderer.clippingPlanes = []; renderer.setRenderTarget(null);
-    return Promise.race([Promise.all(jobs), new Promise(function (r) { setTimeout(r, 15000); })]);
+    renderer.setRenderTarget(null);
+    return Promise.race([Promise.all(jobs), new Promise(function (r) { setTimeout(r, 15000); })]).then(function () { beamG.visible = ACT.beam > 0.001; ship.visible = !!SHIP.t0; });
   }
 
-  /* ================= environment for the brass and glass ================= */
-  // painted, not captured: a capture renders the room once more with every shader built twice
+  /* ================= environment for the brass and the glass ================= */
   (function () {
     var W = 1024, H = 512, c = mkCanvas(W, H), g = c.getContext("2d");
-    var bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#07060a"); bg.addColorStop(0.45, "#1a120d"); bg.addColorStop(0.55, "#22160e"); bg.addColorStop(1, "#120b07"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    // u = atan2(z, x) / 2pi + .5, v from the top: the back wall (-z) sits at u .25
+    var bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#03050b"); bg.addColorStop(0.48, "#13202e"); bg.addColorStop(0.52, "#0a1016"); bg.addColorStop(1, "#030507"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     function glow(u, v, r, col, a) { var x = u * W, y = v * H; [x - W, x, x + W].forEach(function (xx) { var gr = g.createRadialGradient(xx, y, 0, xx, y, r); gr.addColorStop(0, col.replace("A", a)); gr.addColorStop(1, col.replace("A", 0)); g.fillStyle = gr; g.fillRect(xx - r, y - r, 2 * r, 2 * r); }); }
-    glow(0.25, 0.4, 90, "rgba(150,180,255,A)", 0.85);   // the moon window
-    glow(0.25, 0.4, 34, "rgba(235,242,255,A)", 0.9);
-    glow(0.47, 0.49, 60, "rgba(255,160,80,A)", 0.7);   // the candle stand
-    glow(0.48, 0.63, 70, "rgba(255,150,70,A)", 0.8);   // the candles on the desk
-    glow(0.01, 0.34, 70, "rgba(255,70,30,A)", 0.6);    // the red lantern
-    glow(0.75, 0.5, 260, "rgba(255,120,60,A)", 0.12);  // the warm room behind the camera
+    var mu = Math.atan2(MOON.z, MOON.x) / (2 * PI) + 0.5, mv = 0.5 - Math.asin(MOON.y) / PI;
+    glow(mu, mv, 80, "rgba(170,190,230,A)", 0.8); glow(0.5, 0.49, 300, "rgba(255,150,80,A)", 0.12);
     var t = keep(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.mapping = THREE.EquirectangularReflectionMapping;
     var pm = new THREE.PMREMGenerator(renderer), envRT = pm.fromEquirectangular(t);
     scene.environment = envRT.texture; keep(envRT); pm.dispose(); t.dispose();
-    scene.traverse(function (m) { if (m.material && m.material.isMeshStandardMaterial) m.material.envMapIntensity = m.material.metalness > 0.5 ? 1.0 : 0.35; });
   })();
 
   /* ================= camera ================= */
   // p: camera, l: look-at, f: vertical fov, s/v: lens shift (+s puts the subject right of centre, +v above it)
-  // one pose for each step of the flow: the room, the register, the certificate, the seals, the stamp, the certificate done
+  // one pose for each step: the harbour mouth, the keeper's window, the gallery, the three lamps, the great lamp, the beam over the harbour
   var PAGES = [
-    { p: [0.4, 1.65, 1.15], l: [1.15, 0.98, -2.0], f: 43, s: 0.42, v: 0 },
-    { p: [0.55, 1.62, -0.25], l: [0.1, 0.82, -1.45], f: 40, s: 0.38, v: 0 },
-    { p: [0.55, 1.75, 0.15], l: [0.82, 0.8, -1.45], f: 38, s: 0.4, v: 0 },
-    { p: [0.7, 1.45, -0.25], l: [0.9, 0.8, -1.38], f: 36, s: 0.4, v: 0 },
-    { p: [1.05, 1.62, 0.05], l: [1.05, 0.82, -1.38], f: 40, s: 0.4, v: 0 },
-    { p: [0.6, 1.62, -0.05], l: [0.88, 0.8, -1.42], f: 40, s: 0.4, v: 0 },
+    { p: [9, 6.5, 46], l: [0, 10.5, 0], f: 40, s: 0.06, v: -0.16 },
+    { p: [3, 5.2, 36], l: [-2.6, 8.5, 0], f: 38, s: 0.06, v: -0.16 },
+    { p: [5, 12, 36], l: [0, 13.6, 0], f: 34, s: 0.06, v: -0.2 },
+    { p: [2.6, 14.2, 30], l: [0, 15.4, 0], f: 32, s: 0.06, v: -0.24 },
+    { p: [7, 12, 40], l: [0, 15, 0], f: 38, s: 0.06, v: -0.18 },
+    { p: [16, 8, 60], l: [-3, 11.5, -6], f: 42, s: 0.06, v: -0.16 },
   ];
   var PORT = [
-    { p: [0.7, 1.9, 2.4], l: [0.7, 1.4, -2.4], f: 60, s: 0, v: 0.5 },
-    { p: [0.15, 1.9, -0.15], l: [0.15, 0.82, -1.45], f: 52, s: 0, v: 0.45 },
-    { p: [0.87, 1.85, -0.2], l: [0.87, 0.8, -1.4], f: 50, s: 0, v: 0.45 },
-    { p: [0.88, 1.6, -0.45], l: [0.88, 0.8, -1.3], f: 48, s: 0, v: 0.45 },
-    { p: [1.05, 1.8, -0.2], l: [1.05, 0.8, -1.35], f: 52, s: 0, v: 0.45 },
-    { p: [0.87, 1.85, -0.2], l: [0.87, 0.8, -1.4], f: 50, s: 0, v: 0.45 },
+    { p: [8, 7, 64], l: [0, 10.5, 0], f: 50, s: 0, v: 0.42 },
+    { p: [2, 6, 50], l: [-2.6, 8, 0], f: 48, s: 0, v: 0.42 },
+    { p: [3, 13, 42], l: [0, 14, 0], f: 46, s: 0, v: 0.42 },
+    { p: [2, 15, 32], l: [0, 16.4, 0], f: 44, s: 0, v: 0.42 },
+    { p: [6, 12, 54], l: [0, 15, 0], f: 48, s: 0, v: 0.42 },
+    { p: [14, 9, 78], l: [-3, 11, -6], f: 52, s: 0, v: 0.42 },
   ];
+  // the lookout has one view: from the gallery, out over the anchored fleet, with the beam passing overhead
+  if (LOOK) {
+    PAGES = [{ p: [3.4, 19.6, 4.6], l: [6, 3, -120], f: 46, s: 0.12, v: -0.06 }];
+    PORT = [{ p: [3.4, 19.6, 4.6], l: [2, 4, -120], f: 58, s: 0, v: 0.3 }];
+  }
   var size = { w: 1, h: 1 }, portrait = false, mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   var CAMS = { from: 0, to: 0, t0: 0, dur: 1, k: 0 }, cur = { p: V3(0, 0, 0), l: V3(0, 0, 0), f: 40, s: 0, v: 0 };
-  function poseOf(i) { var a = (portrait ? PORT : PAGES)[i]; return a; }
+  function poseOf(i) { return (portrait ? PORT : PAGES)[i]; }
   function lerpPose(a, b, t, out) {
-    out.p.set(a.p[0] + (b.p[0] - a.p[0]) * t, a.p[1] + (b.p[1] - a.p[1]) * t + Math.sin(t * PI) * 0.12, a.p[2] + (b.p[2] - a.p[2]) * t);
+    out.p.set(a.p[0] + (b.p[0] - a.p[0]) * t, a.p[1] + (b.p[1] - a.p[1]) * t + Math.sin(t * PI) * 1.2, a.p[2] + (b.p[2] - a.p[2]) * t);
     out.l.set(a.l[0] + (b.l[0] - a.l[0]) * t, a.l[1] + (b.l[1] - a.l[1]) * t, a.l[2] + (b.l[2] - a.l[2]) * t);
     out.f = a.f + (b.f - a.f) * t; out.s = a.s + (b.s - a.s) * t; out.v = a.v + (b.v - a.v) * t; return out;
   }
   function ease(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
-  var INTRO = { t0: 0, dur: reduce ? 1 : 2600 };
+  var INTRO = { t0: 0, dur: reduce ? 1 : 3200 };
 
   function resize() {
     var w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
     size.w = w; size.h = h; portrait = w / h < 0.9;
     renderer.setSize(w, h, false);
     var pw = Math.floor(w * PR), ph = Math.floor(h * PR);
-    sceneRT.setSize(pw, ph); depthRT.setSize(Math.floor(pw / 2), Math.floor(ph / 2)); beamRT.setSize(Math.floor(pw / 2), Math.floor(ph / 2));
+    sceneRT.setSize(pw, ph);
     for (var i = 0; i < 3; i++) { var d = Math.pow(2, i + 1); lv[i][0].setSize(Math.max(1, Math.floor(pw / d)), Math.max(1, Math.floor(ph / d))); lv[i][1].setSize(Math.max(1, Math.floor(pw / d)), Math.max(1, Math.floor(ph / d))); }
-    raysRT.setSize(Math.floor(pw / 4), Math.floor(ph / 4));
-    compMat.uniforms.uTx.value.set(1 / pw, 1 / ph); compMat.uniforms.uAsp.value.set(w / h, 1);
-    beamMat.uniforms.uRes.value.set(Math.floor(pw / 2), Math.floor(ph / 2)); dustMat.uniforms.uPx.value = ph / 900 * 3.0;
+    compMat.uniforms.uAsp.value.set(w / h, 1); townMat.uniforms.uPx.value = ph / 900;
     camera.aspect = w / h;
     kick();
   }
 
-  /* ================= the registry's acting ================= */
-  // the seals, the register's line, the certificate's glow and the stamp follow the flow on the page
-  var ACT = { ledger: 0, ledgerT: 0, cert: 0, certT: 0 };
+  /* ================= the acting ================= */
+  var ACT = { win: 0, winT: 0, glow: 0, glowT: 0, beam: 0, beamT: 0, ang: 0.9, spin: 0 };
   function damp(a, b, k, dt) { return a + (b - a) * (1 - Math.exp(-k * dt)); }
-  function sm(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
-  var _s = V3(0, 0, 0), _a = V3(0, 0, 0), _b = V3(0, 0, 0), _v = V3(0, 0, 0);
-  var WAX = new THREE.Color(0x6e1208), COLD = new THREE.Color(0x221c1a);
+  var _v = V3(0, 0, 0), _w = V3(0, 0, 0), _c = new THREE.Color();
   function frameAct(now, dt, T) {
-    var lightSum = 0;
-    SEALS.forEach(function (s, i) {
-      var e = (now - s.t0) / 1000, sc = 0.001, gl = 0, cold = 0;
-      if (s.st === "ask") { sc = 0.42; gl = 0.08 + 0.08 * Math.sin(T * 4 + i * 1.7); cold = 0.85; }
-      else if (s.st === "ok") { sc = e < 0.35 ? 1.05 - e / 0.35 * 0.35 : 0.7; gl = e < 0.2 ? 1.2 : 0.12 + 1.08 * Math.exp(-(e - 0.2) * 2.6); }
-      else if (s.st === "bad") { sc = 0.6; gl = 0; cold = 1; }
-      s.k = damp(s.k, sc, s.st === "ok" && e < 0.35 ? 30 : 7, dt); s.glow = damp(s.glow, gl, 9, dt); s.cold = damp(s.cold || 0, cold, 5, dt);
-      s.g.scale.setScalar(Math.max(0.001, s.k)); s.m.emissiveIntensity = s.glow; s.m.color.copy(WAX).lerp(COLD, s.cold);
-      lightSum += s.glow;
+    LAMPS.forEach(function (l, i) {
+      var e = (now - l.t0) / 1000, k = 0.09, col = C_OFF, lit = 0.5;
+      if (l.st === "ask") { k = 0.5 + 0.25 * Math.sin(T * 9 + i * 2) * Math.sin(T * 5.3 + i); col = C_ASK; lit = 1; }
+      else if (l.st === "ok") { k = e < 0.25 ? 2.4 : 1.0 + 1.4 * Math.exp(-(e - 0.25) * 2.2); col = C_OK; lit = 1; }
+      else if (l.st === "bad") { k = 0.22; col = C_BAD; lit = 0.6; }
+      l.k = damp(l.k, k, l.st === "ok" && e < 0.3 ? 24 : 7, dt); l.col.lerp(col, 1 - Math.exp(-6 * dt));
+      var kk = Math.max(0, l.k);
+      l.cm.color.copy(l.col).multiplyScalar(0.25 + kk * 7 * lit);
+      l.gm.emissive.copy(l.col); l.gm.emissiveIntensity = kk * 1.6;
+      l.sp.material.color.copy(l.col); l.sp.scale.setScalar(0.001 + kk * 2.4); l.sp.material.opacity = Math.min(1, kk * 1.2);
+      l.L.color.copy(l.col); l.L.intensity = kk * 3.2;
+      l.g.getWorldPosition(l.w); l.w.y += 0.36;
     });
-    sealLight.intensity = lightSum * 0.12;
-    ACT.ledger = damp(ACT.ledger, ACT.ledgerT, 3, dt); LEDGER.hl.material.opacity = ACT.ledger * (0.32 + 0.08 * Math.sin(T * 2.4));
-    ACT.cert = damp(ACT.cert, ACT.certT, 2, dt); certSheet.material.emissiveIntensity = ACT.cert * (0.035 + 0.012 * Math.sin(T * 1.7));
-    // the stamp: up off the pad, over the certificate, down, and home again
-    if (STAMP.t0) {
-      var t = (now - STAMP.t0) / 1000, home = STAMP.rest, spot = certG.localToWorld(onCert(STAMPUV[0], STAMPUV[1], 0.004, _s)), up = 0.24;
-      _a.copy(home); _b.copy(spot);
-      var p = STAMP.g.position;
-      if (t < 0.45) p.copy(home).setY(home.y + up * sm(0, 0.45, t));
-      else if (t < 1.0) { p.copy(home).lerp(_b, sm(0.45, 1.0, t)); p.y = home.y + up + (spot.y - home.y) * sm(0.45, 1.0, t); }
-      else if (t < 1.16) { p.copy(_b); p.y = spot.y + up * (1 - sm(1.0, 1.16, t)); }
-      else if (t < 1.55) { p.copy(_b); if (!STAMP.done) { STAMP.done = true; certData.stamped = true; drawCert(); stampFlash.position.copy(_b).setY(_b.y + 0.1); stampFlash.intensity = 0.5; } }
-      else if (t < 1.95) { p.copy(_b); p.y = spot.y + up * sm(1.55, 1.95, t); }
-      else if (t < 2.6) { p.copy(_b).lerp(home, sm(1.95, 2.6, t)); p.y = spot.y + up + (home.y - spot.y) * sm(1.95, 2.6, t); }
-      else if (t < 2.9) p.copy(home).setY(home.y + up * (1 - sm(2.6, 2.9, t)));
-      else { p.copy(home); STAMP.t0 = 0; }
-      STAMP.g.rotation.y = Math.sin(Math.min(1, t / 2.9) * PI) * 0.12;
+    ACT.win = damp(ACT.win, ACT.winT, 2.5, dt);
+    winMat.color.setHex(0xffa850).multiplyScalar(0.05 + ACT.win * 3.2 * (0.92 + 0.08 * Math.sin(T * 7) * Math.sin(T * 3.1))); winLight.intensity = ACT.win * 4;
+    var gT = Math.max(ACT.glowT * 0.35, ACT.beamT);
+    ACT.glow = damp(ACT.glow, gT, 1.6, dt); ACT.beam = damp(ACT.beam, ACT.beamT, 0.9, dt);
+    var g = ACT.glow;
+    coreMat.color.setHex(0xffd08a).multiplyScalar(0.2 + g * 12); glassMat.emissiveIntensity = g * 0.9; lens.material.emissiveIntensity = g * 1.8;
+    mainLight.intensity = g * 22;
+    // the beam turns: it gathers speed as it comes up
+    ACT.spin = damp(ACT.spin, ACT.beamT ? (LOOK ? 0.3 : 0.42) : 0, 0.6, dt); ACT.ang += ACT.spin * dt;
+    beamG.rotation.y = ACT.ang; beamMat.uniforms.uI.value = ACT.beam * 1.6; beamG.visible = ACT.beam > 0.002;
+    seaMat.uniforms.uBeam.value = ACT.beam; seaMat.uniforms.uBeamDir.value.set(Math.cos(ACT.ang), -Math.sin(ACT.ang));
+    // when a beam swings toward the camera, the lamp flares
+    _v.set(camera.position.x - LAMP.x, 0, camera.position.z - LAMP.z).normalize();
+    var face = Math.abs(Math.cos(ACT.ang) * _v.x - Math.sin(ACT.ang) * _v.z);
+    flare.scale.setScalar(0.001 + g * 1.4 + ACT.beam * Math.pow(face, 40) * 10); flare.material.opacity = Math.min(1, g * 0.55 + ACT.beam * Math.pow(face, 40) * 0.8);
+    // the junk
+    if (SHIP.t0) {
+      var st = (now - SHIP.t0) / 1000 / SHIP.dur; if (reduce) st = 0.45;
+      ship.visible = st < 1;
+      ship.position.set(SHIP.x0 + (SHIP.x1 - SHIP.x0) * st, Math.sin(T * 0.9) * 0.25, SHIP.z + Math.sin(st * PI) * 8);
+      ship.rotation.set(Math.sin(T * 0.7) * 0.03, -0.08 + Math.cos(st * PI) * 0.06, Math.sin(T * 0.9 + 1) * 0.04);
+      shipLight.intensity = 30;
     }
-    stampFlash.intensity = damp(stampFlash.intensity, 0, 2.5, dt);
+    FLEET.forEach(function (f) { f.g.position.y = Math.sin(T * 0.8 + f.ph) * 0.22; f.g.rotation.set(Math.sin(T * 0.6 + f.ph) * 0.025, f.y, Math.sin(T * 0.8 + f.ph + 1) * 0.035); });
+    // what the sea reflects
+    var U = seaMat.uniforms.uL.value, C = seaMat.uniforms.uLC.value;
+    LAMPS.forEach(function (l, i) { U[i].copy(l.w); _c.copy(l.col).multiplyScalar(Math.max(0, l.k) * 1.4); C[i].set(_c.r, _c.g, _c.b); });
+    U[3].copy(LAMP); C[3].set(1.0, 0.78, 0.48).multiplyScalar(g * 3.2);
+    house.localToWorld(U[4].set(0.6, 1.45, 1.6)); C[4].set(1.0, 0.6, 0.28).multiplyScalar(ACT.win * 1.6);
+    if (ship.visible) { ship.localToWorld(U[5].set(-6.6, 3.6, 1.0)); C[5].set(1.0, 0.5, 0.2).multiplyScalar(2.4); } else C[5].set(0, 0, 0);
+    if (LOOK) { FLEET[0].g.localToWorld(U[4].set(-6.6, 3.6, 1.0)); C[4].set(1.0, 0.5, 0.2).multiplyScalar(2.4); FLEET[1].g.localToWorld(U[5].set(6.6, 2.6, 1.0)); C[5].set(1.0, 0.5, 0.2).multiplyScalar(2.4); }
   }
 
   /* ================= frame ================= */
-  var raf = 0, running = false, last = 0, T0 = performance.now(), visible = true, _p = { p: V3(0, 0, 0), l: V3(0, 0, 0), f: 40, s: 0, v: 0 };
-  var moonNdc = V3(0, 0, 0), FR = 0, _dv = V3(0, 0, 0);
+  var raf = 0, running = false, last = 0, T0 = performance.now(), visible = true;
   function frame(now) {
     if (WARM.on) return;
     var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = Math.max(last, now);
     var T = (now - T0) / 1000;
     mouse.x = damp(mouse.x, mouse.tx, 2.2, dt); mouse.y = damp(mouse.y, mouse.ty, 2.2, dt);
-    // camera
     var kx = CAMS.t0 ? Math.min(1, (now - CAMS.t0) / CAMS.dur) : 1; if (kx >= 1 && CAMS.t0) { CAMS.t0 = 0; CAMS.from = CAMS.to; }
-    var ek = ease(kx); lerpPose(poseOf(CAMS.from), poseOf(CAMS.to), ek, cur);
+    lerpPose(poseOf(CAMS.from), poseOf(CAMS.to), ease(kx), cur);
     var ik = INTRO.t0 ? Math.min(1, (now - INTRO.t0) / INTRO.dur) : 1, ie = 1 - Math.pow(1 - ik, 3);
-    camera.position.copy(cur.p).add(_v.set(-0.4, 0.25, 1.6).multiplyScalar(1 - ie));
-    camera.position.x += mouse.x * 0.08; camera.position.y -= mouse.y * 0.04;
-    camera.position.y += Math.sin(T * 0.4) * 0.008;
-    camera.lookAt(cur.l); camera.fov = cur.f + (1 - ie) * 4; camera.updateProjectionMatrix();
+    camera.position.copy(cur.p).add(_w.set(-6, 3, 22).multiplyScalar(1 - ie));
+    camera.position.x += mouse.x * 1.2; camera.position.y -= mouse.y * 0.5;
+    camera.position.y += Math.sin(T * 0.35) * 0.15;
+    camera.lookAt(cur.l); camera.fov = cur.f + (1 - ie) * 5; camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[8] = -cur.s; camera.projectionMatrix.elements[9] = -cur.v; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     compMat.uniforms.uFade.value = Math.min(1, ik * 2.2);
-    frameAct(now, dt, T);
-    flameMat.uniforms.uTime.value = T; skyMat.uniforms.uTime.value = T; beamMat.uniforms.uTime.value = T; dustMat.uniforms.uTime.value = T; compMat.uniforms.uTime.value = T % 10;
-    var cf = 0.85 + 0.15 * Math.sin(T * 10.3) * Math.sin(T * 6.1);
-    candleLight.intensity = 2.4 * cf; candleLight2.intensity = 0.9 * (0.85 + 0.15 * Math.sin(T * 8.7 + 2)); standLight.intensity = 2.0 * (0.86 + 0.14 * Math.sin(T * 9.1 + 1) * Math.sin(T * 5.3));
-    paperLantern.rotation.y = Math.sin(T * 0.3) * 0.2; paperLantern.position.x = -3.1 + Math.sin(T * 0.5) * 0.01;
-    // 1. depth for the moonbeam (and the moon's shadow, every other frame: only the doctor and the drawers move)
-    if ((FR = (FR + 1) % 2) === 0) moon.shadow.needsUpdate = true;
     camera.updateMatrixWorld();
-    dust.visible = false; FLAMES.forEach(function (f) { f.visible = false; }); scene.overrideMaterial = depthMat; var bg = scene.background; renderer.setRenderTarget(depthRT); renderer.setClearColor(0xffffff, 1); renderer.render(scene, camera);
-    scene.overrideMaterial = null; dust.visible = true; FLAMES.forEach(function (f) { f.visible = true; });
-    beamMat.uniforms.uNF.value.set(camera.near, camera.far); camera.getWorldDirection(beamMat.uniforms.uFwd.value);
-    renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(beamRT); renderer.render(beamScene, camera); renderer.setClearColor(0x050403, 1);
-    // 2. the scene in HDR
+    frameAct(now, dt, T);
+    skyMat.uniforms.uTime.value = T; seaMat.uniforms.uTime.value = T; foamMat.uniforms.uTime.value = T; townMat.uniforms.uTime.value = T; compMat.uniforms.uTime.value = T % 10;
     renderer.setRenderTarget(sceneRT); renderer.render(scene, camera);
-    // 3. bloom
     brightMat.uniforms.tSrc.value = sceneRT.texture; brightMat.uniforms.uTx.value.set(0.5 / size.w, 0.5 / size.h); pass(brightMat, lv[0][0]);
     for (var l = 0; l < 3; l++) {
       var A = lv[l][0], Bt = lv[l][1];
       blurMat.uniforms.tSrc.value = l > 0 ? lv[l - 1][0].texture : A.texture; blurMat.uniforms.uDir.value.set(1 / A.width, 0); pass(blurMat, Bt);
       blurMat.uniforms.tSrc.value = Bt.texture; blurMat.uniforms.uDir.value.set(0, 1 / A.height); pass(blurMat, A);
     }
-    // 4. rays from the moon through the lattice
-    var mu = skyMat.uniforms.uMoon.value; moonNdc.set(sky.position.x + (mu.x - 0.5) * 5.6, sky.position.y + (mu.y - 0.5) * 5.6, sky.position.z).project(camera);
-    raysMat.uniforms.tSrc.value = lv[0][0].texture; raysMat.uniforms.uSun.value.set(moonNdc.x * 0.5 + 0.5, moonNdc.y * 0.5 + 0.5); pass(raysMat, raysRT);
-    compMat.uniforms.uRays.value = 0.55 * (1 - Math.min(1, Math.max(Math.abs(moonNdc.x), Math.abs(moonNdc.y)) - 0.6));
-    compMat.uniforms.tScene.value = sceneRT.texture; compMat.uniforms.tB0.value = lv[0][0].texture; compMat.uniforms.tB1.value = lv[1][0].texture; compMat.uniforms.tB2.value = lv[2][0].texture; compMat.uniforms.tRays.value = raysRT.texture; compMat.uniforms.tBeam.value = beamRT.texture;
+    compMat.uniforms.tScene.value = sceneRT.texture; compMat.uniforms.tB0.value = lv[0][0].texture; compMat.uniforms.tB1.value = lv[1][0].texture; compMat.uniforms.tB2.value = lv[2][0].texture;
     pass(compMat, null);
   }
   function loop(now) { raf = requestAnimationFrame(loop); frame(now); }
@@ -836,11 +469,7 @@ export function mountRegistry(THREE, canvas, opts) {
   document.addEventListener("visibilitychange", onVis);
   WARM.on = true;
   resize();
-  // fonts first, so the plaque, the register and the certificate are drawn in them
-  (document.fonts && document.fonts.load ? Promise.all(['150px "Ma Shan Zheng"', '27px "JetBrains Mono"', '30px "EB Garamond"', 'italic 30px "EB Garamond"'].map(function (f) { return document.fonts.load(f, "船舶登記ABC"); })).catch(function () {}) : Promise.resolve()).then(function () {
-    CAB.drawPlaque(); drawCert(); drawLedger(ACT.entry); kick();
-  });
-  CAB.drawPlaque(); drawCert({}); drawLedger(null);
+  if (LOOK) { ACT.glowT = 1; ACT.beamT = 1; ACT.glow = 1; ACT.beam = 1; ACT.spin = 0.3; }
   var disposed = false;
   warmUp().then(function () {
     if (disposed) return;
@@ -852,27 +481,25 @@ export function mountRegistry(THREE, canvas, opts) {
   });
 
   var api = {
-    // which step of the flow is showing: the camera goes to the part of the desk it is about
+    // which step of the flow is showing: the camera goes to the part of the light it is about
     step: function (i, instant) {
       i = Math.max(0, Math.min(PAGES.length - 1, i | 0));
       if (i === CAMS.to && !CAMS.t0) return 0;
       if (instant || reduce) { CAMS.from = CAMS.to = i; CAMS.t0 = 0; kick(); return 0; }
       var nowp = performance.now(), k = CAMS.t0 ? ease(Math.min(1, (nowp - CAMS.t0) / CAMS.dur)) : 1;
-      CAMS.from = CAMS.t0 && k < 0.5 ? CAMS.from : CAMS.to; CAMS.to = i; CAMS.t0 = nowp; CAMS.dur = 1700; kick(); return 1700;
+      CAMS.from = CAMS.t0 && k < 0.5 ? CAMS.from : CAMS.to; CAMS.to = i; CAMS.t0 = nowp; CAMS.dur = 2200; kick(); return 2200;
     },
-    // the wallet's line in the register; found lights it
-    ledger: function (entry, found) { drawLedger(entry || null); ACT.ledgerT = found ? 1 : 0; kick(); },
-    // fields left undefined keep what the certificate already shows
-    cert: function (d) { var nd = Object.assign({}, certData); for (var k in d || {}) if (d[k] !== undefined) nd[k] = d[k]; drawCert(nd); kick(); },
-    // a signer's seal: "idle" (none), "ask", "ok" or "bad"
-    seal: function (i, st) { var s = SEALS[i]; if (!s || s.st === st) return; s.st = st; s.t0 = performance.now(); if (reduce) { s.t0 -= 5000; frameAct(performance.now(), 1, 0); } kick(); },
-    stamp: function () {
-      if (STAMP.t0 || certData.stamped) return;
-      if (reduce) { certData.stamped = true; drawCert(); kick(); return; }
-      STAMP.done = false; STAMP.t0 = performance.now(); kick();
-    },
-    glow: function (on) { ACT.certT = on ? 1 : 0; kick(); },
-    reset: function () { SEALS.forEach(function (s) { s.st = "idle"; }); ACT.ledgerT = 0; ACT.certT = 0; STAMP.t0 = 0; STAMP.g.position.copy(STAMP.rest); certData = {}; drawCert({}); drawLedger(null); kick(); },
+    // the keeper's window lights when the ME ID is found
+    ledger: function (entry, found) { ACT.winT = found ? 1 : 0; kick(); },
+    // the certificate lives on the page; the light has nothing to draw for it
+    cert: function () {},
+    // a signer's lamp: "idle" (dark), "ask" (being lit), "ok" (burning) or "bad" (cold)
+    seal: function (i, st) { var l = LAMPS[i]; if (!l || l.st === st) return; l.st = st; l.t0 = performance.now(); if (reduce) { l.t0 -= 5000; frameAct(performance.now(), 1, 0); } kick(); },
+    // the proof is recorded: the great lamp comes up, the beam sweeps, a junk comes in by its light
+    stamp: function () { if (ACT.beamT || LOOK) return; ACT.beamT = 1; if (!SHIP.t0) SHIP.t0 = performance.now(); if (reduce) { ACT.beam = ACT.glow = 1; } kick(); },
+    // the lamp is warm (a proof exists): the beam stands still and low
+    glow: function (on) { ACT.glowT = on ? 1 : 0; kick(); },
+    reset: function () { LAMPS.forEach(function (l) { l.st = "idle"; }); ACT.winT = 0; ACT.glowT = 0; ACT.beamT = 0; SHIP.t0 = 0; ship.visible = false; kick(); },
     fadeIn: function () { compMat.uniforms.uFade.value = 1; kick(); },
     fadeOut: function (ms) { var t0 = performance.now(); return new Promise(function (res) { (function f() { var k = Math.min(1, (performance.now() - t0) / ms); compMat.uniforms.uFade.value = 1 - k; if (!running) kick(); if (k < 1) requestAnimationFrame(f); else res(); })(); }); },
     start: start, stop: stop, kick: kick,
@@ -883,7 +510,7 @@ export function mountRegistry(THREE, canvas, opts) {
   return api;
 }
 
-/** Build the registry on a canvas; the page never touches three itself. */
-export function startRegistry(canvas, opts) {
-  return mountRegistry(THREE, canvas, opts);
+/** Build the harbour light on a canvas; the page never touches three itself. */
+export function startLighthouse(canvas, opts) {
+  return mountLighthouse(THREE, canvas, opts);
 }
