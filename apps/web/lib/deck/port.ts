@@ -1129,61 +1129,6 @@ export function buildPort(K) {
   banner(dBn, "開港", 195.1, -576.9, -0.1, { h: 7, bg: "#7a1a10", fg: "#f0d79a", edge: "#1a1210" });
   banner(dBn, "龍骨", -249, -619, 1.03, { h: 6.5, seal: "船" });
 
-  /* ================= a festival dragon flying over the bay ================= */
-  // thirty segments, each its own group: a wave runs from the head to the tail and the whole body drifts slowly
-  var DRAGON = null;
-  (function () {
-    var dD = D("dragon"), NSG = 30, SEG = [], C = new THREE.Vector3(14, 50, -236), L = 84;
-    var dir = new THREE.Vector3(1, 0, -0.35).normalize(), side = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
-    var RED = 0xb01a0c, RED2 = 0xd0301a, GOLD = 0xd8a03a;
-    for (var i = 0; i < NSG; i++) {
-      var g = new THREE.Group(); g.scale.setScalar(1.55); dD.g.add(g); var u = i / (NSG - 1), pb = Bk(mat.paint, g), lb = Bk(mat.lamp, g);
-      var r = i === 0 ? 1.2 : 1.15 * (1 - Math.pow(u, 1.5) * 0.72);
-      if (i === 0) {
-        put(pb, gBoxC(), { sx: 2.3, sy: 1.7, sz: 2.6, c: RED });
-        put(pb, gBoxC(), { y: -0.1, z: 1.9, sx: 1.6, sy: 0.95, sz: 1.8, c: RED2 });
-        put(pb, gBoxC(), { y: 0.42, z: 2.7, sx: 1.2, sy: 0.4, sz: 0.5, c: GOLD });
-        put(pb, gBoxC(), { y: -0.95, z: 1.7, rx: 0.32, sx: 1.4, sy: 0.35, sz: 2.2, c: GOLD });
-        for (var tt = -2; tt <= 2; tt++) put(pb, gCone(4, 0), { x: tt * 0.28, y: -0.62, z: 2.55, rx: PI, sx: 0.09, sy: 0.3, sz: 0.09, c: 0xf0e8d0 });
-        [-1, 1].forEach(function (sd) {
-          put(lb, gSph(1), { x: sd * 0.78, y: 0.45, z: 1.05, sx: 0.36, sy: 0.3, sz: 0.3, c: HDR(3.4, 2.6, 0.7) });
-          put(pb, gBoxC(), { x: sd * 0.8, y: 0.86, z: 1.0, rz: sd * 0.3, sx: 0.8, sy: 0.22, sz: 0.6, c: GOLD });
-          strut(pb, sd * 0.55, 0.8, -0.2, sd * 1.4, 2.6, -2.3, 0.22, GOLD); strut(pb, sd * 1.4, 2.6, -2.3, sd * 1.2, 3.0, -3.4, 0.14, GOLD);
-          strut(pb, sd * 0.75, -0.05, 2.6, sd * 2.6, -0.8, 0.6, 0.07, GOLD); strut(pb, sd * 2.6, -0.8, 0.6, sd * 3.6, -0.5, -1.6, 0.05, GOLD);
-          for (var mn = 0; mn < 4; mn++) put(pb, gCone(4, 0), { x: sd * (1.0 + mn * 0.05), y: 0.2 - mn * 0.35, z: -0.9, rx: -1.9, rz: sd * 0.6, sx: 0.28, sy: 1.6 + mn * 0.2, sz: 0.12, c: mn % 2 ? RED2 : GOLD });
-        });
-        for (var mn2 = 0; mn2 < 3; mn2++) put(pb, gCone(4, 0), { y: 0.9, z: -0.6 - mn2 * 0.5, rx: -1.2, sx: 0.12, sy: 1.4, sz: 0.34, c: GOLD });
-      } else {
-        put(pb, gSph(1), { sx: r, sy: r * 0.92, sz: 1.25, c: i % 2 ? RED : RED2 });
-        put(pb, gBoxC(), { y: -r * 0.62, sx: r * 1.0, sy: r * 0.34, sz: 1.5, c: GOLD });
-        put(pb, gCone(4, 0), { y: r * 0.78, z: -0.2, rx: -0.5, sx: 0.08, sy: 0.9 * r + 0.25, sz: 0.55, c: GOLD });
-        if (i % 3 === 0) put(pb, tp("dring", function () { return new THREE.TorusGeometry(1, 0.09, 4, 16); }), { sx: r * 1.02, sy: r * 0.94, sz: 1, c: GOLD });
-        if (i === 6 || i === 17) [-1, 1].forEach(function (sd) {
-          strut(pb, sd * r * 0.7, -r * 0.3, 0, sd * (r + 1.3), -r - 0.9, 0.5, 0.3, RED2);
-          for (var cl = -1; cl <= 1; cl++) strut(pb, sd * (r + 1.3), -r - 0.9, 0.5, sd * (r + 1.5) + cl * 0.25, -r - 1.3, 1.1, 0.08, GOLD);
-        });
-        if (i === NSG - 1) for (var tf = -1; tf <= 1; tf++) put(pb, gCone(4, 0), { y: tf * 0.5, z: -0.6, rx: -PI / 2 + tf * 0.5, sx: 0.12, sy: 2.4, sz: 0.9, c: tf ? RED2 : GOLD });
-      }
-      SEG.push({ g: g, u: u });
-    }
-    var pearl = new THREE.Group(); pearl.scale.setScalar(1.55); dD.g.add(pearl); put(Bk(mat.lamp, pearl), gSph(2), { sx: 0.75, sy: 0.75, sz: 0.75, c: HDR(4.5, 2.8, 1.0) });
-    var _a = new THREE.Vector3(), _b = new THREE.Vector3(), CC = new THREE.Vector3();
-    function at(u, T, out) {
-      return out.copy(CC).addScaledVector(dir, (0.5 - u) * L)
-        .addScaledVector(side, Math.sin(u * 8.2 - T * 1.25) * 5 * (0.4 + u))
-        .add(_b.set(0, Math.sin(u * 5.6 - T * 1.05) * 3.6 + Math.sin(u * 13 - T * 2.1) * 0.35, 0));
-    }
-    DRAGON = function (T) {
-      CC.set(C.x + Math.sin(T * 0.06) * 16, C.y + Math.sin(T * 0.13) * 2.5, C.z + Math.cos(T * 0.05) * 8);
-      for (var i = 0; i < SEG.length; i++) {
-        var sg = SEG[i]; at(sg.u, T, sg.g.position); at(sg.u - 0.03, T, _a); sg.g.lookAt(_a);
-        if (i === 0) sg.g.rotateX(-0.12 + Math.sin(T * 0.9) * 0.08);
-      }
-      at(-0.11, T, pearl.position); pearl.position.y += 0.6 + Math.sin(T * 2.2) * 0.4;
-    };
-    DRAGON(0);
-  })();
-
   buckets.forEach(function (b) {
     if (!b.P.length) return;
     var g = keep(new THREE.BufferGeometry());
@@ -1254,7 +1199,6 @@ export function buildPort(K) {
       glowMat.uniforms.uTime.value = T; smokeMat.uniforms.uTime.value = T; mtnMat.uniforms.uHK.value = hk;
       for (var i = 0; i < BOATS.length; i++) { var b = BOATS[i]; b.g.position.y = b.y + Math.sin(T * 0.7 + b.ph) * 0.14; b.g.rotation.z = Math.sin(T * 0.53 + b.ph) * 0.018; b.g.rotation.x = Math.sin(T * 0.41 + b.ph * 1.3) * 0.012; }
       for (i = 0; i < SWAY.length; i++) { var w = SWAY[i]; w.g.rotation.set(Math.sin(T * w.sp + w.ph) * w.a * 0.6, w.ry + Math.sin(T * w.sp * 0.7 + w.ph) * w.a * 0.8, Math.sin(T * w.sp * 1.3 + w.ph * 2) * w.a, "YXZ"); }
-      if (DRAGON) DRAGON(T);
       for (i = 0; i < CRANES.length; i++) { var c = CRANES[i]; c.g.rotation.y = c.base + Math.sin(T * c.sp + c.ph) * c.amp; }
       for (i = 0; i < BUOYS.length; i++) { var u = BUOYS[i]; u.g.position.y = Math.sin(T * 1.1 + u.ph) * 0.3; u.g.rotation.x = Math.sin(T * 0.9 + u.ph) * 0.08; u.g.rotation.z = Math.cos(T * 0.8 + u.ph) * 0.08; }
       if (T - GLOWT > 0.25) { GLOWT = T; drawClock(); }
