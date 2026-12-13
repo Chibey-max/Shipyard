@@ -461,7 +461,7 @@ export function mountLighthouse(THREE, canvas, opts) {
     compMat.uniforms.tScene.value = sceneRT.texture; compMat.uniforms.tB0.value = lv[0][0].texture; compMat.uniforms.tB1.value = lv[1][0].texture; compMat.uniforms.tB2.value = lv[2][0].texture;
     pass(compMat, null);
   }
-  function loop(now) { raf = requestAnimationFrame(loop); frame(now); Q.tick(now); }
+  function loop(now) { raf = requestAnimationFrame(loop); if (Q.skip(now)) return; frame(now); Q.tick(now); }
   function start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(loop); }
   function stop() { running = false; cancelAnimationFrame(raf); }
   function kick() { if (!running) frame(performance.now()); }
