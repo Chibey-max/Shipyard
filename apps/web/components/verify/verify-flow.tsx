@@ -335,63 +335,64 @@ export function VerifyFlow({ app, min, returnTo }: VerifyProps) {
 
   return (
     <div className={cn("vr-wrap", view === "dev" && "is-dev")}>
-      <div className="vr-head">
+      <header className="vr-head">
         <p className="dd-eyebrow">
           <span className="dd-num" aria-hidden>
             一
           </span>
           <span className="dd-lbl">
-            <span className="dd-n">Verify</span>The harbour registry
+            <span className="dd-n">Verify</span>The harbour light
           </span>
         </p>
         <h1 className="dd-title">Prove a real person holds this wallet.</h1>
-        <p className="dd-sub">
-          Your ME ID lives on ME Hub, where Solidity contracts cannot read it. Verify checks it, two of three independent signers set their seal on it, and the proof goes into the <code className="ident">MeIdRegistry</code> on ME testnet for 30 days.
-        </p>
-        <div role="group" aria-label="View" className="vr-views">
-          {(["user", "dev"] as const).map((v) => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
-              {v === "user" ? "User view" : "Developer view"}
-            </button>
-          ))}
-        </div>
+      </header>
+
+      <div className="vr-flow min-w-0">
+        {app && (
+          <div className="vr-request">
+            <span className="mono-label">Request</span>
+            <p>
+              <b>{app}</b> asks you to verify at Level {min}
+            </p>
+          </div>
+        )}
+        {signersDown && step < 4 && (
+          <div role="alert" className="mb-3 rounded-[3px] border border-error/50 bg-surface px-4 py-3 text-[14px]">
+            <p className="font-medium text-error-text">{REASONS.SIGNERS_DOWN!.title}</p>
+            <p className="mt-0.5 text-muted">
+              {upCount} of 3 signers answered their health check. A proof needs 2. You can still look up your ME ID.
+            </p>
+          </div>
+        )}
+
+        <ol className="vr-steps grid gap-2" aria-label="Verify steps">
+          {STEPS.map((title, i) => {
+            const n = i + 1;
+            return (
+              <li key={n}>
+                <StepCard n={n} title={title} description={descriptions[n]} state={stateOf(n)}>
+                  {problem?.step === n ? <ProblemBox p={problem} onReset={reset} /> : body(n)}
+                </StepCard>
+              </li>
+            );
+          })}
+        </ol>
       </div>
 
-      <div className="vr-grid">
-        <div className="min-w-0">
-          {app && (
-            <div className="vr-request">
-              <span className="mono-label">Request</span>
-              <p>
-                <b>{app}</b> asks you to verify at Level {min}
-              </p>
-            </div>
-          )}
-          {signersDown && step < 4 && (
-            <div role="alert" className="mb-3 rounded-[3px] border border-error/50 bg-surface px-4 py-3 text-[14px]">
-              <p className="font-medium text-error-text">{REASONS.SIGNERS_DOWN!.title}</p>
-              <p className="mt-0.5 text-muted">
-                {upCount} of 3 signers answered their health check. A proof needs 2. You can still look up your ME ID.
-              </p>
-            </div>
-          )}
-
-          <ol className="vr-steps grid gap-2.5" aria-label="Verify steps">
-            {STEPS.map((title, i) => {
-              const n = i + 1;
-              return (
-                <li key={n}>
-                  <StepCard n={n} title={title} description={descriptions[n]} state={stateOf(n)}>
-                    {problem?.step === n ? <ProblemBox p={problem} onReset={reset} /> : body(n)}
-                  </StepCard>
-                </li>
-              );
-            })}
-          </ol>
-          {view === "user" && <Aside up={up} />}
+      <div className="vr-side min-w-0">
+        <div className="vr-intro">
+          <p className="dd-sub">
+            Your ME ID lives on ME Hub, where Solidity contracts cannot read it. Verify checks it, two of three independent signers each light their lamp for it, and the proof goes into the <code className="ident">MeIdRegistry</code> on ME testnet for 30 days.
+          </p>
+          <div role="group" aria-label="View" className="vr-views">
+            {(["user", "dev"] as const).map((v) => (
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
+                {v === "user" ? "User view" : "Developer view"}
+              </button>
+            ))}
+          </div>
         </div>
-
-        {view === "dev" && <DevPanel s={dev} />}
+        {view === "user" ? <Aside up={up} /> : <DevPanel s={dev} />}
       </div>
     </div>
   );
@@ -685,7 +686,7 @@ function ShareButton({ subject, primary }: { subject: string; primary: boolean }
 
 function Aside({ up }: { up: SignerHealth[] | null }) {
   return (
-    <aside className="vr-aside mt-6 grid gap-4 sm:grid-cols-2">
+    <aside className="vr-aside grid gap-3">
       <div className="rounded-[3px] border border-line bg-surface p-5">
         <p className="mono-label">The signers, live</p>
         <ul className="mt-3 grid gap-2">
