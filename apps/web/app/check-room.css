@@ -118,3 +118,29 @@ html:has(.ck-root) body {
     box-shadow: 0 10px 18px rgba(5, 4, 3, 0.7);
   }
 }
+
+/* phones: the copy starts just under the header and stands centred, the lookout above and around it, the shade deepening
+   only below the heading so the fleet stays in view */
+@media (max-width: 63.99rem) and (max-aspect-ratio: 9/10) {
+  .ck-main {
+    padding-top: max(23vh, 168px);
+  }
+  .ck-head {
+    text-align: center;
+  }
+  .ck-head .dd-eyebrow {
+    justify-content: center;
+    text-align: left;
+  }
+  .ck-head .dd-title,
+  .ck-head .dd-sub {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .ck-form {
+    margin-top: 24px;
+  }
+  .ck-root .dd-shade {
+    background: linear-gradient(180deg, rgba(5, 4, 3, 0.5) 0%, rgba(5, 4, 3, 0.12) 14%, rgba(5, 4, 3, 0.3) 26%, rgba(5, 4, 3, 0.72) 42%, rgba(5, 4, 3, 0.9) 58%, rgba(5, 4, 3, 0.96) 100%);
+  }
+}
