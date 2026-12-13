@@ -808,14 +808,16 @@ export function mountJunk(THREE, canvas, opts) {
   atlasTex.colorSpace = THREE.SRGBColorSpace; atlasTex.anisotropy = 8;
   var SINK = { drop: new Float32Array(NL), edge: new Float32Array(NL), from: new Float32Array(NL), to: new Float32Array(NL), t0: new Float64Array(NL), dur: new Float32Array(NL).fill(1), easeIn: new Uint8Array(NL) };
   var wordMat = keep(new THREE.ShaderMaterial({
-    uniforms: { tWord: { value: wordTex }, tAtlas: { value: atlasTex }, uDrop: { value: SINK.drop }, uPad: { value: 0.04 }, uAnim: { value: 0 } },
+    uniforms: { tWord: { value: wordTex }, tAtlas: { value: atlasTex }, uDrop: { value: SINK.drop }, uPad: { value: 0.04 }, uAnim: { value: 0 }, uTexW: { value: 1 } },
     transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }",
-    fragmentShader: "uniform sampler2D tWord, tAtlas; uniform float uDrop[" + NL + "]; uniform float uPad, uAnim; varying vec2 vUv;\n" +
-      "void main(){ vec4 c = texture2D(tWord, vUv);\n" +
+    fragmentShader: "uniform sampler2D tWord, tAtlas; uniform float uDrop[" + NL + "]; uniform float uPad, uAnim, uTexW; varying vec2 vUv;\n" +
+      // the edge, sharpened to about one screen pixel: texels per pixel decides how steep (enlarged, it steepens more)
+      "float sharp(float a, float g){ float k = 1.25 / clamp(g, 0.3, 1.); return clamp((a - .5)*k + .5, 0., 1.); }\n" +
+      "void main(){ float gw = fwidth(vUv.x) * uTexW, ga = gw * 0.75; vec4 c = texture2D(tWord, vUv); c.a = sharp(c.a, gw);\n" +
       "  if (uAnim > 0.5) { c = vec4(0.);\n" +
       "    for (int i = 0; i < " + NL + "; i++) { float d = uDrop[i], v = vUv.y + d; if (v >= 1.) continue;\n" +
-      "      vec4 s = texture2D(tAtlas, vec2(vUv.x, (float(" + (NL - 1) + " - i) + v)/" + NL + ".));\n" +
+      "      vec4 s = texture2D(tAtlas, vec2(vUv.x, (float(" + (NL - 1) + " - i) + v)/" + NL + ".)); s.a = sharp(s.a, ga);\n" +
       "      s.a *= smoothstep(uPad - 0.002, uPad + 0.05*min(1., d*6.), vUv.y); if (s.a > c.a) c = s; } }\n" +
       "  gl_FragColor = c;\n#include <colorspace_fragment>\n}",
   }));
@@ -842,27 +844,18 @@ export function mountJunk(THREE, canvas, opts) {
   var reflWord = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), reflMat);
   reflWord.rotation.x = -Math.PI / 2; reflWord.layers.set(2); reflWord.renderOrder = 1;
   scene.add(reflWord);
-  // The Inquisition is cut like a worn woodblock; the word keeps its letter shapes but loses the woodcut's drips, specks
-  // and nicks, and gets a clean, sharp outline: an opening (shrink by r, grow back by r, each a blur and a hard cut)
-  // drops anything thinner than the radius, then a hard cut at half coverage gives the edge
-  function crisp(c, r) {
+  // The Inquisition is cut like a worn woodblock, with the sharp points of a gothic face. Both stay exactly as the font
+  // draws them: no blur, no rounding. Every pixel takes the word's cream so the soft edge never darkens, and the shader
+  // sharpens the edge to the font's own outline at whatever size the word is drawn
+  function tint(c) {
     var w = c.width, h = c.height; if (w < 2 || h < 2) return;
-    var t = mkCanvas(w, h), tg = t.getContext("2d", { willReadFrequently: true });
-    try { tg.filter = "blur(1px)"; if (tg.filter !== "blur(1px)") return; } catch (e) { return; }
-    function pass(src, br, lo, hi) {
-      tg.filter = "blur(" + br + "px)"; tg.clearRect(0, 0, w, h); tg.drawImage(src, 0, 0); tg.filter = "none";
-      var d = tg.getImageData(0, 0, w, h), a = d.data, k = 255 / (hi - lo);
-      for (var i = 0; i < a.length; i += 4) { var v = a[i + 3]; a[i] = 237; a[i + 1] = 227; a[i + 2] = 218; a[i + 3] = v < lo ? 0 : v > hi ? 255 : (v - lo) * k; }
-      return d;
-    }
-    var cg = c.getContext("2d");
-    cg.putImageData(pass(c, r, 214, 224), 0, 0);       // shrink: only the solid cores survive
-    cg.putImageData(pass(c, r, 30, 40), 0, 0);         // grow back by about the same radius
-    cg.putImageData(pass(c, Math.max(0.6, r * 0.18), 118, 138), 0, 0); // the final edge: clean and sharp
+    var g = c.getContext("2d", { willReadFrequently: true }), d = g.getImageData(0, 0, w, h), a = d.data;
+    for (var i = 0; i < a.length; i += 4) { a[i] = 237; a[i + 1] = 227; a[i + 2] = 218; }
+    g.putImageData(d, 0, 0);
   }
   function drawWord() {
     // the word is set in The Inquisition, the face of every big heading; Archivo stands in until it loads
-    var fs = 420, fam = '400 ' + fs + 'px "The Inquisition", Archivo, "Helvetica Neue", Arial, sans-serif', g = wordCanvas.getContext("2d");
+    var fs = 560, fam = '400 ' + fs + 'px "The Inquisition", Archivo, "Helvetica Neue", Arial, sans-serif', g = wordCanvas.getContext("2d");
     g.font = fam; try { g.letterSpacing = 0.012 * fs + "px"; } catch (e) {}
     // all caps: crop to the cap height so the letters stand on the waterline
     var tm = g.measureText(WORD.text), asc = tm.actualBoundingBoxAscent || fs * 0.72, pad = Math.round(fs * 0.03);
@@ -871,10 +864,10 @@ export function mountJunk(THREE, canvas, opts) {
     g.font = fam; try { g.letterSpacing = 0.012 * fs + "px"; } catch (e) {}
     g.clearRect(0, 0, wordCanvas.width, wordCanvas.height); g.fillStyle = "#ede3da"; g.textBaseline = "alphabetic";
     g.fillText(WORD.text, 20, Math.round(pad + asc));
-    crisp(wordCanvas, 3);
+    tint(wordCanvas);
     WORD.aspect = wordCanvas.width / wordCanvas.height; WORD.pad = (wordCanvas.height - Math.round(pad + asc)) / wordCanvas.height;
     // the atlas: letter i alone on row i (top down), at its x in the word, at 0.6 scale
-    var as = 0.6, rh = Math.ceil(wordCanvas.height * as), ga;
+    var as = 0.75, rh = Math.ceil(wordCanvas.height * as), ga;
     atlasCanvas.width = Math.ceil(wordCanvas.width * as); atlasCanvas.height = rh * NL; ga = atlasCanvas.getContext("2d");
     ga.font = fam; try { ga.letterSpacing = 0.012 * fs + "px"; } catch (e) {}
     ga.fillStyle = "#ede3da"; ga.textBaseline = "alphabetic";
@@ -883,9 +876,9 @@ export function mountJunk(THREE, canvas, opts) {
       SINK.edge[li] = li ? lx / wordCanvas.width : 0;
       ga.setTransform(as, 0, 0, as, 0, li * rh); ga.fillText(WORD.text[li], lx, Math.round(pad + asc));
     }
-    ga.setTransform(1, 0, 0, 1, 0, 0); crisp(atlasCanvas, 1.8);
+    ga.setTransform(1, 0, 0, 1, 0, 0); tint(atlasCanvas);
     atlasTex.needsUpdate = true;
-    reflMat.uniforms.uPad.value = WORD.pad; wordMat.uniforms.uPad.value = WORD.pad; wordTex.needsUpdate = true; layout();
+    reflMat.uniforms.uPad.value = WORD.pad; wordMat.uniforms.uPad.value = WORD.pad; wordMat.uniforms.uTexW.value = wordCanvas.width; wordTex.needsUpdate = true; layout();
   }
 
   /* ================= handscroll: a WebGL cloth over the features list ================= */
