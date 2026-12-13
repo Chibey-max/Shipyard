@@ -1617,11 +1617,15 @@ export function mountJunk(THREE, canvas, opts) {
     return out;
   }
   // the walk in: up over the masts, down through the gate, out to the track
-  var FLY = [V3(0, 0, 0), V3(0, 12.5, 16), V3(0, 21.5, -6), V3(0, 15.5, -42), V3(0, 0, 0)], _f = [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)], flyLen = [];
-  function flyPoint(t, out) { var sg = Math.min(3, Math.floor(t * 4)), u = t * 4 - sg; return crc(FLY[Math.max(0, sg - 1)], FLY[sg], FLY[sg + 1], FLY[Math.min(4, sg + 2)], u, out); }
+  // a page far out in the port is reached in the same one flight: past the gate it rises over the water on a long
+  // arc and comes down on that page, so a jump from the hero to any page (or back) never stops on the way
+  var FLY = [V3(0, 0, 0), V3(0, 12.5, 16), V3(0, 21.5, -6), V3(0, 15.5, -42), V3(0, 0, 0), V3(0, 0, 0)], FN = 4, _f = [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)], flyLen = [];
+  function flyPoint(t, out) { var sg = Math.min(FN - 1, Math.floor(t * FN)), u = t * FN - sg; return crc(FLY[Math.max(0, sg - 1)], FLY[sg], FLY[sg + 1], FLY[Math.min(FN, sg + 2)], u, out); }
   function flyPose(k, end, out) {
-    FLY[0].copy(camBase); FLY[4].copy(end.p);
-    var N = 48, acc = 0; _f[0].copy(FLY[0]); flyLen[0] = 0;
+    FLY[0].copy(camBase);
+    var span = end.p.distanceTo(FLY[3]);
+    if (span > 90) { FN = 5; FLY[4].lerpVectors(FLY[3], end.p, 0.5); FLY[4].y += Math.min(46, span * 0.1); FLY[5].copy(end.p); } else { FN = 4; FLY[4].copy(end.p); }
+    var N = 24 * FN, acc = 0; _f[0].copy(FLY[0]); flyLen[0] = 0;
     for (var i = 1; i <= N; i++) { flyPoint(i / N, _f[1]); acc += _f[1].distanceTo(_f[0]); flyLen[i] = acc; _f[0].copy(_f[1]); }
     var target = k * acc, j = 1; while (j < N && flyLen[j] < target) j++;
     var tt = Math.min(1, (j - 1 + (target - flyLen[j - 1]) / Math.max(1e-6, flyLen[j] - flyLen[j - 1])) / N);
@@ -1890,6 +1894,8 @@ export function mountJunk(THREE, canvas, opts) {
       if (PG.J) { copyPose(JA, PG.t0 ? TPOSE : pagePose(PG.u, Pose())); pagePose(i, JB, true); dur = Math.min(1750, 1100 + JA.p.distanceTo(JB.p) * 0.9); }
       PG.from = PG.u; PG.to = i; PG.s0 = s0; PG.s1 = s1; PG.t0 = performance.now(); PG.dur = dur; kick(); return dur;
     },
+    /** how long the walk between the hero and the current page should take: base ms for the yard, longer the further out the page lies */
+    flight: function (base) { var e = pagePose(PG.u, Pose(), true); return Math.round((base || 2100) + Math.min(1100, Math.max(0, e.p.distanceTo(FLY[3]) - 40) * 1.9)); },
     /** where the camera is, as a page index (fractional mid-flight) */
     pageAt: function () { return PG.u; },
     set: function (next) { Object.assign(o, next || {}); sailMat.color.setHex(SAILS[o.sails] || SAILS.rust); if (!running) frame(performance.now()); },
