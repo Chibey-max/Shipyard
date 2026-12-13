@@ -1,6 +1,6 @@
 // @ts-nocheck
 /* Generated from the Shipyard 3D mock. The engine is kept as written (plain ES5) so the site and the mock stay one design. */
-import { flyFlow } from "./dragon";
+import { flowLamp } from "./lamp";
 
 export function startStage() {
   var __L = [], __T = [];
@@ -437,7 +437,7 @@ export function startStage() {
     __later(function () { location.href = a.getAttribute("href"); }, reduce ? 0 : 430);
   });
   __on(window, "pageshow", function (e) { if (e.persisted) document.documentElement.classList.remove("is-leaving"); });
-  if (typeof flyFlow === "function") flyFlow();
+  if (typeof flowLamp === "function") flowLamp();
 })();
 
   return function () { __cleanup(); delete window.__stage; delete window.__deckMark; };
