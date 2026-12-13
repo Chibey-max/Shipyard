@@ -343,7 +343,7 @@ export function startStage() {
     }).observe(sec, { attributes: true, attributeFilter: ["class"] });
   }
   __on(document, "click", function (e) {
-    var a = e.target.closest && e.target.closest("a[href^='/doctor']");
+    var a = e.target.closest && e.target.closest("a[href^='/doctor'], a[href^='/verify']");
     if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     e.preventDefault(); document.documentElement.classList.add("is-leaving");
     __later(function () { location.href = a.getAttribute("href"); }, reduce ? 0 : 430);
