@@ -79,7 +79,7 @@ export function WalletPicker({ onPick, installed: forced, className }: { onPick?
                 <Mark dim>{w.mark}</Mark>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15.5px] font-semibold tracking-[-0.01em] text-muted">{w.name}</span>
-                  <span className="block text-[13px] text-muted">Not installed in this browser</span>
+                  <span className="block text-[13px] text-muted">Not in this browser</span>
                 </span>
                 <a href={w.install} target="_blank" rel="noreferrer" className="btn btn-quiet btn-sm">
                   Get {w.name}
