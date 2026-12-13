@@ -3,10 +3,12 @@
 import * as THREE from "three";
 import { mountJunk } from "./junk";
 import { startStage } from "./stage";
+import { veilDragon } from "./dragon";
 
 /** Mount the junk and the port on #hero-canvas, then start the deck. Returns a cleanup for unmount. */
 export function bootLanding() {
   var htmlClass = document.documentElement.className;
+  var stopVeil = veilDragon();
   var o = { sails: "rust", glow: 1, motion: true };
   o.wordAbove = document.querySelector(".sy-scroll");
   o.scroll = o.wordAbove;
@@ -33,7 +35,7 @@ export function bootLanding() {
   }
   function afterFonts(f) {
     if (!document.fonts || !document.fonts.load) return f();
-    var faces = ['600 100px "Archivo"', '600 12px "EB Garamond"', '15px "EB Garamond"', '48px "Ma Shan Zheng"'];
+    var faces = ['400 100px "The Inquisition"', '600 100px "Archivo"', '600 12px "EB Garamond"', '15px "EB Garamond"', '48px "Ma Shan Zheng"'];
     Promise.race([Promise.all(faces.map(function (x) { return document.fonts.load(x, "一二三四舟Ab").catch(function () {}); })), new Promise(function (r) { fontT = window.setTimeout(r, 5000); })]).then(f);
   }
   // the scene calls onReady once its shaders are built and its first frame is drawn
@@ -48,7 +50,7 @@ export function bootLanding() {
   raf = requestAnimationFrame(function () { tm = window.setTimeout(mount, 30); });
   var stopStage = startStage();
   return function () {
-    dead = true; cancelAnimationFrame(raf); clearTimeout(tm); clearTimeout(safety); clearTimeout(fontT); stopStage();
+    dead = true; stopVeil(); cancelAnimationFrame(raf); clearTimeout(tm); clearTimeout(safety); clearTimeout(fontT); stopStage();
     if (real) real.dispose();
     delete window.hero;
     document.documentElement.className = htmlClass;
