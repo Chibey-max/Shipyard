@@ -61,7 +61,7 @@ curl -X POST https://<worker>/setup -H "authorization: Bearer <TELEGRAM_WEBHOOK_
 
 In BotFather, run `/setjoingroups` to Enable and `/setprivacy` to Enable. The bot needs commands only, not every group message.
 
-The CLI looks for the bot at `https://shipyard-bot.pinzypatz.workers.dev`. If it is deployed anywhere else, run `shipyard config set botUrl <url>`.
+The CLI looks for the bot at `https://shipyard-bot.phantom-call.workers.dev`. If it is deployed anywhere else, run `shipyard config set botUrl <url>`.
 
 ## Develop
 
