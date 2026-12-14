@@ -11,7 +11,7 @@ import { CliError, type Context } from "../context.ts";
 import type { Output } from "../output.ts";
 
 /** The hosted bot Worker. SHIPYARD_BOT_URL or `shipyard config set botUrl` overrides it. */
-export const DEFAULT_BOT_URL = "https://shipyard-bot.pinzypatz.workers.dev";
+export const DEFAULT_BOT_URL = "https://shipyard-bot.phantom-call.workers.dev";
 
 interface Saved {
   token: string;
