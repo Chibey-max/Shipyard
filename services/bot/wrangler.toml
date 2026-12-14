@@ -11,6 +11,10 @@ main = "src/worker.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Workers Logs (free plan): keeps console.log lines, so failures can be read after the fact
+[observability]
+enabled = true
+
 [triggers]
 # pending ME Pass transfers, join requests older than 10 minutes, chain alerts; seats once a day
 crons = ["* * * * *"]
