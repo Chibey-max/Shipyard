@@ -7,6 +7,7 @@ import { compile, test } from "./commands/build.ts";
 import { deploy } from "./commands/deploy.ts";
 import { doctor } from "./commands/doctor.ts";
 import { balance, convert, meid, tx } from "./commands/read.ts";
+import { announce, autoReport, loginTelegram, logoutTelegram, notify } from "./commands/telegram.ts";
 import { verify } from "./commands/verify.ts";
 import { configCommand, configPath, readConfig, withConfig } from "./config.ts";
 import { CliError, defaultContext, type Context } from "./context.ts";
@@ -41,6 +42,8 @@ const OPTIONS = {
   save: { type: "boolean", default: false },
   claims: { type: "string" },
   snapshot: { type: "string" },
+  telegram: { type: "boolean", default: false },
+  group: { type: "string" },
   color: { type: "boolean" },
   "no-color": { type: "boolean", default: false },
   version: { type: "boolean", short: "v", default: false },
@@ -128,12 +131,25 @@ export async function run(argv: string[], ctx: Context = defaultContext(), opts:
       case "verify":
         out = await verify(ctx, { offline: values.offline, save: values.save, claims: values.claims, snapshot: values.snapshot });
         break;
+      case "login":
+      case "logout":
+        if (!values.telegram) throw new CliError(`shipyard ${cmd} needs --telegram`, "INPUT", `shipyard ${cmd} --telegram`);
+        out = cmd === "login" ? await loginTelegram(ctx) : logoutTelegram(ctx);
+        break;
+      case "notify":
+        out = await notify(ctx, [arg, ...rest].filter(Boolean).join(" "));
+        break;
+      case "announce":
+        out = await announce(ctx, values.group, [arg, ...rest].filter(Boolean).join(" "));
+        break;
       case "config":
         out = configCommand(ctx.env, [arg, ...rest].filter((x): x is string => x !== undefined));
         break;
       default:
         throw new CliError(`unknown command: ${cmd}`, "INPUT", "Run shipyard --help");
     }
+    // SIG-01: a linked Telegram account hears about deploys, tests and proofs
+    if (cmd === "deploy" || cmd === "test" || cmd === "attest") await autoReport(ctx, cmd, out);
     return { code: out.ok === false ? 1 : 0, stdout: render(out, values.json) };
   } catch (e) {
     const { err, text } = failure(e, values.json, s);
