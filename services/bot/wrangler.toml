@@ -18,7 +18,7 @@ crons = ["* * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "shipyard-bot"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "6747aa1b-b916-4bfe-be1a-cd19801ab7e1"
 migrations_dir = "migrations"
 
 [vars]
