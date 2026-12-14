@@ -169,8 +169,9 @@ export function VerifyFlow({ app, min, returnTo }: VerifyProps) {
       if (!f.meId) return fail(reason("NO_ME_ID", 2));
       if (f.meId.status !== "active") return fail(reason("INACTIVE", 2));
       if (f.meId.level < min) return fail(reason("LEVEL_TOO_LOW", 2, { body: `This ME ID is level ${f.meId.level}${app ? `, and ${app} asks for level ${min}` : `; level ${min} was asked for`}. Raise the level in ME Pass, then verify again.` }));
-      // the 0x address apps will see: the wallet itself for MetaMask; for me1 wallets the main address, or the linked sub-account
-      setSubject(isMe1(addr) ? toEvm(f.main) : addr);
+      // the 0x address apps will see: the wallet itself for MetaMask. For me1 wallets, the linked sub-account when there
+      // is one: ME links sub-accounts only to Cosmos-key main accounts, whose 0x form can never send an EVM transaction.
+      setSubject(isMe1(addr) ? toEvm(f.sub ?? f.main) : addr);
     } catch (e) {
       if (my !== gen.current) return;
       fail({ ...reason("HUB_ERROR", 2), body: e instanceof Error ? e.message : String(e), retry: () => find(addr), retryLabel: "Read again" });
@@ -248,7 +249,7 @@ export function VerifyFlow({ app, min, returnTo }: VerifyProps) {
       return "agreed";
     }
     const refusals = ordered.filter((a): a is SignerAnswer & { ok: false } => !a.ok);
-    if (quiet && refusals.every((a) => a.code === "TRANSFER_NOT_SEEN" || a.code === "UNREACHABLE") && refusals.some((a) => a.code === "TRANSFER_NOT_SEEN")) {
+    if (quiet && refusals.every((a) => a.code === "TRANSFER_NOT_SEEN" || a.code === "UNREACHABLE" || a.code === "HUB_ERROR") && refusals.some((a) => a.code === "TRANSFER_NOT_SEEN")) {
       const expired = refusals.some((a) => a.code === "TRANSFER_NOT_SEEN" && a.extra?.expired === true);
       if (!expired) return "waiting";
     }
