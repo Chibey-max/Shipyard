@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import "../doctor-room.css";
+import "../check-room.css";
 import { RecentChecks } from "@/components/check/check-form";
 import { CheckShell } from "@/components/check/shell";
 

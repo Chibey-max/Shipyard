@@ -1,4 +1,4 @@
-import { ChainTools, diagnoseError, scanFiles, type Diagnosis, type Finding } from "@shipyard-me/doctor";
+import { ChainTools, DEFAULT_DOCTOR_URL, diagnoseError, scanFiles, type Diagnosis, type Finding } from "@shipyard-me/doctor";
 import { TESTNET } from "@shipyard-me/sdk";
 
 /** What every Doctor surface sends: an error, a transaction hash, or code with its error. */
@@ -96,16 +96,20 @@ export async function diagnoseLocally(req: DiagnoseRequest): Promise<DiagnoseRes
   return { state: "unknown", facts: chain.facts, steps, input, via: "rules" };
 }
 
+/** The hosted Doctor API, the one `shipyard doctor` and the MCP tool use. DOCTOR_API_URL overrides it. */
+export const DOCTOR_URL = process.env.DOCTOR_API_URL || DEFAULT_DOCTOR_URL;
+
 /**
- * The website's Doctor: the full Doctor API when DOCTOR_API_URL is set (DOC-07), else the same
- * rules engine the CLI and MCP server run, so the answers match.
+ * The website's Doctor: the Doctor API (DOC-07), so the page, the CLI, the MCP tool and the bot give the same
+ * answer. If the API cannot be reached, the same rules engine answers here with the chain tools.
  */
 export async function diagnose(req: DiagnoseRequest): Promise<DiagnoseResponse> {
-  const api = process.env.DOCTOR_API_URL;
-  if (api) {
-    const res = await fetch(new URL("/diagnose", api), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...req, source: "web" }), signal: AbortSignal.timeout(45_000) });
+  try {
+    const res = await fetch(new URL("/diagnose", DOCTOR_URL), { method: "POST", headers: { "content-type": "application/json", "user-agent": "shipyard-web" }, body: JSON.stringify({ ...req, source: "web" }), signal: AbortSignal.timeout(45_000), cache: "no-store" });
     if (res.status === 429) return { state: "busy" };
-    if (res.ok) return (await res.json()) as DiagnoseResponse;
+    if (res.ok || res.status === 400) return (await res.json()) as DiagnoseResponse;
+  } catch {
+    // the API is asleep or unreachable: the rules below still answer
   }
   return diagnoseLocally(req);
 }

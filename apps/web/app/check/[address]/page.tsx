@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import "../../doctor-room.css";
+import "../../check-room.css";
 import { Suspense } from "react";
 import { ContractSees, HubCard, HubSkeleton, InvalidAddress, SeesSkeleton } from "@/components/check/result";
 import { CheckShell } from "@/components/check/shell";

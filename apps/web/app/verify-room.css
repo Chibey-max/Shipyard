@@ -1,0 +1,515 @@
+/* The Verify page (WEB-03): the flow over the harbour light. The shell (curtain, canvas, shade, header) and the
+   dd- type come from the Doctor room's stylesheet; this file sets the flow's own pieces in the same lacquer, sail red
+   and gold, and lays the column over the scene. The site's tokens are re-pointed inside the room, so the shared
+   components (step card, wallet picker, certificate, signer trio) take the room's colours without forks. */
+
+.vr-root {
+  --bg: #0b0706;
+  --surface: rgba(20, 12, 9, 0.84);
+  --raised: rgba(46, 26, 17, 0.92);
+  --text: #ede3da;
+  --muted: #b3a091;
+  --line: rgba(176, 48, 22, 0.34);
+  --line-strong: rgba(233, 187, 102, 0.36);
+  --accent: #b3341a;
+  --accent-ink: #fff4e6;
+  --accent-text: #f0c370;
+  --accent-soft: rgba(156, 42, 20, 0.22);
+  --success: #8fcf9f;
+  --success-text: #a3dcb1;
+  --code-bg: rgba(10, 6, 5, 0.9);
+  --term-bg: rgba(10, 6, 5, 0.92);
+  color: var(--text);
+}
+html:has(.vr-root),
+html:has(.vr-root) body {
+  background: #050403;
+}
+
+/* phones and narrow windows: the light on top, then the heading, the intro, the flow and the signers, and the page scrolls */
+.vr-main {
+  position: relative;
+  z-index: 3;
+  padding: clamp(104px, 13vh, 140px) var(--padx) 72px;
+}
+.vr-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  max-width: 640px;
+}
+.vr-side {
+  display: contents;
+}
+.vr-steps,
+.vr-steps ul {
+  grid-template-columns: minmax(0, 1fr);
+}
+.vr-head {
+  order: 1;
+}
+.vr-intro {
+  order: 2;
+}
+.vr-flow {
+  order: 3;
+}
+.vr-side > :last-child {
+  order: 4;
+}
+html.vr-dev .dd-shade {
+  background: linear-gradient(90deg, rgba(6, 4, 3, 0.9) 0%, rgba(6, 4, 3, 0.55) 40%, rgba(6, 4, 3, 0.55) 60%, rgba(6, 4, 3, 0.9) 100%);
+  transition: background 0.6s;
+}
+
+/* wide screens: one screen, no scrolling. The heading is centred at the top over the light; the flow stands on the left,
+   what Verify is and the signers on the right, and the lighthouse between them. A column scrolls inside itself only when
+   a step holds more than the window does. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  html:has(.vr-root),
+  html:has(.vr-root) body {
+    height: 100%;
+    overflow: hidden;
+  }
+  .vr-main {
+    position: fixed;
+    inset: 0;
+    padding: clamp(92px, 11vh, 120px) var(--padx) clamp(20px, 3.5vh, 40px);
+  }
+  .vr-wrap {
+    height: 100%;
+    max-width: none;
+    grid-template-columns: minmax(0, min(36vw, 620px)) minmax(0, 1fr) minmax(0, min(26vw, 440px));
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: clamp(24px, 3vw, 56px);
+    row-gap: clamp(14px, 2.6vh, 30px);
+  }
+  .vr-wrap.is-dev {
+    grid-template-columns: minmax(0, min(34vw, 600px)) minmax(0, 1fr) minmax(0, min(38vw, 680px));
+  }
+  .vr-head {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+    display: grid;
+    justify-items: center;
+    text-align: center;
+  }
+  .vr-wrap .vr-head .dd-title {
+    max-width: none;
+    margin-top: 10px;
+    font-size: clamp(30px, min(3.2vw, 5.8vh), 58px);
+    text-shadow: 0 2px 24px rgba(0, 0, 0, 0.85), 0 0 60px rgba(0, 0, 0, 0.6);
+  }
+  .vr-flow,
+  .vr-side {
+    grid-row: 2;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    padding-bottom: 6px;
+  }
+  .vr-flow::-webkit-scrollbar,
+  .vr-side::-webkit-scrollbar {
+    display: none;
+  }
+  .vr-flow {
+    grid-column: 1;
+  }
+  .vr-side {
+    grid-column: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .vr-intro .dd-sub {
+    margin: 0;
+  }
+  .vr-intro .vr-views {
+    margin-top: 16px;
+  }
+  /* the steps still to come fold to one line, so all six fit beside the light */
+  .vr-steps section:not([aria-current]) > div:first-child {
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+  .vr-steps section:has(h3.text-muted) > div:first-child p {
+    display: none;
+  }
+  /* the two sides stand on their own dark ground, the light between them stays clear */
+  .vr-root .dd-shade {
+    background:
+      linear-gradient(90deg, rgba(5, 4, 3, 0.9) 0%, rgba(5, 4, 3, 0.66) 30%, rgba(5, 4, 3, 0) 44%),
+      linear-gradient(270deg, rgba(5, 4, 3, 0.9) 0%, rgba(5, 4, 3, 0.62) 22%, rgba(5, 4, 3, 0) 34%),
+      radial-gradient(ellipse 46% 26% at 50% 0%, rgba(5, 4, 3, 0.7), rgba(5, 4, 3, 0));
+  }
+}
+
+/* the heading, as on the Doctor page */
+.vr-head .dd-title {
+  max-width: 15ch;
+}
+.vr-intro .dd-sub {
+  margin: 14px 0 0;
+  max-width: 54ch;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--muted);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
+}
+.vr-intro .ident {
+  color: #f0c370;
+}
+.vr-views {
+  display: inline-flex;
+  margin-top: 20px;
+  box-shadow: inset 0 0 0 1px rgba(176, 48, 22, 0.6);
+  background: rgba(0, 0, 0, 0.35);
+  padding: 3px;
+}
+.vr-views button {
+  height: 34px;
+  padding: 0 14px;
+  font-family: Archivo, sans-serif;
+  font-stretch: 108%;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color 0.2s, background-color 0.2s;
+}
+.vr-views button:hover {
+  color: var(--text);
+}
+.vr-views button[aria-pressed="true"] {
+  color: #fff4e6;
+  background: #9c2a14;
+}
+
+.vr-request {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  border-left: 2px solid #f0c370;
+  background: linear-gradient(90deg, rgba(156, 42, 20, 0.42), rgba(20, 12, 9, 0.84));
+  font-size: 15px;
+}
+.vr-request b {
+  font-weight: 600;
+  color: #fff4e6;
+}
+
+/* labels: the yard's gold small caps */
+.vr-root .mono-label {
+  font-family: "EB Garamond", serif;
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f2c46e;
+}
+
+/* the steps: lacquer panels; the one in play gets the gold corner ticks */
+.vr-steps section {
+  border-radius: 0;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.vr-steps section h3 {
+  font-family: Archivo, sans-serif;
+  font-stretch: 100%;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.vr-steps section[aria-current="step"],
+.vr-steps section.border-error\/60 {
+  background:
+    linear-gradient(rgba(233, 187, 102, 0.55), rgba(233, 187, 102, 0.55)) 6px 6px / 9px 1px no-repeat,
+    linear-gradient(rgba(233, 187, 102, 0.55), rgba(233, 187, 102, 0.55)) 6px 6px / 1px 9px no-repeat,
+    linear-gradient(rgba(233, 187, 102, 0.55), rgba(233, 187, 102, 0.55)) calc(100% - 6px) calc(100% - 6px) / 9px 1px no-repeat,
+    linear-gradient(rgba(233, 187, 102, 0.55), rgba(233, 187, 102, 0.55)) calc(100% - 6px) calc(100% - 6px) / 1px 9px no-repeat,
+    linear-gradient(180deg, rgba(26, 15, 11, 0.93), rgba(14, 8, 6, 0.95));
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+}
+.vr-root .rounded-\[3px\] {
+  border-radius: 0;
+}
+
+/* buttons: the Doctor's */
+.vr-root .btn {
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 0;
+  font-family: Archivo, sans-serif;
+  font-stretch: 108%;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.vr-root .btn-primary {
+  color: #fff4e6;
+  background: #9c2a14;
+  box-shadow: inset 0 0 0 1px rgba(240, 195, 112, 0.5), inset 0 0 0 3px #9c2a14, inset 0 0 0 4px rgba(240, 195, 112, 0.18);
+}
+.vr-root .btn-primary:hover {
+  background: #b3341a;
+}
+.vr-root .btn-quiet {
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(176, 48, 22, 0.7);
+}
+.vr-root .btn-quiet:hover {
+  background: rgba(176, 48, 22, 0.22);
+}
+.vr-root input {
+  border-radius: 0;
+}
+
+.vr-aside > * {
+  background: rgba(14, 8, 6, 0.78);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* phones: the light is on top, the flow below it */
+@media (max-width: 860px), (max-aspect-ratio: 9/10) {
+  .vr-main {
+    padding-top: 44vh;
+  }
+  .vr-wrap {
+    max-width: none;
+  }
+}
+.vr-views {
+  justify-self: start;
+}
+
+/* where the page scrolls, it scrolls under the header, so the header gets a dark backing */
+.vr-root .dd-top {
+  background: linear-gradient(180deg, rgba(5, 4, 3, 0.96) 0%, rgba(5, 4, 3, 0.88) 70%, rgba(5, 4, 3, 0) 100%);
+}
+@media (max-width: 860px) {
+  .vr-root .dd-top {
+    background: rgba(5, 4, 3, 0.94);
+    box-shadow: 0 10px 18px rgba(5, 4, 3, 0.7);
+  }
+}
+
+/* the developer view: a row of tabs cut like the view switch, and one part of what the steps send open below it */
+.vr-dev-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 3px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(176, 48, 22, 0.6);
+}
+.vr-dev-tabs button {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  font-family: Archivo, sans-serif;
+  font-stretch: 108%;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+  transition: color 0.2s, background-color 0.2s;
+}
+.vr-dev-tabs b {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 400;
+  color: rgba(179, 160, 145, 0.55);
+}
+.vr-dev-tabs button[data-filled] b {
+  color: #f0c370;
+}
+.vr-dev-tabs button:hover {
+  color: var(--text);
+}
+.vr-dev-tabs button[aria-selected="true"],
+.vr-dev-tabs button[aria-selected="true"] b {
+  color: #fff4e6;
+}
+.vr-dev-tabs button[aria-selected="true"] {
+  background: #9c2a14;
+}
+.vr-dev-tabs button:focus-visible {
+  outline: 2px solid #f0c370;
+  outline-offset: -2px;
+}
+.vr-dev-part {
+  background: rgba(14, 8, 6, 0.78);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+@media (max-width: 520px) {
+  .vr-dev-tabs button {
+    flex-basis: 30%;
+  }
+}
+
+/* on one screen the wallet choices sit one line each, so step 1 and the five steps after it fit the column */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .vr-wallets {
+    gap: 6px;
+  }
+  .vr-wallets li > button,
+  .vr-wallets li > div {
+    gap: 12px;
+    padding: 7px 12px 7px 8px;
+  }
+  .vr-wallets li > * > span:first-child {
+    width: 34px;
+    height: 34px;
+  }
+  .vr-wallets li > button > span:nth-child(3) {
+    display: none;
+  }
+  .vr-wallets .btn-sm {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 10.5px;
+  }
+}
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .vr-wallets li > div > span:nth-child(2) > span:last-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* laptop heights: the eyebrow steps back, the title and the cards tighten, and both columns still fit the window */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) and (max-height: 940px) {
+  .vr-steps {
+    gap: 6px;
+  }
+  .vr-steps section:not([aria-current]) > div:first-child {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .vr-steps section[aria-current] > div:first-child {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+  .vr-steps section[aria-current] > div:last-child {
+    padding-top: 12px;
+    padding-bottom: 14px;
+  }
+  .vr-wallets li > button,
+  .vr-wallets li > div {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .vr-dev-part {
+    padding: 12px 14px;
+  }
+  .vr-dev-part pre {
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+  .vr-aside > * {
+    padding: 14px 16px;
+  }
+}
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) and (max-height: 880px) {
+  .vr-main {
+    padding-top: 86px;
+  }
+  .vr-head .dd-eyebrow {
+    display: none;
+  }
+  .vr-wrap .vr-head .dd-title {
+    margin-top: 0;
+    font-size: clamp(26px, min(3vw, 5.2vh), 44px);
+  }
+  .vr-intro .dd-sub {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .vr-intro .vr-views {
+    margin-top: 12px;
+  }
+  .vr-side {
+    gap: 12px;
+  }
+  .vr-dev-part header p {
+    display: none;
+  }
+  .vr-aside > * {
+    font-size: 13px;
+  }
+}
+/* code in the developer view wraps rather than scrolling sideways */
+.vr-dev-part pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* phones: each wallet on one row, its note on one line beside a smaller button */
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .vr-wallets li > button,
+  .vr-wallets li > div {
+    gap: 10px;
+    padding: 8px 10px 8px 8px;
+  }
+  .vr-wallets li > * > span:first-child {
+    width: 36px;
+    height: 36px;
+  }
+  .vr-wallets li > button > span:nth-child(3) {
+    display: none;
+  }
+  .vr-wallets li > * > span:nth-child(2) > span:last-child {
+    font-size: 12.5px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+  .vr-wallets .btn-sm {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 10.5px;
+  }
+}
+
+/* phones: the copy starts just under the header and stands centred, the light above and around it */
+@media (max-width: 63.99rem) and (max-aspect-ratio: 9/10) {
+  .vr-main {
+    padding-top: max(23vh, 168px);
+  }
+  .vr-head,
+  .vr-intro {
+    text-align: center;
+  }
+  .vr-head .dd-eyebrow {
+    justify-content: center;
+    text-align: left;
+  }
+  .vr-head .dd-title,
+  .vr-intro .dd-sub {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .vr-views {
+    justify-self: center;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .vr-root .dd-shade {
+    background: linear-gradient(180deg, rgba(5, 4, 3, 0.5) 0%, rgba(5, 4, 3, 0.12) 14%, rgba(5, 4, 3, 0.3) 26%, rgba(5, 4, 3, 0.72) 42%, rgba(5, 4, 3, 0.9) 58%, rgba(5, 4, 3, 0.96) 100%);
+  }
+}

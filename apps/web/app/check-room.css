@@ -1,0 +1,146 @@
+/* The Check page (WEB-04) over the lookout. The shell (curtain, canvas, shade, header) and the dd- type come from the
+   Doctor room's stylesheet; the site's tokens are re-pointed inside the room, so the result cards, the input and the
+   code blocks take the room's lacquer, sail red and gold without forks. */
+
+.ck-root {
+  --bg: #0b0706;
+  --surface: rgba(20, 12, 9, 0.86);
+  --raised: rgba(46, 26, 17, 0.92);
+  --text: #ede3da;
+  --muted: #b3a091;
+  --line: rgba(176, 48, 22, 0.34);
+  --line-strong: rgba(233, 187, 102, 0.36);
+  --accent: #b3341a;
+  --accent-ink: #fff4e6;
+  --accent-text: #f0c370;
+  --accent-soft: rgba(156, 42, 20, 0.22);
+  --success: #8fcf9f;
+  --success-text: #a3dcb1;
+  --code-bg: rgba(10, 6, 5, 0.9);
+  --term-bg: rgba(10, 6, 5, 0.92);
+  color: var(--text);
+}
+html:has(.ck-root),
+html:has(.ck-root) body {
+  background: #050403;
+}
+
+/* the column stands on the dark side of the shade; the harbour shows on the right */
+.ck-main {
+  position: relative;
+  z-index: 3;
+  padding: clamp(104px, 13vh, 140px) var(--padx) 72px;
+}
+.ck-wrap {
+  max-width: 860px;
+}
+.ck-head .dd-title {
+  max-width: 18ch;
+}
+.ck-head .dd-sub {
+  max-width: 58ch;
+  font-size: 16px;
+  color: #cbbcae;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
+}
+.ck-head .ident {
+  color: #f0c370;
+}
+.ck-form {
+  margin-top: 30px;
+}
+.ck-body {
+  margin-top: 24px;
+}
+.ck-root .dd-shade {
+  background: linear-gradient(90deg, rgba(5, 4, 3, 0.92) 0%, rgba(5, 4, 3, 0.78) 34%, rgba(5, 4, 3, 0.2) 56%, rgba(5, 4, 3, 0) 70%);
+}
+
+/* the yard's square corners, gold small caps and buttons */
+.ck-root .rounded-\[3px\],
+.ck-root .rounded-\[4px\],
+.ck-root input {
+  border-radius: 0;
+}
+.ck-root .mono-label {
+  font-family: "EB Garamond", serif;
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f2c46e;
+}
+.ck-root .btn {
+  border: 0;
+  border-radius: 0;
+  font-family: Archivo, sans-serif;
+  font-stretch: 108%;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ck-root .btn-primary {
+  color: #fff4e6;
+  background: #9c2a14;
+  box-shadow: inset 0 0 0 1px rgba(240, 195, 112, 0.5), inset 0 0 0 3px #9c2a14, inset 0 0 0 4px rgba(240, 195, 112, 0.18);
+}
+.ck-root .btn-primary:hover {
+  background: #b3341a;
+}
+.ck-root .btn-quiet {
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(176, 48, 22, 0.7);
+}
+.ck-body > *,
+.ck-form > * {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* the page scrolls under the header, so the header gets a dark backing */
+.ck-root .dd-top {
+  background: linear-gradient(180deg, rgba(5, 4, 3, 0.96) 0%, rgba(5, 4, 3, 0.88) 70%, rgba(5, 4, 3, 0) 100%);
+}
+
+/* phones and narrow windows: the harbour on top, the page below it */
+@media (max-width: 860px), (max-aspect-ratio: 9/10) {
+  .ck-main {
+    padding-top: 40vh;
+  }
+  .ck-root .dd-shade {
+    background: linear-gradient(180deg, rgba(5, 4, 3, 0.6) 0%, rgba(5, 4, 3, 0) 14%, rgba(5, 4, 3, 0) 26%, rgba(5, 4, 3, 0.86) 40%, rgba(5, 4, 3, 0.96) 56%);
+  }
+}
+@media (max-width: 860px) {
+  .ck-root .dd-top {
+    background: rgba(5, 4, 3, 0.94);
+    box-shadow: 0 10px 18px rgba(5, 4, 3, 0.7);
+  }
+}
+
+/* phones: the copy starts just under the header and stands centred, the lookout above and around it, the shade deepening
+   only below the heading so the fleet stays in view */
+@media (max-width: 63.99rem) and (max-aspect-ratio: 9/10) {
+  .ck-main {
+    padding-top: max(23vh, 168px);
+  }
+  .ck-head {
+    text-align: center;
+  }
+  .ck-head .dd-eyebrow {
+    justify-content: center;
+    text-align: left;
+  }
+  .ck-head .dd-title,
+  .ck-head .dd-sub {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .ck-form {
+    margin-top: 24px;
+  }
+  .ck-root .dd-shade {
+    background: linear-gradient(180deg, rgba(5, 4, 3, 0.5) 0%, rgba(5, 4, 3, 0.12) 14%, rgba(5, 4, 3, 0.3) 26%, rgba(5, 4, 3, 0.72) 42%, rgba(5, 4, 3, 0.9) 58%, rgba(5, 4, 3, 0.96) 100%);
+  }
+}
