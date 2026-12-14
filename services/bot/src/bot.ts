@@ -6,8 +6,8 @@ import { WATCH_HELP, describeWatch, parseWatch } from "@shipyard-me/signals";
 import { latestDeploy, link, unlink } from "./cli.ts";
 import { doctorText, meidText, txText } from "./devtools.ts";
 import { apiOptions, type Env } from "./env.ts";
-import { challenge, group, onJoinRequest, saveGroup } from "./gate.ts";
-import { askAddress, checkTransfer, giveAddress } from "./pass.ts";
+import { challenge, group, onJoinRequest, saveGroup, setChallenge, tell } from "./gate.ts";
+import { ASK_ADDRESS, checkTransfer, giveAddress } from "./pass.ts";
 import { addWatch, listWatches, removeWatch } from "./watches.ts";
 
 /** Telegram's stand-in sender for an admin posting anonymously as the group. */
@@ -80,13 +80,21 @@ export function makeBot(env: Env, origin: string, botInfo?: UserFromGetMe): Bot 
       await ctx.answerCallbackQuery({ text: "This request has closed. Ask to join the group again.", show_alert: true });
       return;
     }
-    await ctx.answerCallbackQuery();
     if (ctx.match[1] === "pass") {
-      if (ch.status === "transfer") await ctx.reply("You already gave an address. Send the transfer shown above, or send a different me1 address to start over.");
-      else await askAddress(env, ctx.api, ch);
-    } else if (ch.status === "transfer") {
-      await checkTransfer(env, ctx.api, ch, true);
+      if (ch.status === "transfer") {
+        await ctx.answerCallbackQuery({ text: "Send the transfer shown above, or send a different me1 address to start over.", show_alert: true });
+        return;
+      }
+      await setChallenge(env, ch.id, { method: "pass", status: "address" });
+      await ctx.answerCallbackQuery({ text: "Now send your me1 address in this chat." });
+      // edit the message in place: a new message can be refused before the person has started the bot
+      await ctx
+        .editMessageText(ASK_ADDRESS, { reply_markup: { inline_keyboard: [[{ text: "Use MetaMask or Keplr instead", url: `${origin}/v/${ch.id}` }]] } })
+        .catch(() => tell(ctx.api, ch.tg_user, ASK_ADDRESS));
+      return;
     }
+    await ctx.answerCallbackQuery({ text: ch.status === "transfer" ? "Checking the chain..." : "Send your me1 address first." });
+    if (ch.status === "transfer") await checkTransfer(env, ctx.api, ch, true);
   });
 
   // ------------------------------------------------------------------ group admins (BOT-03)
