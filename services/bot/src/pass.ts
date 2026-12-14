@@ -7,10 +7,12 @@ import { attestClient, reason } from "./chain.ts";
 import { now, type Env } from "./env.ts";
 import { prove, setChallenge, tell, type Challenge } from "./gate.ts";
 
-export async function askAddress(env: Env, api: Api, ch: Challenge): Promise<void> {
-  await setChallenge(env, ch.id, { method: "pass", status: "address" });
-  await tell(api, ch.tg_user, "Send me your ME Pass wallet address (it starts with me1). Copy it from ME Pass: Wallet, then Receive.");
-}
+/**
+ * Shown in place of the first message when the person taps "Use ME Pass". Editing that message always
+ * works; a new message may not, because someone who only asked to join has not started a chat with the
+ * bot, and Telegram lets the bot write first only inside the join request's 5-minute window.
+ */
+export const ASK_ADDRESS = "ME Pass: send me your wallet address here, as a message. It starts with me1; copy it in ME Pass from Wallet, then Receive.\n\nI will answer with the exact tiny amount and memo to send.";
 
 /** The person sent an address. Shows the exact transfer to make. */
 export async function giveAddress(env: Env, api: Api, ch: Challenge, text: string): Promise<void> {
