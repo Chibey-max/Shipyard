@@ -117,7 +117,10 @@ describe("the gate (BOT-01, BOT-02)", () => {
     await joinRequest(e, ALICE);
     const ch = await e.DB.prepare("SELECT id FROM challenges WHERE tg_user = ?").bind(ALICE).first<{ id: string }>();
     await update(e, { callback_query: { id: "q1", from: { id: ALICE, is_bot: false, first_name: "u" }, chat_instance: "c", data: `pass:${ch!.id}`, message: { message_id: 1, date: 0, chat: dm(ALICE) } } });
-    expect(tg.sent(ALICE).at(-1)).toMatch(/Send me your ME Pass wallet address/);
+    // the prompt replaces the first message: a new message could be refused before the person starts the bot
+    const edit = calls("editMessageText").at(-1)!.body;
+    expect(edit.text).toMatch(/^ME Pass: send me your wallet address here/);
+    expect(edit.reply_markup.inline_keyboard.flat()[0]).toEqual({ text: "Use MetaMask or Keplr instead", url: `${ORIGIN}/v/${ch!.id}` });
     expect((await e.DB.prepare("SELECT method, status FROM challenges WHERE id = ?").bind(ch!.id).first())).toEqual({ method: "pass", status: "address" });
     // someone else's tap on the same button does nothing
     await update(e, { callback_query: { id: "q2", from: { id: BOB, is_bot: false, first_name: "u" }, chat_instance: "c", data: `pass:${ch!.id}` } });
@@ -132,6 +135,9 @@ describe("the gate (BOT-01, BOT-02)", () => {
     expect(live).toMatch(/ME Builders/);
     await e.DB.prepare("UPDATE challenges SET expires_at = 1").run();
     expect(await (await call(e, `/v/${ch!.id}`)).text()).toMatch(/This link has closed/);
+    await e.DB.prepare("UPDATE challenges SET expires_at = 9999999999, status = 'address'").run();
+    expect(await (await call(e, `/v/${ch!.id}`)).text()).toMatch(/Sign with MetaMask/); // switched from ME Pass
+    await e.DB.prepare("UPDATE challenges SET expires_at = 1").run();
     const r = await call(e, `/v/${ch!.id}/proof`, { method: "POST", body: JSON.stringify({ address: "0x0000000000000000000000000000000000000001", proof: {} }) });
     expect(r.status).toBe(410);
   });
