@@ -1,0 +1,35 @@
+/* The Inquisition (Woodcutter Manero) for every big heading: the landing's hero line, section and closing titles,
+   the Doctor and Verify titles, and the inner pages' titles. It is a caps-only face, so it sits where the headings were
+   already set in capitals. Archivo stays for everything else. Inline styles in the generated landing markup set
+   Archivo directly, so the family here is marked important. */
+@font-face {
+  font-family: "The Inquisition";
+  src: url("/fonts/the-inquisition.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-heading: "The Inquisition", Archivo, sans-serif;
+}
+
+.page-title,
+.sy-hero-t h1,
+.sy-s2-title,
+.yd-title,
+.yd-closing-title,
+.dd-title,
+.yd-foot-word {
+  font-family: var(--font-heading) !important;
+  font-stretch: 100% !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.012em !important;
+  word-spacing: 0.06em !important;
+}
+
+/* the footer's giant word keeps its size but loses Archivo's tight, wide setting */
+.yd-foot-word {
+  letter-spacing: 0.01em !important;
+  font-size: 22.4vw !important;
+}
