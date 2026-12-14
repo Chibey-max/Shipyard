@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { THEME_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
+import "./display-font.css";
 
 /** Archivo with its width axis is the display face (set wide with font-stretch); Onest is the text face. */
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
