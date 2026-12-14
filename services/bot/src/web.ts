@@ -22,7 +22,8 @@ export async function webRoute(env: Env, api: Api, req: Request, path: string): 
   const m = /^\/v\/([0-9a-f]{32})(\/challenge|\/proof)?$/.exec(path);
   if (!m) return null;
   const ch = await challenge(env, m[1]!);
-  const live = ch && ch.status === "open" && now() <= ch.expires_at;
+  // still open, or started with ME Pass first: switching to MetaMask or Keplr is fine
+  const live = ch && ["open", "address", "transfer"].includes(ch.status) && now() <= ch.expires_at;
 
   if (!m[2]) {
     if (req.method !== "GET") return json({ error: "method" }, 405);
