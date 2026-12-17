@@ -2,6 +2,7 @@
 /* Generated from the Shipyard 3D mock. The engine is kept as written (plain ES5) so the site and the mock stay one design. */
 import * as THREE from "three";
 import { mountDoctor } from "./doctor-scene";
+import { dayNight } from "./daynight";
 
 /* Doctor page: the consult (paste an error or code, Doctor's rules answer) and the cabinet (the 21 rules), as two pages
    that the camera moves between. Every answer comes from DOCTOR, the rules layer of packages/doctor, run here. */
@@ -38,6 +39,7 @@ export function startDoctorPage(DOCTOR) {
       return k === "fadeOut" ? Promise.resolve() : k === "pick" ? -1 : 0;
     };
   });
+  if (typeof dayNight === "function") dayNight(); // the sun and moon switch in the top bar
   function mount() {
     try { scene = mountDoctor(THREE, $("doc-canvas"), { rules: D.RULES, onReady: function () { settle(lift); } }); } catch (e) { root.classList.add("no-3d"); if (window.console) console.error(e); }
     var q = queue; queue = null;
