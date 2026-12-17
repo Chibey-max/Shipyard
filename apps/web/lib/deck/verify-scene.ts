@@ -35,51 +35,61 @@ export function mountLighthouse(THREE, canvas, opts) {
   function lathe(pts, seg, m, x, y, z, parent) { return mesh(geo(new THREE.LatheGeometry(pts.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), seg || 48)), m, x, y, z, parent); }
   function hot(hex, k) { return keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), fog: false })); }
 
-  // the moon, low over the open sea to the left, behind the light
-  var MOON = V3(-0.62, 0.2, -0.76).normalize();
+  // the moon, low over the open sea to the left, behind the light. By day (the light theme, html[data-theme=light]) the sun
+  // stands high to the right, in front of the tower, so the light is lit and the sky is clear blue; MOON always points at
+  // whichever of the two is up, so the sky, the sea and the light follow it as the scene fades between them.
+  var MOON_N = V3(-0.62, 0.2, -0.76).normalize(), SUN_D = V3(0.55, 0.62, 0.56).normalize();
+  function themeDay() { return document.documentElement.dataset.theme === "light" ? 1 : 0; }
+  var DN = { k: themeDay(), t: themeDay(), set: -1 }, UDAY = { value: DN.k };
+  var MOON = MOON_N.clone().lerp(SUN_D, DN.k).normalize();
+  var dnObs = new MutationObserver(function () { DN.t = themeDay(); if (typeof kick === "function") kick(); });
+  dnObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   /* ================= the sky: night blue, a warm haze over the far town, stars, thin cloud, the moon ================= */
-  var SKYF = "float h31(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz+33.33); return fract((p.x+p.y)*p.z); }\n" +
+  var SKYF = "uniform float uDay;\n" + "float h31(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz+33.33); return fract((p.x+p.y)*p.z); }\n" +
     "float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }\n" +
     "float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x), mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x), f.y); }\n" +
     "float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a*n2(p); p *= 2.03; a *= .5; } return s; }\n" +
     "vec3 skyBase(vec3 d, vec3 moon){ float y = d.y;\n" +
     " vec3 c = mix(vec3(.034,.060,.092), vec3(.004,.008,.020), smoothstep(0., .6, y));\n" +
     " c += vec3(.13,.07,.035) * exp(-max(y,0.)*16.) * (.35 + .65*smoothstep(-.2, .8, d.x));\n" +
-    " float md = max(dot(d, moon), 0.); c += vec3(.55,.62,.75) * (pow(md, 60.)*.25 + pow(md, 8.)*.05); return c; }\n";
+    " float md = max(dot(d, moon), 0.); c += vec3(.55,.62,.75) * (pow(md, 60.)*.25 + pow(md, 8.)*.05);\n" +
+    // day: clear blue overhead, pale at the horizon, warmer toward the sun
+    " vec3 dy = mix(vec3(.58,.72,.86), vec3(.09,.25,.58), pow(smoothstep(0., .6, y), .7)) + vec3(.42,.34,.2)*pow(md, 6.)*.5 + vec3(.3,.26,.18)*exp(-max(y,0.)*14.)*.25;\n" +
+    " return mix(c, dy, uDay); }\n";
   var skyMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uMoon: { value: MOON } },
+    uniforms: { uTime: { value: 0 }, uMoon: { value: MOON }, uDay: UDAY },
     vertexShader: "varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix*modelViewMatrix*vec4(position + cameraPosition, 1.); gl_Position = p.xyww; }",
     fragmentShader: "uniform float uTime; uniform vec3 uMoon; varying vec3 vDir;\n" + SKYF +
       "void main(){ vec3 d = normalize(vDir); vec3 c = skyBase(d, uMoon); float y = d.y;\n" +
       " vec3 q = d*260.; vec3 ce = floor(q); float h = h31(ce); vec3 sp = ce + .5 + (vec3(h31(ce+1.7), h31(ce+5.3), h31(ce+9.1)) - .5)*.6;\n" +
       " float st = step(.985, h) * smoothstep(.45, .0, length(q - sp)) * smoothstep(.02, .3, y);\n" +
-      " st *= .55 + .45*sin(uTime*(1.5 + h*4.) + h*60.); c += vec3(.8,.85,1.) * st * (h - .985) * 140.;\n" +
+      " st *= .55 + .45*sin(uTime*(1.5 + h*4.) + h*60.); c += vec3(.8,.85,1.) * st * (h - .985) * 140. * (1. - uDay);\n" +
       " vec2 cp = d.xz/(y + .14); float cl = smoothstep(.5, .82, fbm(cp*vec2(.55,1.6) + vec2(uTime*.006, 0.))) * smoothstep(.02, .22, y) * smoothstep(.75, .3, y);\n" +
       " float md = max(dot(d, uMoon), 0.);\n" +
-      " c = mix(c, vec3(.018,.026,.04) + vec3(.35,.4,.5)*pow(md, 10.), cl*.75);\n" +
+      " c = mix(c, mix(vec3(.018,.026,.04) + vec3(.35,.4,.5)*pow(md, 10.), vec3(.95,.96,.98)*(.8 + .25*fbm(cp*3.)), uDay), cl*mix(.75, .8, uDay));\n" +
       " float disc = smoothstep(.99955, .99975, md); vec2 mp = (d - uMoon*md).xy*900.; float mare = .82 + .18*n2(mp*.9 + 3.);\n" +
-      " c = mix(c, vec3(2.6,2.5,2.25)*mare, disc); c += vec3(.6,.66,.8) * pow(md, 1400.) * .9;\n" +
+      " c = mix(c, mix(vec3(2.6,2.5,2.25)*mare, vec3(3.2,3.0,2.7), uDay), disc); c += mix(vec3(.6,.66,.8)*.9, vec3(1.,.92,.75)*.6, uDay) * pow(md, mix(1400., 300., uDay));\n" +
       " gl_FragColor = vec4(c, 1.); }",
     side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
   }));
   var sky = new THREE.Mesh(geo(new THREE.SphereGeometry(10, 48, 24)), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
 
   /* ================= the far shore: two ridges, the town's lights along the water ================= */
-  function ridge(z, w, h, base, seed, col, haze) {
+  function ridge(z, w, h, base, seed, col, haze, dcol) {
     var m = keep(new THREE.ShaderMaterial({
-      uniforms: { uCol: { value: new THREE.Color(col) }, uFog: { value: FOG }, uHaze: { value: haze }, uSeed: { value: seed } },
+      uniforms: { uCol: { value: new THREE.Color(col) }, uColD: { value: new THREE.Color(dcol) }, uFog: { value: FOG }, uHaze: { value: haze }, uSeed: { value: seed }, uDay: UDAY },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-      fragmentShader: "uniform vec3 uCol; uniform vec3 uFog; uniform float uHaze; uniform float uSeed; varying vec2 vUv;\n" + SKYF +
+      fragmentShader: "uniform vec3 uCol; uniform vec3 uColD; uniform vec3 uFog; uniform float uHaze; uniform float uSeed; varying vec2 vUv;\n" + SKYF +
         "void main(){ float x = vUv.x*7. + uSeed; float hgt = .18 + .5*fbm(vec2(x, uSeed)) + .22*pow(abs(sin(x*.8 + uSeed)), 3.);\n" +
         " hgt *= smoothstep(0., .1, vUv.x) * smoothstep(1., .9, vUv.x) * .8 + .2;\n" +
-        " if (vUv.y > hgt) discard; vec3 c = mix(uCol, uFog, uHaze * (1. - vUv.y/hgt*.3)); gl_FragColor = vec4(c, 1.); }",
+        " if (vUv.y > hgt) discard; vec3 c = mix(mix(uCol, uColD*(.85 + .3*fbm(vUv*vec2(40., 8.))), uDay), uFog, uHaze * (1. - vUv.y/hgt*.3)); gl_FragColor = vec4(c, 1.); }",
       fog: false,
     }));
     var p = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), m); p.position.set(0, base + h / 2, z); scene.add(p); return p;
   }
-  ridge(-620, 1700, 110, -2, 3.1, 0x0d1826, 0.55);
-  ridge(-430, 1300, 70, -2, 8.7, 0x060a10, 0.2);
+  ridge(-620, 1700, 110, -2, 3.1, 0x0d1826, 0.55, 0x6f8494);
+  ridge(-430, 1300, 70, -2, 8.7, 0x060a10, 0.2, 0x3e5246);
   var townN = 90, tpos = new Float32Array(townN * 3), tcol = new Float32Array(townN * 3), tr = rnd(17);
   for (var ti = 0; ti < townN; ti++) {
     var tx = -380 + tr() * 820; tpos[ti * 3] = tx; tpos[ti * 3 + 1] = 0.8 + tr() * tr() * 9; tpos[ti * 3 + 2] = -425 + tr() * 6;
@@ -87,8 +97,8 @@ export function mountLighthouse(THREE, canvas, opts) {
   }
   var tg = geo(new THREE.BufferGeometry()); tg.setAttribute("position", new THREE.BufferAttribute(tpos, 3)); tg.setAttribute("color", new THREE.BufferAttribute(tcol, 3));
   var townMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uPx: { value: 1 } },
-    vertexShader: "attribute vec3 color; uniform float uTime; uniform float uPx; varying vec3 vC; void main(){ vC = color * (.75 + .25*sin(uTime*1.3 + position.x*.7)); vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; gl_PointSize = uPx * 3.2; }",
+    uniforms: { uTime: { value: 0 }, uPx: { value: 1 }, uDay: UDAY },
+    vertexShader: "attribute vec3 color; uniform float uTime; uniform float uPx; uniform float uDay; varying vec3 vC; void main(){ vC = color * (.75 + .25*sin(uTime*1.3 + position.x*.7)) * (1. - uDay*.85); vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; gl_PointSize = uPx * 3.2; }",
     fragmentShader: "varying vec3 vC; void main(){ float a = smoothstep(.5, .0, length(gl_PointCoord-.5)); gl_FragColor = vec4(vC*2.2*a, a); }",
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
   }));
@@ -234,7 +244,7 @@ export function mountLighthouse(THREE, canvas, opts) {
 
   /* ================= the sea ================= */
   var seaMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uMoon: { value: MOON }, uFog: { value: FOG }, uL: { value: [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)] }, uLC: { value: [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)] }, uBeam: { value: 0 }, uBeamDir: { value: new THREE.Vector2(1, 0) } },
+    uniforms: { uTime: { value: 0 }, uMoon: { value: MOON }, uFog: { value: FOG }, uDay: UDAY, uL: { value: [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)] }, uLC: { value: [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)] }, uBeam: { value: 0 }, uBeamDir: { value: new THREE.Vector2(1, 0) } },
     vertexShader: "varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }",
     fragmentShader: "uniform float uTime; uniform vec3 uMoon; uniform vec3 uFog; uniform vec3 uL[6]; uniform vec3 uLC[6]; uniform float uBeam; uniform vec2 uBeamDir; varying vec3 vW;\n" + SKYF +
       "vec3 waves(vec2 p, float fade){ vec2 g = vec2(0.); float t = uTime;\n" +
@@ -246,13 +256,13 @@ export function mountLighthouse(THREE, canvas, opts) {
       " float fade = smoothstep(30., 420., dist); vec3 n = waves(p.xz, fade);\n" +
       " vec3 R = reflect(-V, n); R.y = abs(R.y);\n" +
       " float fr = .02 + .98*pow(1. - max(dot(n, V), 0.), 5.);\n" +
-      " vec3 col = vec3(.003,.009,.014);\n" +
+      " vec3 col = mix(vec3(.003,.009,.014), vec3(.012,.055,.075), uDay);\n" +
       " col = mix(col, skyBase(R, uMoon)*1.1, fr);\n" +
-      " float mr = max(dot(R, uMoon), 0.); col += vec3(.85,.88,1.) * (pow(mr, 900.)*6. + pow(mr, 90.)*.35 + pow(mr, 12.)*.02);\n" +
+      " float mr = max(dot(R, uMoon), 0.); col += mix(vec3(.85,.88,1.), vec3(1.,.95,.85)*.45, uDay) * (pow(mr, 900.)*6. + pow(mr, 90.)*.35 + pow(mr, 12.)*.02);\n" +
       " for (int i = 0; i < 6; i++){ vec3 Ld = uL[i] - p; float ld = length(Ld); Ld /= ld; float s = max(dot(R, Ld), 0.);\n" +
       "  col += uLC[i] * (pow(s, 420.)*2.2 + pow(s, 40.)*.18 + pow(s, 6.)*.01) * (60./(ld + 30.)); }\n" +
       " vec2 q = p.xz; float rq = length(q); vec2 dq = q/max(rq, 1e-3); float al = abs(dot(dq, uBeamDir)); float side = sqrt(max(1. - al*al, 0.))*rq;\n" +
-      " col += vec3(1.,.8,.5) * uBeam * smoothstep(9. + rq*.06, 0., side) * exp(-rq*.018) * smoothstep(4., 14., rq) * (.35 + .65*fr) * .55;\n" +
+      " col += vec3(1.,.8,.5) * uBeam * (1. - uDay*.8) * smoothstep(9. + rq*.06, 0., side) * exp(-rq*.018) * smoothstep(4., 14., rq) * (.35 + .65*fr) * .55;\n" +
       " float f = 1. - exp(-dist*.0042); col = mix(col, uFog*.8, f*.9);\n" +
       " gl_FragColor = vec4(col, 1.); }",
     fog: false,
@@ -260,7 +270,7 @@ export function mountLighthouse(THREE, canvas, opts) {
   var sea = new THREE.Mesh(geo(new THREE.PlaneGeometry(3000, 3000)), seaMat); sea.rotation.x = -PI / 2; sea.renderOrder = -5; scene.add(sea);
   // foam where the sea meets the rocks
   var foamMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uDay: UDAY },
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
     fragmentShader: "uniform float uTime; varying vec2 vUv;\n" + SKYF + "void main(){ vec2 c = vUv - .5; float r = length(c)*2.; float an = atan(c.y, c.x);\n" +
       " float edge = .62 + .1*sin(an*5. + 1.3) + .06*sin(an*11.); float w = smoothstep(.16, .0, abs(r - edge - .03*sin(uTime*1.1 + an*3.)));\n" +
@@ -270,7 +280,7 @@ export function mountLighthouse(THREE, canvas, opts) {
   var foam = new THREE.Mesh(geo(new THREE.PlaneGeometry(34, 30)), foamMat); foam.rotation.x = -PI / 2; foam.position.y = 0.05; scene.add(foam);
 
   /* ================= lights ================= */
-  scene.add(new THREE.HemisphereLight(0x2a3e5c, 0x07090c, 0.55));
+  var hemi = new THREE.HemisphereLight(0x2a3e5c, 0x07090c, 0.55); scene.add(hemi);
   var moonLight = new THREE.DirectionalLight(0xa8bce0, 0.9); moonLight.position.copy(MOON).multiplyScalar(100); scene.add(moonLight);
   var fill = new THREE.DirectionalLight(0xffb070, 0.12); fill.position.set(40, 10, 60); scene.add(fill);
   // the night on the seaward face: a cool wash from where we stand, so the tower reads against the sky
@@ -301,6 +311,25 @@ export function mountLighthouse(THREE, canvas, opts) {
     " gl_FragColor = vec4(c, 1.);" + OUT + " gl_FragColor.rgb += (hh(vUv*1000.+uTime) - 0.5) * 0.02; }",
     { tScene: { value: null }, tB0: { value: null }, tB1: { value: null }, tB2: { value: null }, uBloom: { value: 0.55 }, uTime: { value: 0 }, uAsp: { value: new THREE.Vector2(1.6, 1) }, uFade: { value: 0 } });
   function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(postScene, postCam); }
+
+  /* ================= day and night: what differs, faded together ================= */
+  var _dc = new THREE.Color(), FOG_N = FOG.clone(), FOG_D = new THREE.Color(0.62, 0.72, 0.82);
+  function mixHex(c, a, b, k) { return c.setHex(a).lerp(_dc.setHex(b), k); }
+  function dnApply(k) {
+    UDAY.value = k;
+    MOON.copy(MOON_N).lerp(SUN_D, k).normalize();
+    FOG.copy(FOG_N).lerp(FOG_D, k);
+    renderer.setClearColor(_dc.copy(FOG), 1); renderer.toneMappingExposure = 1.05 - 0.07 * k;
+    mixHex(hemi.color, 0x2a3e5c, 0xb4ceee, k); mixHex(hemi.groundColor, 0x07090c, 0x5a5044, k); hemi.intensity = 0.55 + 0.75 * k;
+    moonLight.position.copy(MOON).multiplyScalar(100); mixHex(moonLight.color, 0xa8bce0, 0xfff0da, k); moonLight.intensity = 0.9 + 1.9 * k;
+    front.intensity = 0.45 - 0.25 * k; fill.intensity = 0.12 + 0.15 * k;
+    compMat.uniforms.uBloom.value = 0.55 - 0.3 * k; brightMat.uniforms.uThr.value = 0.9 + 0.9 * k;
+  }
+  function dnStep(dt) {
+    DN.k += (DN.t - DN.k) * (1 - Math.exp(-dt * 2.2));
+    if (Math.abs(DN.t - DN.k) < 0.002) DN.k = DN.t;
+    if (DN.k !== DN.set) { DN.set = DN.k; dnApply(DN.k); }
+  }
 
   // first visit: every shader is built (on the driver's own threads where it can) before the first real frame
   var WARM = { on: false };
@@ -450,6 +479,7 @@ export function mountLighthouse(THREE, canvas, opts) {
     compMat.uniforms.uFade.value = Math.min(1, ik * 2.2);
     camera.updateMatrixWorld();
     frameAct(now, dt, T);
+    dnStep(dt);
     skyMat.uniforms.uTime.value = T; seaMat.uniforms.uTime.value = T; foamMat.uniforms.uTime.value = T; townMat.uniforms.uTime.value = T; compMat.uniforms.uTime.value = T % 10;
     renderer.setRenderTarget(sceneRT); renderer.render(scene, camera);
     brightMat.uniforms.tSrc.value = sceneRT.texture; brightMat.uniforms.uTx.value.set(0.5 / size.w, 0.5 / size.h); pass(brightMat, lv[0][0]);
@@ -508,7 +538,7 @@ export function mountLighthouse(THREE, canvas, opts) {
     fadeOut: function (ms) { var t0 = performance.now(); return new Promise(function (res) { (function f() { var k = Math.min(1, (performance.now() - t0) / ms); compMat.uniforms.uFade.value = 1 - k; if (!running) kick(); if (k < 1) requestAnimationFrame(f); else res(); })(); }); },
     start: start, stop: stop, kick: kick,
     setVisible: function (v) { visible = v; if (v && !document.hidden && !reduce) start(); else stop(); },
-    dispose: function () { offQ(); disposed = true; stop(); ro.disconnect(); window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); bin.forEach(function (x) { if (x && x.dispose) x.dispose(); }); renderer.dispose(); },
+    dispose: function () { offQ(); dnObs.disconnect(); disposed = true; stop(); ro.disconnect(); window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); bin.forEach(function (x) { if (x && x.dispose) x.dispose(); }); renderer.dispose(); },
   };
   
   return api;
