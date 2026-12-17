@@ -73,32 +73,56 @@ export function mountJunk(THREE, canvas, opts) {
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
   });
 
-  /* ================= sun, sky and haze ================= */
-  // The sun sits at infinity, where the hero's old sky plane put it (3.4 degrees up, straight through the gate).
-  var SUND = V3(0, 0.06, -1).normalize(), SUNV = V3(0, 6, -100);
+  /* ================= sun, moon, sky and haze ================= */
+  // Day and night. DN.k is 0 at night (the dark theme, the default) and 1 by day (the light theme); html[data-theme] picks
+  // the target and the scene fades to it. At night a moon hangs up and to the left of the gate in a starry blue sky; by day
+  // the sun is high and to the right, out of the picture, so only its light comes in. SUND always points at whichever is
+  // up, so everything that followed the old sun (haze, smoke, sails, the water's highlight, the mountains) follows it.
+  var MOOND = V3(-0.3, 0.2, -1).normalize(), DAYD = V3(0.86, 0.5, -0.55).normalize();
+  function themeDay() { return document.documentElement.dataset.theme === "light" ? 1 : 0; }
+  var DN = { k: themeDay(), t: themeDay(), set: -1 }, UDAY = { value: DN.k };
+  var SUND = MOOND.clone().lerp(DAYD, DN.k).normalize(), SUNV = SUND.clone().multiplyScalar(100);
+  var dnObs = new MutationObserver(function () { DN.t = themeDay(); });
+  dnObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   // skyBase: the gradient (warm toward the sun, dusk slate away from it); skyCol adds clouds, the sun disc and its glow,
   // mapped onto a tangent plane 100 units out so the disc matches the hero's old sky plane exactly.
   var SKYFN = [
-    "vec3 skyBase(vec3 d){ float sl = max(length(d.xz), 1e-3), py = 5.5 + 100.*d.y/sl;",
-    " vec3 warm = mix(vec3(1.0,0.33,0.08)*1.35, vec3(0.13,0.028,0.016), pow(clamp(py/34.,0.,1.), 0.7));",
-    " vec3 cool = mix(vec3(0.15,0.075,0.07), vec3(0.012,0.010,0.018), pow(clamp(py/80.,0.,1.), 0.5));",
-    " float az = clamp(dot(d.xz/sl, normalize(uSun.xz))*0.5 + 0.5, 0., 1.); return mix(cool, warm, pow(az, 2.6)); }",
+    "uniform float uDay;",
+    "float skyHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
+    "vec3 skyBase(vec3 d){ float sl = max(length(d.xz), 1e-3), py = 5.5 + 100.*d.y/sl, az = clamp(dot(d.xz/sl, normalize(uSun.xz))*0.5 + 0.5, 0., 1.);",
+    // night: deep blue overhead, a paler band low down, the moon's side a little lighter
+    " vec3 night = mix(vec3(0.045,0.07,0.16), vec3(0.004,0.008,0.03), pow(clamp(py/60.,0.,1.), 0.6)) + vec3(0.04,0.06,0.13)*pow(az, 4.)*(1. - clamp(py/45.,0.,1.));",
+    // day: clear blue going pale at the horizon, warmer toward the sun
+    " vec3 day = mix(vec3(0.5,0.67,0.88), vec3(0.07,0.21,0.58), pow(clamp(py/55.,0.,1.), 0.5)) + vec3(0.42,0.34,0.2)*pow(max(dot(d, uSun), 0.), 6.)*0.55;",
+    " return mix(night, day, uDay); }",
     "vec3 skyCol(vec3 d, float tm){ vec3 col = skyBase(d); float cs = dot(d, uSun);",
-    " if (d.y > 0.0) { vec2 cu = d.xz/(d.y + 0.1)*0.9 + vec2(tm*0.003, tm*0.001); float az = pow(max(dot(d.xz/max(length(d.xz), 1e-4), normalize(uSun.xz)), 0.), 5.);",
-    "  float cd = smoothstep(0.5, 0.78, fbm(cu*1.2)) * smoothstep(0.0, 0.1, d.y) * (1. - smoothstep(0.9, 0.975, cs));",
-    "  vec3 cc = mix(vec3(0.045,0.032,0.04), vec3(1.0,0.4,0.15)*0.85, az) * (0.55 + 0.7*fbm3(cu*3.3)); col = mix(col, cc, cd*0.8); }",
+    " if (d.y > 0.0) {",
+    // stars: a fixed field that twinkles, thinner near the horizon, gone by day
+    "  vec2 sp = d.xz/(d.y + 0.35)*260.; vec2 sc = floor(sp); float sh = skyHash(sc), sb = step(0.982, sh)*smoothstep(0.03, 0.25, d.y);",
+    "  float sr = length(fract(sp) - 0.5 - (vec2(skyHash(sc + 3.1), skyHash(sc + 7.7)) - 0.5)*0.6);",
+    "  col += vec3(0.85,0.9,1.0) * sb * smoothstep(0.16, 0.0, sr) * (0.45 + 0.55*sin(tm*(1.5 + sh*3.) + sh*60.)) * (1. - uDay) * 1.6;",
+    "  vec2 cu = d.xz/(d.y + 0.1)*0.9 + vec2(tm*0.003, tm*0.001); float caz = pow(max(dot(d.xz/max(length(d.xz), 1e-4), normalize(uSun.xz)), 0.), 5.);",
+    "  float cd = smoothstep(mix(0.5, 0.63, uDay), 0.8, fbm(cu*1.2)) * smoothstep(0.0, 0.1, d.y) * (1. - smoothstep(0.9, 0.975, cs));",
+    "  float cf = 0.55 + 0.7*fbm3(cu*3.3);",
+    "  vec3 cn = mix(vec3(0.03,0.04,0.075), vec3(0.32,0.38,0.55), caz) * cf;",           // moonlit clouds, their edges toward the moon catching it
+    "  vec3 cdy = mix(vec3(0.62,0.66,0.74), vec3(1.0,0.98,0.95), clamp(cf - 0.15, 0., 1.)) * (0.85 + 0.25*caz);", // white cumulus, grey bellies
+    "  col = mix(col, mix(cn, cdy, uDay), cd*mix(0.8, 0.85, uDay)); }",
     " if (cs > 0.3) { vec3 q = d/cs - uSun; vec3 rg = normalize(cross(uSun, vec3(0.,1.,0.))); vec3 up = cross(rg, uSun);",
     "  vec2 p = vec2(dot(q, rg), dot(q, up))*100.; float r = length(p);",
-    "  float n = fbm(p*0.3 + vec2(tm*0.02, -tm*0.03)), n2 = fbm(p*0.95 - vec2(0., tm*0.06));",
-    "  float R = 8.6, disc = 1. - smoothstep(R-0.2, R+0.2, r);",
-    "  vec3 sun = mix(vec3(0.95,0.2,0.02), vec3(1.0,0.74,0.38), smoothstep(0.36, 0.9, n*0.75+n2*0.45))*2.2; sun *= 0.78 + 0.4*smoothstep(R, 0., r);",
-    "  col = mix(col, sun, disc); col += vec3(1.0,0.38,0.09)*exp(-max(r-R,0.)*0.17)*(1.-disc); }",
+    // the moon: a cool disc with darker seas and a soft blue halo
+    "  float Rm = 5.2, mdisc = 1. - smoothstep(Rm - 0.15, Rm + 0.15, r); float sea = fbm(p*0.22 + 3.0), crat = fbm(p*0.9);",
+    "  vec3 moon = vec3(0.92,0.94,1.0) * (1.55 - 0.55*smoothstep(0.45, 0.7, sea) - 0.15*crat) * (0.82 + 0.18*sqrt(max(1. - r*r/(Rm*Rm), 0.)));",
+    "  vec3 night = mix(col, moon, mdisc) + vec3(0.25,0.33,0.6)*exp(-max(r - Rm, 0.)*0.11)*(1. - mdisc)*0.55;",
+    // the sun by day: off the screen from every station, so mostly its glow
+    "  float Rs = 6.0, sdisc = 1. - smoothstep(Rs - 0.2, Rs + 0.2, r);",
+    "  vec3 day = mix(col, vec3(1.0,0.97,0.9)*3.0, sdisc) + vec3(1.0,0.9,0.7)*exp(-max(r - Rs, 0.)*0.06)*(1. - sdisc)*0.45;",
+    "  col = mix(night, day, uDay); }",
     " return col; }",
   ].join("\n") + "\n";
   // Haze replaces three's fog in every built-in material. In the boathouse it is exactly the old FogExp2; out in the port
   // it thins, measures true distance, thickens near the water, and takes the sky's colour: warm toward the sun.
   var HZ = { A: { value: FOG.clone() }, B: { value: FOG.clone() }, P: { value: new THREE.Vector4(0.0095, 0, 0, 1) }, S: { value: SUND }, C: { value: 1e9 } };
-  var HZA = new THREE.Color(0.05, 0.036, 0.044), HZB = new THREE.Color(0.66, 0.23, 0.07);
+  var HZA = new THREE.Color(0.022, 0.03, 0.06), HZB = new THREE.Color(0.14, 0.19, 0.33);
   function hazeShader(sh) {
     sh.uniforms.hzA = HZ.A; sh.uniforms.hzB = HZ.B; sh.uniforms.hzP = HZ.P; sh.uniforms.hzS = HZ.S; sh.uniforms.hzC = HZ.C;
     sh.vertexShader = sh.vertexShader.replace("#include <fog_pars_vertex>", "#include <fog_pars_vertex>\n#ifdef USE_FOG\nvarying vec3 vHzW;\n#endif")
@@ -487,7 +511,7 @@ export function mountJunk(THREE, canvas, opts) {
 
   // the sky: a dome that travels with the camera, drawn behind everything (its depth is pinned to the far plane)
   var skyMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uGlow: { value: 1 }, uSun: { value: SUND }, uFlip: { value: 1 } },
+    uniforms: { uTime: { value: 0 }, uGlow: { value: 1 }, uSun: { value: SUND }, uFlip: { value: 1 }, uDay: UDAY },
     vertexShader: "varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; gl_Position.z = gl_Position.w*0.99999; }",
     fragmentShader: NOISE + "\nuniform float uTime; uniform float uGlow; uniform vec3 uSun; uniform float uFlip; varying vec3 vW;\n" + SKYFN +
       "void main(){ vec3 d = normalize(vW - cameraPosition); d.y *= uFlip; gl_FragColor = vec4(skyCol(d, uTime)*uGlow, 1.);" + OUT + "}",
@@ -1423,9 +1447,9 @@ export function mountJunk(THREE, canvas, opts) {
   // Sharp mirror: reflection at 0.6 res, one tap, small distortion from fine ripples, plus glints of the two torches.
   var rt = keep(new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType }));
   var waterMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uRefl: { value: rt.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uSun: { value: SUN.clone() }, uT0: { value: V3(-20, 6.2, 20) }, uT1: { value: V3(20, 6.2, 20) }, uFire: { value: 1 }, uDock: { value: new THREE.Vector4(0, 0, 0, 0) }, hzA: HZ.A, hzB: HZ.B, hzP: HZ.P, hzS: HZ.S },
+    uniforms: { uRefl: { value: rt.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uSun: { value: SUN.clone() }, uT0: { value: V3(-20, 6.2, 20) }, uT1: { value: V3(20, 6.2, 20) }, uFire: { value: 1 }, uDock: { value: new THREE.Vector4(0, 0, 0, 0) }, hzA: HZ.A, hzB: HZ.B, hzP: HZ.P, hzS: HZ.S, uDay: UDAY },
     vertexShader: "varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }",
-    fragmentShader: NOISE + "\nuniform sampler2D uRefl; uniform vec2 uRes; uniform float uTime; uniform vec3 uSun; uniform vec3 uT0; uniform vec3 uT1; uniform float uFire; uniform vec4 uDock; uniform vec3 hzA; uniform vec3 hzB; uniform vec4 hzP; uniform vec3 hzS; varying vec3 vW;\n" +
+    fragmentShader: NOISE + "\nuniform sampler2D uRefl; uniform vec2 uRes; uniform float uTime; uniform vec3 uSun; uniform vec3 uT0; uniform vec3 uT1; uniform float uFire; uniform vec4 uDock; uniform vec3 hzA; uniform vec3 hzB; uniform vec4 hzP; uniform vec3 hzS; uniform float uDay; varying vec3 vW;\n" +
       "float H(vec2 p, float t){ return sin(p.x*0.62+t*0.9+p.y*0.3)*0.5 + sin(p.y*1.05-t*0.75+p.x*0.22)*0.45 + sin(p.x*2.1-t*1.5+p.y*1.6)*0.18 + sin(p.y*2.8+t*1.25-p.x*0.7)*0.15 + (fbm3(p*1.4+vec2(t*0.25,0.))-0.5)*0.5 + (vn(p*vec2(5.,7.)+vec2(0.,t*0.7))-0.5)*0.095 + (vn(p*vec2(11.,15.)-vec2(t*0.9,0.))-0.5)*0.03; }\n" +
       "float glint(vec3 Lp, vec3 N, vec3 V){ vec3 l = Lp - vW; float d2 = dot(l,l); vec3 h = normalize(normalize(l) + V); return pow(max(dot(N,h),0.), 700.) * 160. / (8. + d2); }\n" +
       "void main(){ if (vW.x > uDock.x && vW.x < uDock.y && vW.z > uDock.z && vW.z < uDock.w) discard; vec2 p = vW.xz; float t = uTime; float e = 0.05;\n" +
@@ -1435,9 +1459,10 @@ export function mountJunk(THREE, canvas, opts) {
       " vec3 r = texture2D(uRefl, suv + off).rgb;\n" +
       " vec3 V = normalize(cameraPosition - vW); float ndv = clamp(dot(N,V), 0., 1.);\n" +
       " float fres = 0.04 + 0.96*pow(1.-ndv, 5.); fres = mix(0.35, 1.0, fres);\n" +
-      " vec3 col = vec3(0.01,0.007,0.005) + r*fres*0.72;\n" +
-      " vec3 Ls = normalize(uSun - vW); vec3 Hh = normalize(Ls + V); col += vec3(1.0,0.55,0.25)*pow(max(dot(N,Hh),0.),280.)*2.2;\n" +
-      " col += vec3(1.0,0.55,0.2) * (glint(uT0, N, V) + glint(uT1, N, V)) * uFire;\n" +
+      " vec3 col = mix(vec3(0.008,0.01,0.016), vec3(0.03,0.075,0.085), uDay) + r*fres*mix(0.72, 0.62, uDay);\n" +
+      // the moon lays a cool path on the water; by day the sun is calm and soft on it, not a glare
+      " vec3 Ls = normalize(uSun - vW); vec3 Hh = normalize(Ls + V); col += mix(vec3(0.62,0.72,1.0)*1.6, vec3(1.0,0.95,0.86)*0.3, uDay)*pow(max(dot(N,Hh),0.), mix(300., 140., uDay));\n" +
+      " col += vec3(1.0,0.55,0.2) * (glint(uT0, N, V) + glint(uT1, N, V)) * uFire * (1. - uDay*0.8);\n" +
       " float hzK = hzP.x*(1. + hzP.z*exp(-max(cameraPosition.y, 0.)*0.5/hzP.w)); float f = 1.0 - exp(-hzK*hzK*dist*dist);\n" +
       " col = mix(col, mix(hzA, hzB, pow(max(dot((vW - cameraPosition)/dist, hzS), 0.), 8.)), f);\n" +
       " gl_FragColor = vec4(col,1.);" + OUT + "}",
@@ -1461,7 +1486,7 @@ export function mountJunk(THREE, canvas, opts) {
 
   /* ================= the port beyond the gate (port.js) ================= */
   var T_BUILD = performance.now();
-  var PORT = buildPort({ THREE: THREE, world: world, keep: keep, rnd: rnd, V3: V3, mkCanvas: mkCanvas, texOf: texOf, tex: tex, NOISE: NOISE, OUT: OUT, SUND: SUND, HZ: HZ, SKYFN: SKYFN, glowTex: glowTex, stoneTex: stoneTex, woodTex: woodTex, ropes: ropes });
+  var PORT = buildPort({ THREE: THREE, world: world, keep: keep, rnd: rnd, V3: V3, mkCanvas: mkCanvas, texOf: texOf, tex: tex, NOISE: NOISE, OUT: OUT, SUND: SUND, HZ: HZ, SKYFN: SKYFN, UDAY: UDAY, glowTex: glowTex, stoneTex: stoneTex, woodTex: woodTex, ropes: ropes });
   T_BUILD = performance.now() - T_BUILD;
   waterMat.uniforms.uDock.value.set(PORT.dock.x0, PORT.dock.x1, PORT.dock.z0, PORT.dock.z1);
   /* ================= post: bloom, light shafts, vignette, grain ================= */
@@ -1710,6 +1735,35 @@ export function mountJunk(THREE, canvas, opts) {
   var clip = [new THREE.Plane(V3(0, -1, 0), 0.02)], sunNdc = V3(0, 0, 0), _rt = V3(0, 0, 0), POSES = null;
   var TPOSE = Pose(), FPOSE = Pose(), HPOSE = Pose();
   var last = performance.now(), raf = 0, running = false, visible = true, T = 7.5;
+  /* ================= day and night: every light and colour that differs ================= */
+  var DNV = { back: 1, fire: 1, lamp: 1, sail: 1, spill: 1, halo: 1 }, _dc = new THREE.Color();
+  var NIGHT_FOG = FOG.clone(), DAY_FOG = new THREE.Color(0.36, 0.4, 0.45);
+  var HZA_N = HZA.clone(), HZB_N = HZB.clone(), HZA_D = new THREE.Color(0.4, 0.55, 0.76), HZB_D = new THREE.Color(0.86, 0.84, 0.8);
+  function mixHex(c, a, b, k) { return c.setHex(a).lerp(_dc.setHex(b), k); }
+  function dnApply(k) {
+    UDAY.value = k;
+    SUND.copy(MOOND).lerp(DAYD, k).normalize(); SUNV.copy(SUND).multiplyScalar(100);
+    SUN.set(0, GATE.y, GATE.z).addScaledVector(SUND, 40); sailUniforms.uGlowPos.value.copy(SUN);
+    sailUniforms.uGlowCol.value.setRGB(0.45 + 0.55 * k, 0.55 + 0.35 * k, 0.9 - 0.15 * k);
+    back.position.copy(SUND).multiplyScalar(60).add(V3(0, 4, 0)); mixHex(back.color, 0x8aa2e8, 0xfff0da, k);
+    mixHex(hemi.color, 0x1c2a52, 0xa8c4f0, k); mixHex(hemi.groundColor, 0x070506, 0x5a4c3c, k); hemi.intensity = 1.1 + 0.3 * k;
+    mixHex(cool.color, 0x56658e, 0xe6ecff, k); cool.intensity = 0.75 - 0.1 * k;
+    mixHex(spill.color, 0x5a78c8, 0xffe8cc, k); mixHex(gateHalo.material.color, 0x3a5aa8, 0xfff0d0, k);
+    FOG.copy(NIGHT_FOG).lerp(DAY_FOG, k); HZA.copy(HZA_N).lerp(HZA_D, k); HZB.copy(HZB_N).lerp(HZB_D, k);
+    renderer.setClearColor(_dc.copy(NIGHT_FOG).lerp(DAY_FOG, k), 1);
+    renderer.toneMappingExposure = 1.0 + 0.06 * k;
+    DNV.back = 0.55 + 1.2 * k; DNV.fire = 1 - 0.65 * k; DNV.lamp = 1 - 0.7 * k; DNV.sail = 0.7 - 0.3 * k; DNV.spill = 0.32 + 0.2 * k; DNV.halo = 0.7 - 0.45 * k;
+    houseMat.emissiveIntensity = 1.6 * (1 - 0.75 * k);
+    compMat.uniforms.uBloom.value = 0.36 - 0.2 * k; compMat.uniforms.uRays.value = 0.55 - 0.35 * k;
+    eMat.visible = k < 0.6;
+    PORT.setDay(k);
+  }
+  function dnStep(dt) {
+    DN.k += (DN.t - DN.k) * (1 - Math.exp(-dt * 2.2));
+    if (Math.abs(DN.t - DN.k) < 0.002) DN.k = DN.t;
+    if (DN.k !== DN.set) { DN.set = DN.k; dnApply(DN.k); }
+  }
+
   function frame(now) {
     if (WARM.on) return;
     // rAF stamps can trail a performance.now() taken elsewhere: never let time run backwards
@@ -1734,13 +1788,14 @@ export function mountJunk(THREE, canvas, opts) {
     camera.lookAt(q.l);
     camera.fov = q.f; camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[8] = -q.s; camera.projectionMatrix.elements[9] = -q.v; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    dnStep(dt);
     // haze: the boathouse fog until the camera passes the gate, then the open air of the port
     var hk = ss(-36, -64, camera.position.z);
-    HZ.P.value.set(0.0095 + (0.0022 - 0.0095) * hk, hk, 1.1 * hk, 14);
+    HZ.P.value.set((0.0095 + (0.0022 - 0.0095) * hk) * (1 - 0.55 * DN.k), hk, 1.1 * hk * (1 - 0.7 * DN.k), 14); // clear air by day
     HZ.A.value.copy(FOG).lerp(HZA, hk); HZ.B.value.copy(FOG).lerp(HZB, hk);
     sky.position.copy(camera.position);
     waterMat.uniforms.uSun.value.copy(camera.position).add(SUNV);
-    back.intensity = 1.8 + 0.9 * hk;
+    back.intensity = (1.8 + 0.9 * hk) * DNV.back;
     PORT.update(T, camera, hk);
     // the word's letters
     var anyDrop = 0;
@@ -1771,13 +1826,13 @@ export function mountJunk(THREE, canvas, opts) {
       var wp = flames[fI].parent.position;
       flames[fI].rotation.y = Math.atan2(camera.position.x - wp.x, camera.position.z - wp.z);
     }
-    for (fI = 0; fI < fireLights.length; fI++) fireLights[fI].intensity = 170 * (0.8 + 0.2 * Math.sin(T * 11 + fI * 3) * Math.sin(T * 7.3 + fI));
+    for (fI = 0; fI < fireLights.length; fI++) fireLights[fI].intensity = 170 * DNV.fire * (0.8 + 0.2 * Math.sin(T * 11 + fI * 3) * Math.sin(T * 7.3 + fI));
     sparkMats.forEach(function (sm) { sm.uniforms.uTime.value = T; });
     var fl = 0.9 + 0.1 * Math.sin(T * 9.1) * Math.sin(T * 5.3);
-    stern.intensity = 30 * fl; waterMat.uniforms.uFire.value = 0.85 + 0.15 * Math.sin(T * 11.0) * Math.sin(T * 6.7); lanternMat.emissiveIntensity = 2.6 * (0.9 + 0.1 * fl);
+    stern.intensity = 30 * fl * DNV.fire; waterMat.uniforms.uFire.value = 0.85 + 0.15 * Math.sin(T * 11.0) * Math.sin(T * 6.7); lanternMat.emissiveIntensity = 2.6 * DNV.lamp * (0.9 + 0.1 * fl);
     skyMat.uniforms.uTime.value = T; waterMat.uniforms.uTime.value = T; eMat.uniforms.uTime.value = T; compMat.uniforms.uTime.value = T % 10;
     reflMat.uniforms.uTime.value = T;
-    var gl = o.glow; skyMat.uniforms.uGlow.value = gl; sailUniforms.uGlow.value = gl; spill.intensity = 900 * gl; gateHalo.material.opacity = 0.38 * gl;
+    var gl = o.glow; skyMat.uniforms.uGlow.value = gl; sailUniforms.uGlow.value = gl * DNV.sail; spill.intensity = 900 * gl * DNV.spill; gateHalo.material.opacity = 0.38 * gl * DNV.halo;
 
     // 1. mirrored world into the reflection target
     world.scale.y = -1; world.updateMatrixWorld(true); skyMat.uniforms.uFlip.value = -1;
@@ -1914,7 +1969,7 @@ export function mountJunk(THREE, canvas, opts) {
     pageAt: function () { return PG.u; },
     set: function (next) { Object.assign(o, next || {}); sailMat.color.setHex(SAILS[o.sails] || SAILS.rust); if (!running) frame(performance.now()); },
     dispose: function () {
-      offQ();
+      offQ(); dnObs.disconnect();
       disposed = true; stop(); clearTimeout(fontTimer); ro.disconnect(); ro2.disconnect(); io.disconnect();
       if (SC) SC.dispose();
       window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis);
