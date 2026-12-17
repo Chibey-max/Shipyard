@@ -184,6 +184,11 @@ export function buildPort(K) {
     canvas: M({ map: canvasT, roughness: 0.9, side: THREE.DoubleSide }),
     lamp: keep(new THREE.MeshBasicMaterial({ vertexColors: true })),
   };
+  // relief: roof tiles, slate, brick and timber catch the light instead of reading as flat paint
+  if (K.normalFrom) [[mat.tile, tileTex, 3.2], [mat.slate, slateTex, 2.6], [mat.brick, brickTex, 2.2], [mat.wood, K.woodTex, 1.6]].forEach(function (q) {
+    if (!q[1] || !q[1].image || !q[1].image.getContext) return;
+    var n = K.normalFrom(q[1].image, q[2]); n.wrapS = n.wrapT = THREE.RepeatWrapping; n.repeat.copy(q[1].repeat); q[0].normalMap = n; q[0].normalScale = new THREE.Vector2(0.9, 0.9);
+  });
   // sails and canvas glow when the sun is behind them
   [mat.sail, mat.canvas].forEach(function (m) {
     m.onBeforeCompile = function (sh) {
@@ -1094,9 +1099,10 @@ export function buildPort(K) {
       "void main(){ vec3 v = vW - cameraPosition; float dl = length(v); vec3 d = v/dl; d.y = abs(d.y);\n" +
       " vec3 sky = skyBase(normalize(vec3(d.x, max(d.y, 0.004), d.z)));\n" +
       " vec3 N = normalize(vN); float lam = max(dot(N, uSun), 0.);\n" +
-      " float f = fbm3(vW.xz*0.012) ; vec3 rock = mix(vec3(0.034,0.036,0.045), vec3(0.2,0.21,0.21), uDay)*(0.55+0.9*f) * (0.6 + 0.4*N.y) + mix(vec3(0.35,0.42,0.6), vec3(0.85,0.8,0.7), uDay)*lam*mix(0.3, 0.5, uDay);\n" +
+      " float f = fbm3(vW.xz*0.012), strata = fbm3(vec2(vW.x*0.02 + vW.z*0.013, vW.y*0.16)), gully = smoothstep(0.75, 0.35, N.y);\n" +
+      " vec3 rock = mix(vec3(0.034,0.036,0.045), vec3(0.17,0.18,0.19), uDay)*(0.5+0.8*f)*(0.75 + 0.5*strata)*(1. - 0.45*gully*uDay) * (0.6 + 0.4*N.y) + mix(vec3(0.35,0.42,0.6), vec3(0.85,0.8,0.7), uDay)*lam*mix(0.3, 0.45, uDay);\n" +
       // snow on the high slopes that face up, ragged at its edge
-      " float sn = smoothstep(0.58, 0.78, vT + (fbm3(vW.xz*0.018) - 0.5)*0.4) * smoothstep(0.35, 0.75, N.y + 0.25) * step(0.3, vL);\n" +
+      " float sn = smoothstep(0.66, 0.84, vT + (fbm3(vW.xz*0.018) - 0.5)*0.45 + (strata - 0.5)*0.12) * smoothstep(0.45, 0.8, N.y + 0.2) * step(0.3, vL);\n" +
       " rock = mix(rock, mix(vec3(0.3,0.36,0.52), vec3(0.9,0.93,0.98), uDay) * (0.5 + 0.6*lam), sn);\n" +
       " float hz = clamp(vL*0.8 + (1. - exp(-dl*0.0004))*0.45, 0., 0.94); hz = max(hz, smoothstep(0.5, 0.0, vT)*0.85) * (1. - 0.55*uDay);\n" +
       " vec3 col = mix(rock, sky*0.94, hz);\n" +
@@ -1117,9 +1123,9 @@ export function buildPort(K) {
   function wave(a, ks, seed) { var r2 = rnd(seed), s = 0, t = 0; ks.forEach(function (k) { var am = 1 / Math.sqrt(k); s += am * (0.5 + 0.5 * Math.sin(k * a + r2() * TAU)); t += am; }); return s / t; }
   function sunCut(a, w, m) { var aa = Math.atan2(Math.sin(a), Math.cos(a)); return 1 - (1 - m) * Math.exp(-(aa * aa) / (2 * w * w)); }
   band(470, 760, 240, 7, function (a) { var aa = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); return aa < 0.62 ? -6 : (18 + 62 * wave(a, [3, 7, 13, 29], 21)) * clamp((aa - 0.62) / 0.4, 0, 1); }, 0.05, 0, -350);
-  band(860, 1080, 300, 7, function (a) { return (45 + 120 * wave(a, [4, 9, 17, 37], 23)) * sunCut(a, 0.3, 0.14); }, 0.32, 0, -380);
-  band(1250, 1520, 300, 7, function (a) { return (90 + 190 * wave(a, [5, 11, 19, 41], 25)) * sunCut(a, 0.26, 0.16); }, 0.55, 0, -380);
-  band(1700, 2050, 300, 7, function (a) { return (160 + 300 * wave(a, [3, 8, 15, 31], 27)) * sunCut(a, 0.22, 0.12); }, 0.72, 0, -380);
+  band(860, 1080, 300, 14, function (a) { return (45 + 120 * wave(a, [4, 9, 17, 37], 23)) * sunCut(a, 0.3, 0.14); }, 0.32, 0, -380);
+  band(1250, 1520, 300, 14, function (a) { return (90 + 190 * wave(a, [5, 11, 19, 41], 25)) * sunCut(a, 0.26, 0.16); }, 0.55, 0, -380);
+  band(1700, 2050, 300, 14, function (a) { return (160 + 300 * wave(a, [3, 8, 15, 31], 27)) * sunCut(a, 0.22, 0.12); }, 0.72, 0, -380);
   /* ================= finish: ropes, glows, smoke ================= */
   if (ROPE.length) K.ropes(ROPE, 0.06, port);
   SMKB.forEach(function (s) { var v = new THREE.Vector3(s[1], s[2], s[3]); s[0].paint.parent.updateMatrixWorld(true); v.applyMatrix4(s[0].paint.parent.matrixWorld); smoke(v.x, v.y, v.z, s[4] * 1.3, 0.06, 12); });
