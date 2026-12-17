@@ -205,8 +205,22 @@ error texts were captured live on ME testnet. CI fails below 24 of 30.
 
 ## Telegram bot and Signals
 
-Patrick builds the Telegram bot (ME ID group gate, developer commands) and Signals (deploy reports,
-announcements, chain alerts). Their setup goes here with that work.
+**[@Shipyard_ME_bot](https://t.me/Shipyard_ME_bot)** runs on ME testnet.
+
+- **ME ID Gate:** add the bot to your group as an admin with "Invite users via link", run `/gate on`, and turn on
+  join requests. The bot admits only people with an active ME ID at the group's level (`/gate level 1|2`), one seat
+  per ME ID. They prove a wallet with ME Pass (a tiny transfer, in chat) or with MetaMask or Keplr.
+- **In any chat:** `/meid <address>`, `/tx <hash>`, `/doctor <error>`.
+- **Chain alerts:** `/watch <address>`, `/watch meid`, `/watch deploys`, `/watch transfers <MEC>`.
+- **From your terminal:** once linked, `deploy`, `test` and `attest` report to your chat.
+
+```bash
+shipyard login --telegram                              # then send /link <code> to the bot
+shipyard notify "deploy done"
+shipyard announce --group "ME Builders" "v1 is live"   # the group's admin runs /allow first
+```
+
+How it works and how to deploy your own: [`services/bot`](services/bot#readme).
 
 ## Testnet checks
 
