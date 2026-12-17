@@ -5,7 +5,7 @@
    crane tops keep their own groups so they can move. Returns the camera stations and a per-frame update. */
 export function buildPort(K) {
   var THREE = K.THREE, world = K.world, keep = K.keep, rnd = K.rnd, V3 = K.V3, mkCanvas = K.mkCanvas, texOf = K.texOf, tex = K.tex;
-  var NOISE = K.NOISE, OUT = K.OUT, SUND = K.SUND, HZ = K.HZ;
+  var NOISE = K.NOISE, OUT = K.OUT, SUND = K.SUND, HZ = K.HZ, UDAY = K.UDAY;
   var PI = Math.PI, TAU = PI * 2, R = rnd(4242);
   var port = new THREE.Group(); world.add(port);
   function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
@@ -187,7 +187,8 @@ export function buildPort(K) {
   // sails and canvas glow when the sun is behind them
   [mat.sail, mat.canvas].forEach(function (m) {
     m.onBeforeCompile = function (sh) {
-      sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n#ifdef USE_FOG\n totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0,0.5,0.22) * 2.4 * pow(max(dot(normalize(vHzW - cameraPosition), hzS), 0.), 5.);\n#endif");
+      sh.uniforms.uDay = UDAY;
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uDay;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n#ifdef USE_FOG\n totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.45,0.55,0.9)*1.4, vec3(1.0,0.9,0.7)*0.8, uDay) * pow(max(dot(normalize(vHzW - cameraPosition), hzS), 0.), 5.);\n#endif");
     };
   });
   // the ground: slow patches of light and dark so the cobbles do not tile
@@ -1086,17 +1087,20 @@ export function buildPort(K) {
   // the hills behind the town and the ranges beyond, rings around the harbour, low toward the sun
   var MTN = [];
   var mtnMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uSun: { value: SUND }, uHK: { value: 0 }, uTime: { value: 0 } },
+    uniforms: { uSun: { value: SUND }, uHK: { value: 0 }, uTime: { value: 0 }, uDay: UDAY },
     vertexShader: "attribute float aT; attribute float aL; varying vec3 vW; varying vec3 vN; varying float vT; varying float vL;\n" +
       "void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vN = normalize(mat3(modelMatrix)*normal); vT = aT; vL = aL; gl_Position = projectionMatrix*viewMatrix*w; }",
     fragmentShader: NOISE + "\nuniform vec3 uSun; uniform float uHK; varying vec3 vW; varying vec3 vN; varying float vT; varying float vL;\n" + K.SKYFN +
       "void main(){ vec3 v = vW - cameraPosition; float dl = length(v); vec3 d = v/dl; d.y = abs(d.y);\n" +
       " vec3 sky = skyBase(normalize(vec3(d.x, max(d.y, 0.004), d.z)));\n" +
       " vec3 N = normalize(vN); float lam = max(dot(N, uSun), 0.);\n" +
-      " float f = fbm3(vW.xz*0.012) ; vec3 rock = vec3(0.034,0.034,0.03)*(0.55+0.9*f) * (0.6 + 0.4*N.y) + vec3(0.55,0.24,0.08)*lam*0.35;\n" +
-      " float hz = clamp(vL*0.8 + (1. - exp(-dl*0.0004))*0.45, 0., 0.94); hz = max(hz, smoothstep(0.5, 0.0, vT)*0.85);\n" +
+      " float f = fbm3(vW.xz*0.012) ; vec3 rock = mix(vec3(0.034,0.036,0.045), vec3(0.2,0.21,0.21), uDay)*(0.55+0.9*f) * (0.6 + 0.4*N.y) + mix(vec3(0.35,0.42,0.6), vec3(0.85,0.8,0.7), uDay)*lam*mix(0.3, 0.5, uDay);\n" +
+      // snow on the high slopes that face up, ragged at its edge
+      " float sn = smoothstep(0.58, 0.78, vT + (fbm3(vW.xz*0.018) - 0.5)*0.4) * smoothstep(0.35, 0.75, N.y + 0.25) * step(0.3, vL);\n" +
+      " rock = mix(rock, mix(vec3(0.3,0.36,0.52), vec3(0.9,0.93,0.98), uDay) * (0.5 + 0.6*lam), sn);\n" +
+      " float hz = clamp(vL*0.8 + (1. - exp(-dl*0.0004))*0.45, 0., 0.94); hz = max(hz, smoothstep(0.5, 0.0, vT)*0.85) * (1. - 0.55*uDay);\n" +
       " vec3 col = mix(rock, sky*0.94, hz);\n" +
-      " vec3 hero = vec3(0.03,0.008,0.004) + sky*0.06;\n" +
+      " vec3 hero = mix(vec3(0.012,0.016,0.03) + sky*0.08, mix(rock, sky, 0.55), uDay);\n" +
       " gl_FragColor = vec4(mix(hero, col, uHK), 1.);" + OUT + "}",
   }));
   function band(R0, R1, nA, nR, hfn, layer, cx, cz) {
@@ -1142,11 +1146,11 @@ export function buildPort(K) {
   gGeo.setAttribute("position", new THREE.Float32BufferAttribute(GP.P, 3)); gGeo.setAttribute("color", new THREE.Float32BufferAttribute(GP.C, 3));
   gGeo.setAttribute("size", new THREE.Float32BufferAttribute(GP.S, 1)); gGeo.setAttribute("bl", new THREE.Float32BufferAttribute(GP.B, 2));
   var glowMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uScale: { value: 400 }, uTime: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: "attribute vec3 color; attribute float size; attribute vec2 bl; uniform float uScale; uniform float uTime; varying vec3 vC;\n" +
+    uniforms: { uScale: { value: 400 }, uTime: { value: 0 }, uDim: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: "attribute vec3 color; attribute float size; attribute vec2 bl; uniform float uScale; uniform float uTime; uniform float uDim; varying vec3 vC;\n" +
       "void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; float d = -mv.z;\n" +
       " float k = bl.x > 0. ? 0.08 + 0.92*step(0.55, fract(uTime*bl.x + bl.y)) : 0.86 + 0.14*sin(uTime*(2.5 + bl.y*4.) + bl.y*40.);\n" +
-      " vC = color * k * exp(-d*0.0011) * smoothstep(3., 22., d); gl_PointSize = clamp(size * uScale / max(d, 1.), 1.5, 220.); }",
+      " vC = color * k * uDim * exp(-d*0.0011) * smoothstep(3., 22., d); gl_PointSize = clamp(size * uScale / max(d, 1.), 1.5, 220.); }",
     fragmentShader: "varying vec3 vC; void main(){ vec2 q = gl_PointCoord - 0.5; float r = length(q)*2.; float a = exp(-r*r*6.) + 0.25*exp(-r*3.)*(1.-r); gl_FragColor = vec4(vC*max(a,0.), 1.);" + OUT + "}",
   }));
   var glows = new THREE.Points(gGeo, glowMat); glows.frustumCulled = false; port.add(glows);
@@ -1157,15 +1161,15 @@ export function buildPort(K) {
   for (var si = 0; si < NS; si++) { aE[si * 3] = SMK[si * 7]; aE[si * 3 + 1] = SMK[si * 7 + 1]; aE[si * 3 + 2] = SMK[si * 7 + 2]; aP[si * 4] = SMK[si * 7 + 3]; aP[si * 4 + 1] = SMK[si * 7 + 4]; aP[si * 4 + 2] = SMK[si * 7 + 5]; aP[si * 4 + 3] = SMK[si * 7 + 6]; }
   sGeo.setAttribute("aE", new THREE.InstancedBufferAttribute(aE, 3)); sGeo.setAttribute("aP", new THREE.InstancedBufferAttribute(aP, 4)); sGeo.instanceCount = NS;
   var smokeMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uTex: { value: smokeTex }, uSun: { value: SUND }, uHzA: HZ.A, uHzB: HZ.B },
+    uniforms: { uTime: { value: 0 }, uTex: { value: smokeTex }, uSun: { value: SUND }, uHzA: HZ.A, uHzB: HZ.B, uDay: UDAY },
     transparent: true, depthWrite: false,
     vertexShader: "attribute vec3 aE; attribute vec4 aP; uniform float uTime; uniform vec3 uSun; varying vec2 vUv; varying float vA; varying float vS; varying float vD;\n" +
       "void main(){ float age = fract(uTime*aP.x + aP.y); float sd = fract(aP.y*7.13);\n" +
       " vec3 c = aE + vec3(age*aP.z*0.55 + sin(sd*40. + age*3.)*age*2., age*aP.z, cos(sd*23. + age*2.)*age*2. - age*aP.z*0.2);\n" +
       " float s = aP.w*(0.6 + age*2.6); vec4 mv = viewMatrix*vec4(c,1.); mv.xy += position.xy*s; gl_Position = projectionMatrix*mv; vUv = uv;\n" +
       " vA = smoothstep(0.,0.06,age)*(1.-age)*(1.-age); vec3 vd = normalize(c - cameraPosition); vS = pow(max(dot(vd, uSun),0.),5.); vD = length(c - cameraPosition); }",
-    fragmentShader: "uniform sampler2D uTex; uniform vec3 uHzA; uniform vec3 uHzB; varying vec2 vUv; varying float vA; varying float vS; varying float vD;\n" +
-      "void main(){ float a = texture2D(uTex, vUv).a*vA*0.75; vec3 col = mix(vec3(0.045,0.04,0.04), vec3(1.0,0.42,0.14)*1.3, vS) + mix(uHzA, uHzB, vS)*0.25; float f = 1. - exp(-vD*0.002); col = mix(col, mix(uHzA, uHzB, vS), f*0.6);\n" +
+    fragmentShader: "uniform sampler2D uTex; uniform vec3 uHzA; uniform vec3 uHzB; uniform float uDay; varying vec2 vUv; varying float vA; varying float vS; varying float vD;\n" +
+      "void main(){ float a = texture2D(uTex, vUv).a*vA*0.75; vec3 col = mix(mix(vec3(0.04,0.045,0.06), vec3(0.4,0.48,0.7), vS), mix(vec3(0.55,0.56,0.58), vec3(0.95,0.93,0.9), vS), uDay) + mix(uHzA, uHzB, vS)*0.25; float f = 1. - exp(-vD*0.002); col = mix(col, mix(uHzA, uHzB, vS), f*0.6);\n" +
       " gl_FragColor = vec4(col, a);" + OUT + "}",
   }));
   var smokeMesh = new THREE.Mesh(sGeo, smokeMat); smokeMesh.frustumCulled = false; smokeMesh.layers.set(2); smokeMesh.renderOrder = 2; port.add(smokeMesh);
@@ -1188,6 +1192,7 @@ export function buildPort(K) {
 
 
   var LIGHTS = [[0xffb070, 2200, 110, -214, 22, -410], [0xff6a28, 700, 60, -236, 9, -540], [0xff7a30, 900, 46, 214, 5, -582], [0xffa868, 1700, 70, -270, 8.5, -598]].map(function (l) { var p = new THREE.PointLight(l[0], l[1], l[2], 2); p.position.set(l[3], l[4], l[5]); port.add(p); return p; });
+  var LBASE = LIGHTS.map(function (l) { return l.intensity; });
   var GLOWT = 0;
   return {
     stations: ST,
@@ -1195,6 +1200,12 @@ export function buildPort(K) {
     mats: mat,
     mtn: mtnMat,
     resize: function (h) { glowMat.uniforms.uScale.value = h * 0.9; },
+    /** day (1) or night (0): lit windows, lamps and lantern glows fade by day */
+    setDay: function (k) {
+      mat.facade.emissiveIntensity = 1.7 * (1 - 0.85 * k); mat.plaster.emissiveIntensity = 1.6 * (1 - 0.85 * k);
+      glowMat.uniforms.uDim.value = 1 - 0.7 * k;
+      LIGHTS.forEach(function (l, i) { l.intensity = LBASE[i] * (1 - 0.8 * k); });
+    },
     update: function (T, cam, hk) {
       glowMat.uniforms.uTime.value = T; smokeMat.uniforms.uTime.value = T; mtnMat.uniforms.uHK.value = hk;
       for (var i = 0; i < BOATS.length; i++) { var b = BOATS[i]; b.g.position.y = b.y + Math.sin(T * 0.7 + b.ph) * 0.14; b.g.rotation.z = Math.sin(T * 0.53 + b.ph) * 0.018; b.g.rotation.x = Math.sin(T * 0.41 + b.ph * 1.3) * 0.012; }
