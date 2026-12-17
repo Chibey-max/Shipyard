@@ -124,27 +124,30 @@ export function startStage() {
   var blurs = document.createElement("div"); blurs.className = "deck-blurs"; blurs.setAttribute("aria-hidden", "true");
   var yardEl = document.querySelector(".yd"); if (yardEl) yardEl.parentNode.insertBefore(blurs, yardEl); else document.body.appendChild(blurs);
   var BLUR_SETS = [[".yd-head>.yd-index", ".yd-head .yd-title", ".yd-head .yd-sub"], [".yd-tele-list"], [".yd-note"], [".yd-closing-in"], [".yd-foot-brand"], [".yd-foot-cols"], [".yd-foot-base"]];
+  // the first screen's own text shares the stage with the canvas, so its patch lives inside the stage, right after the canvas
+  var heroBlurs = document.createElement("div"); heroBlurs.className = "deck-blurs is-stage"; heroBlurs.setAttribute("aria-hidden", "true");
+  var heroCanvas = stage.querySelector("canvas"); if (heroCanvas && heroCanvas.parentNode) heroCanvas.parentNode.insertBefore(heroBlurs, heroCanvas.nextSibling);
   var patches = [];
   function blurTargets() {
-    if (cur === 0) return state === "s2" ? [[stage.querySelector(".sy-s2")]].filter(function (l) { return l[0]; }) : [];
+    if (cur === 0) return (state === "s2" ? [[stage.querySelector(".sy-s2-title"), stage.querySelector(".sy-s2-p")].filter(Boolean)] : [[stage.querySelector(".sy-hero-t")]]).filter(function (l) { return l.length && l[0]; });
     var P = pages[cur];
     return BLUR_SETS.map(function (set) { return set.map(function (q) { return P.querySelector(q); }).filter(Boolean); }).filter(function (l) { return l.length; });
   }
   (function placeBlurs() {
-    if (!stage.isConnected) { blurs.remove(); return; }
+    if (!stage.isConnected) { blurs.remove(); heroBlurs.remove(); return; }
     requestAnimationFrame(placeBlurs);
-    var T = blurTargets(), n = 0;
+    var T = blurTargets(), n = 0, host = cur === 0 ? heroBlurs : blurs;
     for (var k = 0; k < T.length; k++) {
       var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (var e = 0; e < T[k].length; e++) { var r = T[k][e].getBoundingClientRect(); if (!r.width || !r.height) continue; x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
       if (x1 <= x0) continue;
-      var d = patches[n] || (patches[n] = blurs.appendChild(document.createElement("div"))), key = [x0 - 30, y0 - 18, x1 - x0 + 60, y1 - y0 + 36].map(Math.round).join(",");
+      var d = patches[n] || (patches[n] = document.createElement("div")); if (d.parentNode !== host) host.appendChild(d); var key = [x0 - 30, y0 - 18, x1 - x0 + 60, y1 - y0 + 36].map(Math.round).join(",");
       d.className = "deck-blur"; d.hidden = false;
       if (d.dataset.r !== key) { var q = key.split(","); d.style.left = q[0] + "px"; d.style.top = q[1] + "px"; d.style.width = q[2] + "px"; d.style.height = q[3] + "px"; d.dataset.r = key; }
       n++;
     }
     for (; n < patches.length; n++) patches[n].hidden = true;
-    blurs.classList.toggle("is-on", T.length > 0);
+    blurs.classList.toggle("is-on", T.length > 0 && host === blurs); heroBlurs.classList.toggle("is-on", T.length > 0 && host === heroBlurs);
   })();
   window.__deckMark = function () { mark(); setHash(cur); };
   function mark() {
