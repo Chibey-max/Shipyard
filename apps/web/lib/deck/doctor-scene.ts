@@ -254,9 +254,9 @@ export function mountDoctor(THREE, canvas, opts) {
   })();
   var skyT = texOf(skyC, true);
   var skyMat = keep(new THREE.ShaderMaterial({
-    uniforms: { tSil: { value: skyT }, uTime: { value: 0 }, uMoon: { value: new THREE.Vector2(0.54, 0.565) } },
+    uniforms: { tSil: { value: skyT }, uTime: { value: 0 }, uMoon: { value: new THREE.Vector2(0.54, 0.565) }, uDay: { value: 0 } },
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
-    fragmentShader: "uniform sampler2D tSil; uniform float uTime; uniform vec2 uMoon; varying vec2 vUv;\n" +
+    fragmentShader: "uniform sampler2D tSil; uniform float uTime; uniform vec2 uMoon; uniform float uDay; varying vec2 vUv;\n" +
       "float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }\n" +
       "float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x), mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x), f.y); }\n" +
       "float fb(vec2 p){ float s = 0., a = .5; for(int i=0;i<5;i++){ s += a*n(p); p *= 2.03; a *= .5; } return s; }\n" +
@@ -266,7 +266,12 @@ export function mountDoctor(THREE, canvas, opts) {
       " float cl = smoothstep(.45,.85, fb(vec2(uv.x*3.+uTime*.012, uv.y*7.))); c = mix(c, c*.35 + vec3(.06,.07,.1)*(1.+3.*exp(-d*6.)), cl*.8*smoothstep(.35,.6,uv.y));\n" +
       " float st = step(.9975, h(floor(uv*420.))) * smoothstep(.4,.9,uv.y) * (1.-disc); c += st*vec3(1.5);\n" +
       " vec4 s = texture2D(tSil, uv); c = mix(c, vec3(.004,.005,.01), s.a*(1.-s.r)); c += s.rgb*s.r*3.;\n" +
-      " gl_FragColor = vec4(c,1.);" + OUT + "}",
+      // by day: clear blue, the sun where the moon was, white cloud, the harbour's roofs and masts soft in the haze
+      " vec3 dc = mix(vec3(.62,.76,.9), vec3(.15,.37,.72), smoothstep(.15,1.,uv.y));\n" +
+      " dc += vec3(1.,.88,.66)*exp(-d*5.)*.8 + vec3(1.,.95,.85)*exp(-d*16.)*1.3; dc = mix(dc, vec3(6.,5.6,5.), smoothstep(.066,.058,d));\n" +
+      " float dcl = smoothstep(.5,.86, fb(vec2(uv.x*3.+uTime*.01, uv.y*6.))); dc = mix(dc, vec3(.97,.97,.98)*(.85 + .3*exp(-d*4.)), dcl*.7*smoothstep(.35,.6,uv.y));\n" +
+      " dc = mix(dc, vec3(.42,.5,.6)*(.85 + .25*uv.y), s.a*(1.-s.r));\n" +
+      " gl_FragColor = vec4(mix(c, dc, uDay),1.);" + OUT + "}",
     depthWrite: true, fog: false,
   }));
   var sky = mesh(geo(new THREE.PlaneGeometry(5.6, 5.6)), skyMat, WIN.x + 0.3, WIN.y + 0.2, RM.z0 - 2.4, room, true);
@@ -671,8 +676,10 @@ export function mountDoctor(THREE, canvas, opts) {
     var rim = mesh(geo(new THREE.TorusGeometry(0.031, 0.0065, 10, 28)), M.brass, 0, 0, 0.025, lg);
     mesh(geo(new THREE.CircleGeometry(0.03, 24)), DM.lens, 0, 0, 0.022, lg);
   });
+  var HAT = { g: null, pick: null };
   (function () {
-    var hat = new THREE.Group(); hat.position.set(0, 0.262, 0.0); hat.rotation.x = 0.1; head.add(hat);
+    var hat = new THREE.Group(); hat.position.set(0, 0.262, 0.0); hat.rotation.x = 0.1; head.add(hat); HAT.g = hat;
+    var hp = new THREE.Mesh(geo(new THREE.SphereGeometry(0.3, 12, 8)), keep(new THREE.MeshBasicMaterial({ visible: false }))); hp.position.y = 0.06; hp.scale.y = 0.55; hat.add(hp); HAT.pick = hp;
     var bp = [], n = 18; for (var i = 0; i <= n; i++) { var r = 0.1 + i / n * 0.27; bp.push(new THREE.Vector2(r, -0.04 * Math.pow(i / n, 2.4))); }
     for (i = n; i >= 0; i--) { var r2 = 0.1 + i / n * 0.27; bp.push(new THREE.Vector2(r2 - 0.002, -0.04 * Math.pow(i / n, 2.4) + 0.011)); }
     var bm = DM.hat.clone(); bm.side = THREE.DoubleSide; keep(bm);
@@ -754,6 +761,13 @@ export function mountDoctor(THREE, canvas, opts) {
   // a softer fall-off than the room lights: held a hand's width from the coat, decay 2 made a hot orange stripe on him
   var lanternLight = new THREE.PointLight(0xffa456, 0.8, 0, 1.6); LANT.base = 0.8;
   LANT.g.add(lanternLight); lanternLight.position.set(0, -0.11, 0.0);
+  // by day the lantern stands on the desk, unlit, and his right hand is free
+  var LANT_DESK = new THREE.Group(); LANT_DESK.position.set(DESK.x - 0.42, deskTop + 0.232, DESK.z + 0.12); room.add(LANT_DESK);
+  function lanternTo(onDesk) {
+    if (onDesk === !!LANT.onDesk) return; LANT.onDesk = onDesk;
+    if (onDesk) { LANT_DESK.add(lantern); lantern.position.set(0, 0, 0); lantern.quaternion.identity(); }
+    else { AR.el.add(lantern); lantern.position.set(0, -AR.len, 0.01); }
+  }
   // rest pose: shoulder and elbow angles (radians)
   // the lantern is held out from the chest, not against it
   var REST = { L: { s: new THREE.Euler(0.08, 0, -0.12), e: -0.22 }, R: { s: new THREE.Euler(-0.92, 0.5, 0.52), e: -0.92 } };
@@ -767,6 +781,16 @@ export function mountDoctor(THREE, canvas, opts) {
   moon.castShadow = true; moon.shadow.autoUpdate = false; moon.shadow.needsUpdate = true; moon.shadow.mapSize.set(2048, 2048); moon.shadow.camera.near = 4; moon.shadow.camera.far = 22; moon.shadow.bias = -0.0003; moon.shadow.normalBias = 0.015;
   var drawerLight = new THREE.PointLight(0xffc070, 0, 2.4, 2); room.add(drawerLight);
   var fill = new THREE.PointLight(0xff8a50, 1.1, 0, 2); fill.position.set(-1.6, 2.2, 2.4); room.add(fill);
+  /* ================= day and night =================
+     The site's theme picks it: the dark theme is night (the moon in the window), the light theme is day: the sun stands
+     where the moon was, its warm light pours through the lattice into the room, the candles burn low, the lantern rests
+     on the desk and the doctor dozes on his feet. TOD.k fades between the two. */
+  function themeDay() { return document.documentElement.dataset.theme === "light" ? 1 : 0; }
+  var TOD = { k: themeDay(), t: themeDay(), set: -1, candle: 1 };
+  var todObs = new MutationObserver(function () { TOD.t = themeDay(); kick(); });
+  todObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  var _dc = new THREE.Color();
+  function mixHex(c, a, b, k) { return c.setHex(a).lerp(_dc.setHex(b), k); }
 
   /* ---- the moonbeam: marched through the room, shaped by the lattice ---- */
   var depthRT = keep(new THREE.WebGLRenderTarget(8, 8, { depthBuffer: true })), depthMat = keep(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
@@ -798,12 +822,12 @@ export function mountDoctor(THREE, canvas, opts) {
   for (var di = 0; di < DN; di++) { dpos[di * 3] = BMIN.x + dr() * (BMAX.x - BMIN.x); dpos[di * 3 + 1] = BMIN.y + dr() * (BMAX.y - BMIN.y); dpos[di * 3 + 2] = BMIN.z + dr() * (BMAX.z - BMIN.z); dph[di] = dr(); }
   var dg = geo(new THREE.BufferGeometry()); dg.setAttribute("position", new THREE.BufferAttribute(dpos, 3)); dg.setAttribute("aPh", new THREE.BufferAttribute(dph, 1));
   var dustMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uL: beamMat.uniforms.uL, uWin: beamMat.uniforms.uWin, uR: beamMat.uniforms.uR, uBMin: { value: BMIN }, uBMax: { value: BMAX }, uPx: { value: 1 } },
+    uniforms: { uTime: { value: 0 }, uL: beamMat.uniforms.uL, uWin: beamMat.uniforms.uWin, uR: beamMat.uniforms.uR, uBMin: { value: BMIN }, uBMax: { value: BMAX }, uPx: { value: 1 }, uDC: { value: new THREE.Color(0.75 * 2.2, 0.85 * 2.2, 2.2) } },
     vertexShader: "attribute float aPh; uniform float uTime; uniform vec3 uL; uniform vec3 uWin; uniform float uR; uniform vec3 uBMin; uniform vec3 uBMax; uniform float uPx; varying float vA;\n" +
       "void main(){ vec3 p = position; vec3 sz = uBMax - uBMin; p.y = uBMin.y + mod(p.y - uBMin.y - uTime*(.02 + aPh*.03), sz.y); p.x += sin(uTime*.3 + aPh*30.)*.08; p.z += cos(uTime*.23 + aPh*20.)*.08;\n" +
       " vec3 d = p - uL; float t = (uWin.z - uL.z)/d.z; vec2 q = (uL + d*t).xy - uWin.xy; float inb = smoothstep(uR, uR*.8, length(q)) * step(uWin.z+.2, p.z);\n" +
       " vA = inb * (.35 + .65*fract(aPh*7.31 + uTime*.15)) * exp(-distance(p, uWin)*.2); vec4 mv = modelViewMatrix*vec4(p,1.); gl_Position = projectionMatrix*mv; gl_PointSize = uPx*(1.2 + aPh*1.6)*(2.6/ -mv.z); }",
-    fragmentShader: "varying float vA; void main(){ vec2 c = gl_PointCoord - .5; float a = smoothstep(.5,.1,length(c))*vA; gl_FragColor = vec4(vec3(.75,.85,1.)*2.2*a, a); }",
+    fragmentShader: "uniform vec3 uDC; varying float vA; void main(){ vec2 c = gl_PointCoord - .5; float a = smoothstep(.5,.1,length(c))*vA; gl_FragColor = vec4(uDC*a, a); }",
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
   }));
   var dust = new THREE.Points(dg, dustMat); dust.frustumCulled = false; dust.renderOrder = 6; scene.add(dust);
@@ -939,7 +963,81 @@ export function mountDoctor(THREE, canvas, opts) {
     if (text != null) drawCase(text, "");
     kick();
   }
+  function todApply(k) {
+    skyMat.uniforms.uDay.value = k;
+    mixHex(moon.color, 0x9ab4ff, 0xffe2b8, k); moon.intensity = 320 + 300 * k;
+    mixHex(hemi.color, 0x3a4a70, 0xc8d8ee, k); mixHex(hemi.groundColor, 0x1a0e08, 0x6e5034, k); hemi.intensity = 0.32 + 1.5 * k;
+    mixHex(fill.color, 0xff8a50, 0xffe2c0, k); fill.intensity = 1.1 + 2.6 * k; renderer.toneMappingExposure = 1.0 + 0.22 * k;
+    beamMat.uniforms.uCol.value.setRGB(0.32 + 0.68 * k, 0.44 + 0.38 * k, 0.85 - 0.33 * k); beamMat.uniforms.uAmt.value = 0.085 + 0.075 * k;
+    dustMat.uniforms.uDC.value.setRGB((0.75 + 0.25 * k) * 2.2, (0.85 - 0.05 * k) * 2.2, (1 - 0.35 * k) * 2.2);
+    redLight.intensity = 1.6 * (1 - 0.6 * k); TOD.candle = 1 - 0.55 * k;
+  }
+  function todStep(dt) {
+    TOD.k += (TOD.t - TOD.k) * (1 - Math.exp(-dt * 2.2));
+    if (Math.abs(TOD.t - TOD.k) < 0.002) TOD.k = TOD.t;
+    if (TOD.k !== TOD.set) { TOD.set = TOD.k; todApply(TOD.k); }
+  }
+  /* ================= asleep by day, and the hat ================= */
+  var SLEEP = { k: 0 }, HAT_REST = { p: V3(0, 0.262, 0), rx: 0.1 }, _hp = V3(0, 0, 0), _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _he = new THREE.Euler();
+  var POKE = { ph: 0, t0: 0, bend: 0, aim: 0, grip: 1.32, tgt: V3(0, 0, 0), from: V3(0, 0, 0), to: V3(0, 0, 0), spin: V3(0, 0, 0), q0: new THREE.Quaternion(), qRest: new THREE.Quaternion(), hp0: V3(0, 0, 0), hq0: new THREE.Quaternion() };
+  function headPoint(out) { head.updateMatrixWorld(true); return head.localToWorld(out.set(0, 0.42, 0.1)); }
+  /** knocks the hat off a sleeping doctor; returns whether it did */
+  function poke() {
+    if (POKE.ph || SLEEP.k < 0.5 || TOD.k < 0.5 || HAT.g.parent !== head) return false;
+    room.attach(HAT.g);
+    POKE.ph = 1; POKE.t0 = performance.now();
+    POKE.from.copy(HAT.g.position); POKE.q0.copy(HAT.g.quaternion);
+    var yaw = ACT.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw), side = Math.random() < 0.5 ? -1 : 1;
+    // it lands on the desk in front of him if the desk is there (where the visitor can see it), else on the floor
+    POKE.to.set(DOC.position.x + fx * 0.78 + fz * 0.14 * side, 0.004, DOC.position.z + fz * 0.78 - fx * 0.14 * side);
+    POKE.onDesk = Math.abs(POKE.to.x - DESK.x) < DESK.w / 2 - 0.15 && Math.abs(POKE.to.z - DESK.z) < DESK.d / 2 - 0.1;
+    if (POKE.onDesk) POKE.to.y = deskTop + 0.006;
+    POKE.spin.set((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 8);
+    POKE.qRest.setFromEuler(_he.set(0, yaw + side * 0.8, 0));
+    kick(); return true;
+  }
+  function pokeStep(now, dt) {
+    if (!POKE.ph) return;
+    var e = (now - POKE.t0) / 1000, ee;
+    if (ACT.seq || ACT.page !== 0) {   // someone asks him something: the hat goes straight back on
+      head.attach(HAT.g); HAT.g.position.copy(HAT_REST.p); HAT.g.rotation.set(HAT_REST.rx, 0, 0); POKE.ph = 0; return;
+    }
+    if (POKE.ph === 1) {   // the hat flies off: up a little, over and down to the floor, tumbling; then a small bounce
+      var FT = 0.82;
+      if (e < FT) {
+        var k = e / FT, g = 9.8, vy = (POKE.to.y - POKE.from.y + 0.5 * g * FT * FT) / FT;
+        HAT.g.position.set(POKE.from.x + (POKE.to.x - POKE.from.x) * k, POKE.from.y + vy * e - 0.5 * g * e * e, POKE.from.z + (POKE.to.z - POKE.from.z) * k);
+        HAT.g.quaternion.copy(POKE.q0).multiply(_hq.setFromEuler(_he.set(POKE.spin.x * e, POKE.spin.y * e, POKE.spin.z * e)));
+      } else {
+        var b = e - FT; HAT.g.position.copy(POKE.to); HAT.g.position.y += Math.abs(Math.sin(b * 15)) * 0.05 * Math.exp(-b * 9);
+        HAT.g.quaternion.slerp(POKE.qRest, Math.min(1, dt * 12));
+        if (b > 0.5) { HAT.g.quaternion.copy(POKE.qRest); POKE.ph = 2; POKE.t0 = now; }
+      }
+    } else if (POKE.ph === 2) {   // awake with a start; looks for it
+      if (e > 0.75) { POKE.ph = 3; POKE.t0 = now; }
+    } else if (POKE.ph === 3) {   // bends down and reaches for it
+      ee = ease(Math.min(1, e / 1.1)); POKE.bend = ee * (POKE.onDesk ? 0.62 : 1); POKE.aim = ee; POKE.grip = 1.32 - ee * 0.95;
+      HAT.g.getWorldPosition(POKE.tgt); POKE.tgt.y += 0.05;
+      if (e > 1.15) {
+        AR.H.g.attach(HAT.g); POKE.hp0.copy(HAT.g.position); POKE.hq0.copy(HAT.g.quaternion);
+        POKE.ph = 4; POKE.t0 = now;
+      }
+    } else if (POKE.ph === 4) {   // takes it by the brim and straightens up, lifting it to his head
+      ee = ease(Math.min(1, e / 1.1)); POKE.bend = (1 - ee) * (POKE.onDesk ? 0.62 : 1); POKE.aim = 1; POKE.grip = 0.37 + Math.min(1, e / 0.25) * 0.75;
+      HAT.g.position.lerpVectors(POKE.hp0, _hp.set(0, -0.06, 0.07), Math.min(1, e / 0.3));
+      headPoint(POKE.tgt);
+      if (e > 1.15) { head.attach(HAT.g); POKE.hp0.copy(HAT.g.position); POKE.hq0.copy(HAT.g.quaternion); POKE.ph = 5; POKE.t0 = now; }
+    } else if (POKE.ph === 5) {   // sets it back on, then lets the arm drop
+      ee = ease(Math.min(1, e / 0.7));
+      HAT.g.position.lerpVectors(POKE.hp0, HAT_REST.p, ee);
+      _hq2.setFromEuler(_he.set(HAT_REST.rx, 0, 0)); HAT.g.quaternion.copy(POKE.hq0).slerp(_hq2, ee);
+      headPoint(POKE.tgt); POKE.aim = 1 - ee; POKE.grip = 1.32 - (1 - ee) * 0.2;
+      if (e > 0.75) { POKE.ph = 0; POKE.aim = 0; POKE.bend = 0; POKE.grip = 1.32; }
+    }
+  }
+
   function frameAct(now, dt, T) {
+    pokeStep(now, dt);
     var S = ACT.seq, e = S ? (now - S.t0) / 1000 : 99;
     var toCam = angTo(camera.position.x, camera.position.z);
     // targets: body yaw, head yaw (world), head pitch, lantern lift, cane point
@@ -997,6 +1095,24 @@ export function mountDoctor(THREE, canvas, opts) {
       liftT = Math.max(liftT, peekK * 0.8);
     }
     IDLE.tap = tapK;
+    // day: he dozes on his feet by the desk with his hat over his eyes; a poke knocks it off (pokeStep above)
+    var dayOn = TOD.k > 0.5, poking = POKE.ph > 0;
+    lanternTo(dayOn);
+    if (dayOn) { glowT = 0; liftT = 0; pointT = Math.min(pointT, 0.3); }
+    if (dayOn && !busy) { tgtX = HOME.x; tgtZ = HOME.z; leanT = 0; scrollT = 0; }
+    var sleepT = dayOn && !busy && !poking && Math.hypot(HOME.x - IDLE.x, HOME.z - IDLE.z) < 0.08 ? 1 : 0;
+    SLEEP.k = damp(SLEEP.k, sleepT, sleepT ? 0.9 : 4.5, dt);
+    if (SLEEP.k > 0.01) {
+      var sk = SLEEP.k, sy = toCam * 0.55 + BODY_REST * 0.45, nodK = pulse(T, 11, 2.4, 3);
+      yawT += (sy - yawT) * sk; hyT += (sy + Math.sin(T * 0.23) * 0.05 - hyT) * sk;
+      hxT += (0.62 + nodK * 0.18 - Math.max(0, nodK - 0.85) * 0.9 - hxT) * sk; hzT += (0.08 - hzT) * sk; leanT += (-0.05 - leanT) * sk;
+      tapK *= 1 - sk; IDLE.tap = tapK;
+    }
+    if (poking) {
+      var hw = HAT.g.getWorldPosition(_hp), ha = angTo(hw.x, hw.z), hp = -Math.atan2(hw.y - 1.55 + POKE.bend * 0.4, Math.max(0.25, Math.hypot(hw.x - DOC.position.x, hw.z - DOC.position.z)));
+      if (POKE.ph <= 3) { yawT = ACT.yaw + wrapA(ha - ACT.yaw) * 0.5; hyT = ha; hxT = Math.min(1.0, hp); hzT = POKE.ph === 2 ? Math.sin(T * 9) * 0.06 : 0; }
+      else { hyT = toCam; hxT = 0.05; }
+    }
     var wdx = tgtX - IDLE.x, wdz = tgtZ - IDLE.z, wdist = Math.hypot(wdx, wdz), walking = wdist > 0.02;
     if (walking) {
       var v = (busy ? 0.75 : 0.42) * Math.min(1, 0.25 + wdist / 0.35), stp = Math.min(wdist, v * dt);
@@ -1008,13 +1124,14 @@ export function mountDoctor(THREE, canvas, opts) {
     yawT = ACT.yaw + wrapA(yawT - ACT.yaw); hyT = yawT + wrapA(hyT - yawT);
     ACT.yaw = damp(ACT.yaw, yawT, 2.6, dt); ACT.hy = damp(ACT.hy, hyT, 4.2, dt); ACT.hx = damp(ACT.hx, hxT, 3.6, dt); ACT.hz = damp(ACT.hz, hzT, 3, dt);
     ACT.point = damp(ACT.point, pointT, 3.2, dt); ACT.lift = damp(ACT.lift, liftT, 2.4, dt); ACT.glow = damp(ACT.glow, glowT, 4, dt);
-    var breath = Math.sin(T * 1.45);
+    var breath = Math.sin(T * (1.45 - 0.6 * SLEEP.k)) * (1 + 1.6 * SLEEP.k);
     DOC.rotation.y = ACT.yaw;
     var sw = Math.sin(IDLE.step), wk = IDLE.wk;
     DOC.position.set(IDLE.x, Math.abs(sw) * 0.016 * wk, IDLE.z);
     var shift = Math.sin(T * 0.33) * (1 - wk);
     body.rotation.set(IDLE.lean + 0.025 * wk + Math.sin(T * 0.21) * 0.008, shift * 0.025, sw * 0.03 * wk + shift * 0.014); coat.rotation.y = sw * 0.05 * wk;
     body.scale.set(1 + breath * 0.004, 1 + breath * 0.003, 1 + breath * 0.006);
+    if (POKE.bend > 0.001) { DOC.position.y -= POKE.bend * (POKE.onDesk ? 0.05 : 0.3); body.rotation.x += POKE.bend * 0.82; }
     var rel = Math.max(-1.25, Math.min(1.25, ACT.hy - ACT.yaw));
     head.rotation.set(ACT.hx + breath * 0.01 + Math.sin(ACT.nod) * 0.07, rel, ACT.hz + Math.sin(T * 0.37) * 0.02);
     ACT.nod = Math.max(0, ACT.nod - dt * 7);
@@ -1029,10 +1146,16 @@ export function mountDoctor(THREE, canvas, opts) {
     armL.quaternion.copy(qRestL).multiply(_q2.setFromEuler(_e.set(sw * 0.32 * wk, 0, 0))); AL.el.rotation.x = REST.L.e - Math.max(0, sw) * 0.2 * wk - IDLE.tap * 0.32;
     _e.set(REST.R.s.x - ACT.lift * 0.22 - sw * 0.1 * wk, REST.R.s.y + ACT.lift * 0.1, REST.R.s.z); _q2.setFromEuler(_e);
     armR.quaternion.copy(_q2).slerp(qPt, pe * 0.85); AR.el.rotation.x = REST.R.e * (1 - pe * 0.75) - ACT.lift * 0.08;
+    if (POKE.aim > 0.001) {
+      DOC.updateMatrixWorld(true); body.worldToLocal(_v.copy(POKE.tgt)); _v.sub(armR.position).normalize();
+      armR.quaternion.slerp(_hq.setFromUnitVectors(_down, _v), POKE.aim); AR.el.rotation.x += (-0.14 - AR.el.rotation.x) * POKE.aim;
+    }
     // the lantern hangs straight under the hand and swings a little
-    armR.updateMatrixWorld(true);
-    _q.setFromRotationMatrix(_m.extractRotation(AR.el.matrixWorld)).invert();
-    lantern.quaternion.copy(_q).multiply(_q2.setFromEuler(_e.set(Math.sin(T * 1.1) * 0.05, 0, Math.sin(T * 1.37) * 0.07)));
+    if (!LANT.onDesk) {
+      armR.updateMatrixWorld(true);
+      _q.setFromRotationMatrix(_m.extractRotation(AR.el.matrixWorld)).invert();
+      lantern.quaternion.copy(_q).multiply(_q2.setFromEuler(_e.set(Math.sin(T * 1.1) * 0.05, 0, Math.sin(T * 1.37) * 0.07)));
+    }
     var fl = 0.88 + 0.12 * Math.sin(T * 9.3) * Math.sin(T * 5.7 + 1.3);
     lanternLight.intensity = LANT.base * ACT.glow * fl; LANT.mat.emissiveIntensity = 1.6 * ACT.glow * fl;
     // cloth and hands: the hem follows breath and stride; the cane hand drums a finger now and then and grips
@@ -1040,7 +1163,8 @@ export function mountDoctor(THREE, canvas, opts) {
     CLOTH.uT.value = T; CLOTH.uWk.value = wk; CLOTH.uSw.value = sw;
     var drum = calm ? pulse(T, 7.3, 1.4, 2.5) : 0;
     curlHand(AL.H, 1.28 + IDLE.tap * 0.18, T, 1, drum * (0.45 + 0.45 * Math.sin(T * 13)));
-    curlHand(AR.H, 1.32, T, -1, 0);
+    curlHand(AR.H, POKE.ph ? POKE.grip : 1.32 - (LANT.onDesk ? 0.25 : 0), T, -1, 0);
+    if (HAT.g.parent === head && POKE.ph === 0) { var tip = SLEEP.k; HAT.g.position.set(0, HAT_REST.p.y - 0.035 * tip, 0.05 * tip); HAT.g.rotation.set(HAT_REST.rx + 0.5 * tip, 0, 0); }
     AL.H.g.rotation.set(-0.12 + IDLE.tap * 0.15, 0, 0.05 + Math.sin(T * 0.6) * 0.02);
     AR.H.g.rotation.set(0.1 + ACT.lift * 0.1, 0, -0.04);
     // drawers
@@ -1081,9 +1205,10 @@ export function mountDoctor(THREE, canvas, opts) {
     camera.projectionMatrix.elements[8] = -cur.s; camera.projectionMatrix.elements[9] = -cur.v; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     compMat.uniforms.uFade.value = Math.min(1, ik * 2.2);
     frameAct(now, dt, T);
+    todStep(dt);
     flameMat.uniforms.uTime.value = T; skyMat.uniforms.uTime.value = T; beamMat.uniforms.uTime.value = T; dustMat.uniforms.uTime.value = T; compMat.uniforms.uTime.value = T % 10;
     var cf = 0.85 + 0.15 * Math.sin(T * 10.3) * Math.sin(T * 6.1);
-    candleLight.intensity = 2.4 * cf; candleLight2.intensity = 0.9 * (0.85 + 0.15 * Math.sin(T * 8.7 + 2)); standLight.intensity = 2.0 * (0.86 + 0.14 * Math.sin(T * 9.1 + 1) * Math.sin(T * 5.3));
+    candleLight.intensity = 2.4 * cf * TOD.candle; candleLight2.intensity = 0.9 * TOD.candle * (0.85 + 0.15 * Math.sin(T * 8.7 + 2)); standLight.intensity = 2.0 * TOD.candle * (0.86 + 0.14 * Math.sin(T * 9.1 + 1) * Math.sin(T * 5.3));
     paperLantern.rotation.y = Math.sin(T * 0.3) * 0.2; paperLantern.position.x = -3.1 + Math.sin(T * 0.5) * 0.01;
     // 1. depth for the moonbeam (and the moon's shadow, every other frame: only the doctor and the drawers move)
     if ((FR = (FR + 1) % 2) === 0) moon.shadow.needsUpdate = true;
@@ -1112,11 +1237,24 @@ export function mountDoctor(THREE, canvas, opts) {
   function start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(loop); }
   function stop() { running = false; cancelAnimationFrame(raf); }
   function kick() { if (!running) frame(performance.now()); }
-  function onMove(e) { mouse.tx = (e.clientX / window.innerWidth) * 2 - 1; mouse.ty = (e.clientY / window.innerHeight) * 2 - 1; }
+  function onMove(e) {
+    mouse.tx = (e.clientX / window.innerWidth) * 2 - 1; mouse.ty = (e.clientY / window.innerHeight) * 2 - 1;
+    if (TOD.k > 0.5 && SLEEP.k > 0.5 && !POKE.ph && HAT.g && (HAT.n = (HAT.n || 0) + 1) % 4 === 0) document.documentElement.classList.toggle("dd-poke", onHat(e));
+    else if (POKE.ph || TOD.k <= 0.5) document.documentElement.classList.remove("dd-poke");
+  }
+  var NOPOKE = "button,a,input,textarea,select,label,summary,[role=button],[role=tab],.dd-panel,.dd-rule,.dd-card,.dd-top,.dd-dots,.dd-edge";
+  function onHat(e) {
+    if (e.target && e.target.closest && e.target.closest(NOPOKE)) return false;
+    var r = canvas.getBoundingClientRect(); if (!r.width) return false;
+    PICK.ndc.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); PICK.ray.setFromCamera(PICK.ndc, camera);
+    return PICK.ray.intersectObject(HAT.pick, false).length > 0;
+  }
+  function onDown(e) { if (TOD.k > 0.5 && SLEEP.k > 0.5 && !POKE.ph && onHat(e)) { poke(); document.documentElement.classList.remove("dd-poke"); } }
   function onVis() { if (document.hidden) stop(); else if (visible) start(); }
   var ro = new ResizeObserver(resize); ro.observe(canvas);
   var offQ = Q.on(function () { PR = Q.pr(); renderer.setPixelRatio(PR); resize(); });
   window.addEventListener("pointermove", onMove, { passive: true });
+  window.addEventListener("pointerdown", onDown, { passive: true });
   document.addEventListener("visibilitychange", onVis);
   WARM.on = true;
   resize();
@@ -1163,7 +1301,7 @@ export function mountDoctor(THREE, canvas, opts) {
     fadeOut: function (ms) { var t0 = performance.now(); return new Promise(function (res) { (function f() { var k = Math.min(1, (performance.now() - t0) / ms); compMat.uniforms.uFade.value = 1 - k; if (!running) kick(); if (k < 1) requestAnimationFrame(f); else res(); })(); }); },
     start: start, stop: stop, kick: kick,
     setVisible: function (v) { visible = v; if (v && !document.hidden && !reduce) start(); else stop(); },
-    dispose: function () { offQ(); disposed = true; stop(); ro.disconnect(); window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); bin.forEach(function (x) { if (x && x.dispose) x.dispose(); }); renderer.dispose(); },
+    dispose: function () { offQ(); todObs.disconnect(); disposed = true; stop(); ro.disconnect(); window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerdown", onDown); document.documentElement.classList.remove("dd-poke"); document.removeEventListener("visibilitychange", onVis); bin.forEach(function (x) { if (x && x.dispose) x.dispose(); }); renderer.dispose(); },
   };
   
   return api;
