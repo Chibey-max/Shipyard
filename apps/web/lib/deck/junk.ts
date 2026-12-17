@@ -532,7 +532,7 @@ export function mountJunk(THREE, canvas, opts) {
   var lanternGeo = keep(new THREE.SphereGeometry(0.26, 18, 14)); lanternGeo.scale(1, 1.28, 1);
   var capGeo = keep(new THREE.CylinderGeometry(0.12, 0.17, 0.1, 12));
   // the yard around the junk: the gate hall, the ship sheds, the decking, and the light that comes in by day (yard.js)
-  var YARD = buildYard({ THREE: THREE, world: world, keep: keep, rnd: rnd, V3: V3, mkCanvas: mkCanvas, texOf: texOf, normalFrom: normalFrom, GATE: GATE, UDAY: UDAY, stoneTex: stoneTex, woodTex: woodTex, lanternGeo: lanternGeo, lanternMat: lanternMat, glow: glow });
+  var YARD = buildYard({ THREE: THREE, world: world, keep: keep, rnd: rnd, V3: V3, mkCanvas: mkCanvas, texOf: texOf, normalFrom: normalFrom, GATE: GATE, UDAY: UDAY, SUND: SUND, stoneTex: stoneTex, woodTex: woodTex, lanternGeo: lanternGeo, lanternMat: lanternMat, glow: glow });
   /* ================= the junk ================= */
   var SHIP = { x: 0.6, z: -6 };
   var ship = new THREE.Group(); ship.position.set(SHIP.x, 0, SHIP.z); ship.rotation.y = 0.36; world.add(ship);
@@ -1484,7 +1484,7 @@ export function mountJunk(THREE, canvas, opts) {
 
   /* ================= the port beyond the gate (port.js) ================= */
   var T_BUILD = performance.now();
-  var PORT = buildPort({ THREE: THREE, world: world, keep: keep, rnd: rnd, V3: V3, mkCanvas: mkCanvas, texOf: texOf, tex: tex, NOISE: NOISE, OUT: OUT, SUND: SUND, HZ: HZ, SKYFN: SKYFN, UDAY: UDAY, glowTex: glowTex, stoneTex: stoneTex, woodTex: woodTex, ropes: ropes });
+  var PORT = buildPort({ THREE: THREE, world: world, keep: keep, rnd: rnd, V3: V3, mkCanvas: mkCanvas, texOf: texOf, tex: tex, NOISE: NOISE, OUT: OUT, SUND: SUND, HZ: HZ, SKYFN: SKYFN, UDAY: UDAY, normalFrom: normalFrom, glowTex: glowTex, stoneTex: stoneTex, woodTex: woodTex, ropes: ropes });
   T_BUILD = performance.now() - T_BUILD;
   waterMat.uniforms.uDock.value.set(PORT.dock.x0, PORT.dock.x1, PORT.dock.z0, PORT.dock.z1);
   /* ================= post: bloom, light shafts, vignette, grain ================= */
