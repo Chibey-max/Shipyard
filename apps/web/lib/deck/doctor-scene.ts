@@ -569,24 +569,73 @@ export function mountDoctor(THREE, canvas, opts) {
 
   /* ================= the doctor ================= */
   var DOC = new THREE.Group(); DOC.position.set(0.85, 0, -2.66); room.add(DOC);
-  var foldN = (function () {
-    var c = mkCanvas(512, 128), g = c.getContext("2d", { willReadFrequently: true }), r = rnd(12), im = g.createImageData(512, 128), d = im.data, ph = [r() * 6, r() * 6, r() * 6];
-    for (var x = 0; x < 512; x++) { var u = x / 512 * PI * 2, v = 0.5 + 0.22 * Math.sin(u * 9 + ph[0]) + 0.14 * Math.sin(u * 17 + ph[1]) + 0.08 * Math.sin(u * 31 + ph[2]); for (var y = 0; y < 128; y++) { var i = (y * 512 + x) * 4, w = Math.max(0, Math.min(255, (v + (y / 128) * 0.05) * 255)); d[i] = d[i + 1] = d[i + 2] = w; d[i + 3] = 255; } }
-    g.putImageData(im, 0, 0); return normalFrom(c, 5.0);
-  })();
+  // Cloth and leather, drawn once into canvases: a height field gives the normal map, and the same strokes,
+  // shaded, give the colour, so the weave in the light matches the weave in the colour.
+  function clothSet(seed, W, H, kind) {
+    var r = rnd(seed), ph = [r() * 6, r() * 6, r() * 6, r() * 6];
+    var hc = mkCanvas(W, H), hg = hc.getContext("2d", { willReadFrequently: true }), him = hg.createImageData(W, H), hd = him.data;
+    var cc = mkCanvas(W, H), cg = cc.getContext("2d"), cim = cg.createImageData(W, H), cd = cim.data;
+    var base = kind === "coat" ? [40, 33, 28] : kind === "cape" ? [74, 22, 15] : [34, 24, 19];
+    // a few soft blotches so large areas are not one flat colour
+    var blot = []; for (var b = 0; b < 26; b++) blot.push([r() * W, r() * H, 20 + r() * 70, (r() - 0.5) * 0.5]);
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var u = x / W * PI * 2, v = y / H, h = 0.5, tone = 0;
+      if (kind === "coat") {
+        // long vertical folds that fade toward the shoulders, plus a 2/1 twill running on the diagonal
+        var fold = 0.24 * Math.sin(u * 9 + ph[0]) + 0.15 * Math.sin(u * 17 + ph[1] + v * 2) + 0.08 * Math.sin(u * 31 + ph[2]);
+        var tw = ((x + y * 2) % 4) < 2 ? 0.014 : -0.014, warp = (y % 2 === 0) ? -0.008 : 0;
+        h = 0.5 + fold * (0.45 + 0.55 * (1 - v)) + tw + warp; tone = fold * 0.3 + tw * 1.5;
+      } else if (kind === "cape") {
+        // felted wool: short fibres in every direction, no regular weave
+        var f1 = Math.sin(x * 0.9 + Math.sin(y * 0.33 + ph[0]) * 3), f2 = Math.sin(y * 1.1 + Math.sin(x * 0.27 + ph[1]) * 3);
+        h = 0.5 + 0.08 * f1 * f2 + 0.06 * (r() - 0.5); tone = 0.12 * f1 * f2 + 0.08 * (r() - 0.5);
+      } else {
+        // leather: pebbled grain from a few octaves of rounded cells
+        var cx = Math.sin(x * 0.55 + ph[0]) * Math.sin(y * 0.61 + ph[1]), cy = Math.sin(x * 1.3 + y * 0.4 + ph[2]) * Math.sin(y * 1.2 - x * 0.35 + ph[3]);
+        h = 0.5 + 0.12 * Math.abs(cx) + 0.06 * Math.abs(cy); tone = 0.14 * Math.abs(cx) - 0.05;
+      }
+      for (var k = 0; k < blot.length; k++) { var B = blot[k], dx = x - B[0], dy = y - B[1], d2 = dx * dx + dy * dy, R2 = B[2] * B[2]; if (d2 < R2) tone += B[3] * (1 - d2 / R2) * 0.6; }
+      var i = (y * W + x) * 4, hv = Math.max(0, Math.min(255, h * 255));
+      hd[i] = hd[i + 1] = hd[i + 2] = hv; hd[i + 3] = 255;
+      var m = 1 + tone; cd[i] = Math.max(0, Math.min(255, base[0] * m)); cd[i + 1] = Math.max(0, Math.min(255, base[1] * m)); cd[i + 2] = Math.max(0, Math.min(255, base[2] * m)); cd[i + 3] = 255;
+    }
+    hg.putImageData(him, 0, 0); cg.putImageData(cim, 0, 0);
+    return { map: texOf(cc, true), nrm: normalFrom(hc, kind === "coat" ? 3.0 : kind === "cape" ? 2.6 : 3.2) };
+  }
+  var CL_COAT = clothSet(12, 1024, 512, "coat"), CL_CAPE = clothSet(31, 512, 256, "cape"), CL_LEATHER = clothSet(57, 256, 256, "leather");
+  // The coat and cape move like cloth: the hem sways with breath and swings when he walks, the shoulders stay put.
+  var CLOTH = { uT: { value: 0 }, uWk: { value: 0 }, uSw: { value: 0 } };
+  function cloth(mat, top, amp) {
+    mat.onBeforeCompile = function (sh) {
+      sh.uniforms.uT = CLOTH.uT; sh.uniforms.uWk = CLOTH.uWk; sh.uniforms.uSw = CLOTH.uSw;
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float uT, uWk, uSw;").replace("#include <begin_vertex>", [
+        "#include <begin_vertex>",
+        "float clH = clamp((" + top.toFixed(3) + " - position.y) / " + top.toFixed(3) + ", 0.0, 1.0); clH *= clH;",
+        "float clA = atan(position.z, position.x);",
+        "float clW = sin(uT * 1.3 + clA * 3.0 + position.y * 4.0) * 0.6 + sin(uT * 0.7 - clA * 2.0) * 0.4;",
+        "transformed.xz += normalize(position.xz + 1e-4) * clW * " + amp.toFixed(4) + " * clH;",
+        "transformed.z -= uWk * uSw * clH * " + (amp * 4).toFixed(4) + ";",
+        "transformed.x += uWk * cos(uT * 5.0) * clH * " + (amp * 1.5).toFixed(4) + ";",
+      ].join("\n"));
+    };
+    mat.customProgramCacheKey = function () { return "cloth" + top + amp; };
+    return mat;
+  }
   var DM = {
-    coat: phys({ color: 0x15110f, roughness: 0.48, clearcoat: 0.45, clearcoatRoughness: 0.38, sheen: 0.25, sheenColor: new THREE.Color(0x6a4a34), sheenRoughness: 0.5, normalMap: foldN, normalScale: new THREE.Vector2(0.9, 0.9) }),
-    cape: phys({ color: 0x7a2410, roughness: 0.78, sheen: 1.0, sheenColor: new THREE.Color(0xe07040), sheenRoughness: 0.45 }),
-    hood: phys({ color: 0x1b1513, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.45 }),
+    coat: cloth(phys({ map: CL_COAT.map, roughness: 0.74, normalMap: CL_COAT.nrm, normalScale: new THREE.Vector2(0.85, 0.85), sheen: 0.35, sheenColor: new THREE.Color(0x3a2c24), sheenRoughness: 0.8, clearcoat: 0.08, clearcoatRoughness: 0.7 }), 1.5, 0.012),
+    cape: cloth(phys({ map: CL_CAPE.map, roughness: 0.92, normalMap: CL_CAPE.nrm, normalScale: new THREE.Vector2(0.6, 0.6), sheen: 0.55, sheenColor: new THREE.Color(0x6a3426), sheenRoughness: 0.9 }), 1.62, 0.006),
+    sleeve: phys({ map: CL_COAT.map, roughness: 0.76, normalMap: CL_COAT.nrm, normalScale: new THREE.Vector2(0.6, 0.6), sheen: 0.3, sheenColor: new THREE.Color(0x3a2c24), sheenRoughness: 0.8 }),
+    hood: phys({ map: CL_LEATHER.map, roughness: 0.6, normalMap: CL_LEATHER.nrm, normalScale: new THREE.Vector2(0.5, 0.5), clearcoat: 0.2, clearcoatRoughness: 0.55 }),
     beak: std({ color: 0xa07a44, metalness: 0.86, roughness: 0.3 }),
     seam: std({ color: 0x3a2614, metalness: 0.5, roughness: 0.5 }),
     lens: phys({ color: 0x070403, roughness: 0.03, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.02, emissive: 0x6a1a06, emissiveIntensity: 1.0 }),
     hat: std({ color: 0x0f0c0b, roughness: 0.8 }),
-    band: std({ color: 0x6a1d0f, roughness: 0.7 }),
-    glove: phys({ color: 0x1c130f, roughness: 0.42, clearcoat: 0.55 }),
-    belt: phys({ color: 0x2c1b10, roughness: 0.45, clearcoat: 0.35 }),
+    band: std({ color: 0x5a180d, roughness: 0.75 }),
+    glove: phys({ map: CL_LEATHER.map, color: 0x9a8a80, roughness: 0.5, normalMap: CL_LEATHER.nrm, normalScale: new THREE.Vector2(0.35, 0.35), clearcoat: 0.3, clearcoatRoughness: 0.5 }),
+    belt: phys({ map: CL_LEATHER.map, color: 0xb09070, roughness: 0.5, normalMap: CL_LEATHER.nrm, normalScale: new THREE.Vector2(0.4, 0.4), clearcoat: 0.25, clearcoatRoughness: 0.45 }),
     cane: std({ color: 0x26160c, roughness: 0.45, map: darkT }),
   };
+  CL_COAT.map.wrapS = CL_COAT.nrm.wrapS = THREE.RepeatWrapping;
   var body = new THREE.Group(); DOC.add(body);
   // the long waxed coat, flared to the floor
   var coat = lathe([[0, 0.02], [0.41, 0.02], [0.38, 0.22], [0.31, 0.58], [0.255, 0.9], [0.215, 1.06], [0.21, 1.18], [0.222, 1.32], [0.214, 1.42], [0.165, 1.5], [0.075, 1.555], [0, 1.565]], 48, DM.coat, 0, 0, 0, body);
@@ -633,20 +682,54 @@ export function mountDoctor(THREE, canvas, opts) {
     cyl(0.139, 0.141, 0.036, 44, DM.band, 0, 0.022, 0, hat);
     box(0.026, 0.03, 0.008, M.brass, 0, 0.022, 0.142, hat);
   })();
-  // arms: shoulder and elbow pivots; sleeves hang along local -y, so the cane points where the arm points
-  function arm(x, up, fore, rU, rF) {
-    var sh = new THREE.Group(); sh.position.set(x, 1.43, 0); body.add(sh);
-    var gU = geo(new THREE.CylinderGeometry(0.07, 0.068, up, 18)); gU.translate(0, -up / 2, 0); mesh(gU, DM.coat, 0, 0, 0, sh);
-    mesh(geo(new THREE.SphereGeometry(0.072, 18, 12)), DM.coat, 0, 0, 0, sh);
-    var el = new THREE.Group(); el.position.set(0, -up, 0); sh.add(el);
-    mesh(geo(new THREE.SphereGeometry(0.066, 16, 12)), DM.coat, 0, 0, 0, el);
-    var gF = geo(new THREE.CylinderGeometry(0.066, rF, fore, 18, 1, true)); gF.translate(0, -fore / 2, 0); mesh(gF, DM.coat, 0, 0, 0, el);
-    var cuff = mesh(geo(new THREE.TorusGeometry(rF * 0.97, 0.011, 8, 26)), DM.cape, 0, -fore + 0.006, 0, el); cuff.rotation.x = PI / 2;
-    var hand = mesh(geo(new THREE.SphereGeometry(0.043, 16, 12)), DM.glove, 0, -fore - 0.028, 0.004, el); hand.scale.set(0.82, 1.2, 0.95);
-    return { sh: sh, el: el, len: fore + 0.05 };
+  // a gloved hand: a palm, four fingers of two joints each and a thumb. curl 0 is an open hand, about 1.4 a fist.
+  // side is +1 for the doctor's left hand, -1 for his right, so the thumb sits toward his body.
+  var segG = geo(new THREE.CapsuleGeometry(0.0079, 0.019, 4, 10)); segG.translate(0, -0.0174, 0);
+  var tipG = geo(new THREE.CapsuleGeometry(0.0073, 0.014, 4, 10)); tipG.translate(0, -0.0143, 0);
+  var palmG = geo(new THREE.SphereGeometry(1, 20, 14));
+  function glove(parent, y, side) {
+    var hand = new THREE.Group(); hand.position.set(0, y, 0.004); parent.add(hand);
+    var palm = mesh(palmG, DM.glove, 0, -0.026, 0, hand); palm.scale.set(0.037, 0.034, 0.019);
+    mesh(palmG, DM.glove, 0, -0.004, 0, hand).scale.set(0.03, 0.016, 0.018); // the wrist under the cuff
+    var F = [];
+    [-0.0255, -0.0085, 0.0085, 0.0255].forEach(function (x, i) {
+      var len = [0.88, 1.0, 1.05, 0.9][side > 0 ? i : 3 - i];
+      var k = new THREE.Group(); k.position.set(x, -0.052, 0.002); hand.add(k);
+      mesh(segG, DM.glove, 0, 0, 0, k).scale.y = len;
+      var j = new THREE.Group(); j.position.y = -0.0352 * len; k.add(j);
+      mesh(tipG, DM.glove, 0, 0, 0, j).scale.y = len;
+      F.push({ k: k, j: j, ph: i * 1.7 + side });
+    });
+    var th = new THREE.Group(); th.position.set(-side * 0.032, -0.022, 0.012); th.rotation.set(0.5, 0, -side * 0.75); hand.add(th);
+    mesh(segG, DM.glove, 0, 0, 0, th).scale.set(1.08, 0.85, 1.08);
+    var tj = new THREE.Group(); tj.position.y = -0.03; th.add(tj);
+    mesh(tipG, DM.glove, 0, 0, 0, tj).scale.set(1.05, 0.9, 1.05);
+    return { g: hand, F: F, th: th, tj: tj, side: side };
   }
-  var AL = arm(0.235, 0.31, 0.3, 0.07, 0.088);   // the doctor's left, toward the cabinet: the cane
-  var AR = arm(-0.235, 0.31, 0.29, 0.07, 0.09);  // the right: the lantern
+  // poses a hand: grip is how tightly it closes, lift raises one finger (0 to 3) off the grip, by `up`
+  function curlHand(H, grip, T, lift, up) {
+    for (var i = 0; i < 4; i++) {
+      var f = H.F[i], c = grip + Math.sin(T * 0.9 + f.ph) * 0.04 - (i === lift ? up : 0);
+      f.k.rotation.x = c * 0.95; f.j.rotation.x = c * 1.1;
+    }
+    H.th.rotation.x = 0.5 + grip * 0.55; H.tj.rotation.x = grip * 0.6;
+  }
+  // arms: shoulder and elbow pivots; sleeves hang along local -y, so the cane points where the arm points
+  function arm(x, up, fore, rU, rF, side) {
+    var sh = new THREE.Group(); sh.position.set(x, 1.43, 0); body.add(sh);
+    var gU = geo(new THREE.CylinderGeometry(0.068, 0.062, up, 22)); gU.translate(0, -up / 2, 0); mesh(gU, DM.sleeve, 0, 0, 0, sh);
+    mesh(geo(new THREE.SphereGeometry(0.07, 20, 14)), DM.sleeve, 0, 0, 0, sh);
+    var el = new THREE.Group(); el.position.set(0, -up, 0); sh.add(el);
+    mesh(geo(new THREE.SphereGeometry(0.062, 18, 12)), DM.sleeve, 0, 0, 0, el);
+    var gF = geo(new THREE.CylinderGeometry(0.062, rF * 0.82, fore - 0.04, 22, 1, true)); gF.translate(0, -(fore - 0.04) / 2, 0); mesh(gF, DM.sleeve, 0, 0, 0, el);
+    // a turned-back wool cuff, closed underneath so the sleeve never reads as an open pipe; the wrist comes out of it
+    var cuffG = geo(new THREE.CylinderGeometry(rF * 0.86, rF * 0.95, 0.048, 24)); cuffG.translate(0, -fore + 0.02, 0); mesh(cuffG, DM.cape, 0, 0, 0, el);
+    var cuffEnd = mesh(geo(new THREE.CircleGeometry(rF * 0.94, 24)), DM.glove, 0, -fore - 0.0045, 0, el); cuffEnd.rotation.x = PI / 2;
+    var H = glove(el, -fore + 0.004, side);
+    return { sh: sh, el: el, len: fore + 0.05, H: H };
+  }
+  var AL = arm(0.235, 0.31, 0.3, 0.07, 0.088, 1);   // the doctor's left, toward the cabinet: the cane
+  var AR = arm(-0.235, 0.31, 0.29, 0.07, 0.09, -1);  // the right: the lantern
   var armL = AL.sh, armR = AR.sh;
   var cane = new THREE.Group(); cane.position.set(0, -AL.len, 0.004); AL.el.add(cane);
   cyl(0.0105, 0.013, 0.86, 10, DM.cane, 0, -0.39, 0, cane);
@@ -668,10 +751,12 @@ export function mountDoctor(THREE, canvas, opts) {
     candle(0, -0.19, 0, 0.05, lg, 0.47);
     LANT.g = lg;
   })();
-  var lanternLight = new THREE.PointLight(0xffa456, 1.5, 0, 2);
+  // a softer fall-off than the room lights: held a hand's width from the coat, decay 2 made a hot orange stripe on him
+  var lanternLight = new THREE.PointLight(0xffa456, 0.8, 0, 1.6); LANT.base = 0.8;
   LANT.g.add(lanternLight); lanternLight.position.set(0, -0.11, 0.0);
   // rest pose: shoulder and elbow angles (radians)
-  var REST = { L: { s: new THREE.Euler(0.08, 0, -0.12), e: -0.22 }, R: { s: new THREE.Euler(-0.98, 0.42, 0.34), e: -1.02 } };
+  // the lantern is held out from the chest, not against it
+  var REST = { L: { s: new THREE.Euler(0.08, 0, -0.12), e: -0.22 }, R: { s: new THREE.Euler(-0.92, 0.5, 0.52), e: -0.92 } };
   DOC.traverse(function (m) { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
 
   /* ================= light ================= */
@@ -949,7 +1034,15 @@ export function mountDoctor(THREE, canvas, opts) {
     _q.setFromRotationMatrix(_m.extractRotation(AR.el.matrixWorld)).invert();
     lantern.quaternion.copy(_q).multiply(_q2.setFromEuler(_e.set(Math.sin(T * 1.1) * 0.05, 0, Math.sin(T * 1.37) * 0.07)));
     var fl = 0.88 + 0.12 * Math.sin(T * 9.3) * Math.sin(T * 5.7 + 1.3);
-    lanternLight.intensity = 1.5 * ACT.glow * fl; LANT.mat.emissiveIntensity = 1.6 * ACT.glow * fl;
+    lanternLight.intensity = LANT.base * ACT.glow * fl; LANT.mat.emissiveIntensity = 1.6 * ACT.glow * fl;
+    // cloth and hands: the hem follows breath and stride; the cane hand drums a finger now and then and grips
+    // harder on a tap; the lantern hand keeps its hold on the ring
+    CLOTH.uT.value = T; CLOTH.uWk.value = wk; CLOTH.uSw.value = sw;
+    var drum = calm ? pulse(T, 7.3, 1.4, 2.5) : 0;
+    curlHand(AL.H, 1.28 + IDLE.tap * 0.18, T, 1, drum * (0.45 + 0.45 * Math.sin(T * 13)));
+    curlHand(AR.H, 1.32, T, -1, 0);
+    AL.H.g.rotation.set(-0.12 + IDLE.tap * 0.15, 0, 0.05 + Math.sin(T * 0.6) * 0.02);
+    AR.H.g.rotation.set(0.1 + ACT.lift * 0.1, 0, -0.04);
     // drawers
     DRAWERS.forEach(function (d) {
       var u = d.userData;
