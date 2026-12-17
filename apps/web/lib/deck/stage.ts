@@ -118,6 +118,34 @@ export function startStage() {
     rail.appendChild(b);
   });
   document.body.appendChild(rail);
+  // Blur patches: a small, colourless blur of the scene behind each block of free-standing text on the current page (the
+  // heading, the Telegram list, notes, the closing, the footer, the yard's copy). They sit in one fixed layer between the
+  // scene and the pages, since a blur nested inside a page cannot see the canvas. The loop ends when the page goes.
+  var blurs = document.createElement("div"); blurs.className = "deck-blurs"; blurs.setAttribute("aria-hidden", "true");
+  var yardEl = document.querySelector(".yd"); if (yardEl) yardEl.parentNode.insertBefore(blurs, yardEl); else document.body.appendChild(blurs);
+  var BLUR_SETS = [[".yd-head>.yd-index", ".yd-head .yd-title", ".yd-head .yd-sub"], [".yd-tele-list"], [".yd-note"], [".yd-closing-in"], [".yd-foot-brand"], [".yd-foot-cols"], [".yd-foot-base"]];
+  var patches = [];
+  function blurTargets() {
+    if (cur === 0) return state === "s2" ? [[stage.querySelector(".sy-s2")]].filter(function (l) { return l[0]; }) : [];
+    var P = pages[cur];
+    return BLUR_SETS.map(function (set) { return set.map(function (q) { return P.querySelector(q); }).filter(Boolean); }).filter(function (l) { return l.length; });
+  }
+  (function placeBlurs() {
+    if (!stage.isConnected) { blurs.remove(); return; }
+    requestAnimationFrame(placeBlurs);
+    var T = blurTargets(), n = 0;
+    for (var k = 0; k < T.length; k++) {
+      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (var e = 0; e < T[k].length; e++) { var r = T[k][e].getBoundingClientRect(); if (!r.width || !r.height) continue; x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
+      if (x1 <= x0) continue;
+      var d = patches[n] || (patches[n] = blurs.appendChild(document.createElement("div"))), key = [x0 - 30, y0 - 18, x1 - x0 + 60, y1 - y0 + 36].map(Math.round).join(",");
+      d.className = "deck-blur"; d.hidden = false;
+      if (d.dataset.r !== key) { var q = key.split(","); d.style.left = q[0] + "px"; d.style.top = q[1] + "px"; d.style.width = q[2] + "px"; d.style.height = q[3] + "px"; d.dataset.r = key; }
+      n++;
+    }
+    for (; n < patches.length; n++) patches[n].hidden = true;
+    blurs.classList.toggle("is-on", T.length > 0);
+  })();
   window.__deckMark = function () { mark(); setHash(cur); };
   function mark() {
     [].forEach.call(rail.children, function (b, i) { if (i === cur) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
