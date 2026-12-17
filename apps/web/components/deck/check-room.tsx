@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { dayNight } from "@/lib/deck/daynight";
 import { ROOM_FONTS, settle } from "@/lib/deck/room";
 import { CHECK_TOP } from "./check-markup";
 
@@ -19,6 +20,7 @@ export function CheckRoom({ children }: { children: React.ReactNode }) {
     let lifted = false;
     let scene: { dispose: () => void } | null = null;
     root.classList.add("ck-deck");
+    dayNight(); // the sun and moon switch in the top bar
     const lift = () => {
       if (lifted || gone) return;
       lifted = true;
