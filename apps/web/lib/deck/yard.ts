@@ -301,10 +301,63 @@ export function buildYard(K) {
   }));
   var dust = new THREE.Points(dg, dustMat); dust.frustumCulled = false; dust.renderOrder = 4; dust.layers.set(2); yard.add(dust);
 
+  /* ================= birds by day: gulls over the harbour, swallows under the gate hall's roof =================
+     One instanced mesh. Each bird circles its own centre at its own height and speed, banks into the turn, flaps with
+     wings that bend at the wrist, and glides for long stretches between bursts of flapping. Gone at night. */
+  var BIRD = (function () {
+    // the bird, nose to +z, wings along x: [x, y, z, colour index, wing weight (0 body, 1 wrist, 2 tip)]
+    var V = [], push = function (x, y, z, c, w) { V.push([x, y, z, c, w]); };
+    function tri(a, b, c) { push.apply(null, a); push.apply(null, b); push.apply(null, c); }
+    var nose = [0, 0.02, 0.62, 0, 0], tail = [0, 0.02, -0.55, 0, 0], tl = [-0.1, 0.0, -0.62, 0, 0], tr = [0.1, 0.0, -0.62, 0, 0];
+    var bl = [-0.11, 0, 0.05, 0, 0], br = [0.11, 0, 0.05, 0, 0], bt = [0, 0.1, 0.05, 0, 0], bb = [0, -0.08, 0.05, 0, 0];
+    tri(nose, bl, bt); tri(nose, bt, br); tri(nose, bb, bl); tri(nose, br, bb);
+    tri(bl, tail, bt); tri(bt, tail, br); tri(bl, bb, tail); tri(bb, br, tail); tri(tail, tl, tr);
+    [-1, 1].forEach(function (sd) {
+      var r0 = [0.08 * sd, 0.02, 0.18, 1, 0], r1 = [0.08 * sd, 0.02, -0.14, 1, 0];
+      var w0 = [0.62 * sd, 0.03, 0.12, 1, 1], w1 = [0.62 * sd, 0.03, -0.2, 1, 1];
+      var t0 = [1.12 * sd, 0.02, -0.02, 2, 2], t1 = [1.2 * sd, 0.02, -0.3, 2, 2];
+      tri(r0, w0, r1); tri(r1, w0, w1); tri(w0, t0, w1); tri(w1, t0, t1);
+    });
+    var g = new THREE.InstancedBufferGeometry(), P = [], C = [], W = [];
+    V.forEach(function (v) { P.push(v[0], v[1], v[2]); C.push(v[3]); W.push(v[4]); });
+    g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("aC", new THREE.Float32BufferAttribute(C, 1)); g.setAttribute("aW", new THREE.Float32BufferAttribute(W, 1));
+    // flocks: [centre x, centre z, height, radius, count, scale]; one over each station's view, and swallows in the hall
+    var FL = [[10, -190, 34, 46, 6, 2.2], [-92, -158, 30, 30, 4, 2.0], [74, -205, 28, 34, 5, 2.0], [-122, -282, 26, 30, 4, 2.0], [132, -330, 32, 34, 5, 2.1], [-200, -420, 30, 32, 4, 2.0],
+      [150, -485, 34, 36, 5, 2.1], [-222, -545, 30, 30, 4, 2.0], [190, -625, 30, 36, 5, 2.1], [-282, -625, 32, 30, 4, 2.0], [0, -720, 48, 70, 7, 2.4], [0, -12, 20, 13, 3, 0.75]];
+    var n = FL.reduce(function (a, f) { return a + f[4]; }, 0), aC = new Float32Array(n * 4), aP = new Float32Array(n * 4), k = 0, r = rnd(77);
+    FL.forEach(function (f) { for (var i = 0; i < f[4]; i++, k++) {
+      aC[k * 4] = f[0] + (r() - 0.5) * f[3] * 0.4; aC[k * 4 + 1] = f[2] + (r() - 0.5) * 6; aC[k * 4 + 2] = f[1] + (r() - 0.5) * f[3] * 0.4; aC[k * 4 + 3] = f[5] * (0.85 + r() * 0.3);
+      aP[k * 4] = f[3] * (0.55 + r() * 0.6); aP[k * 4 + 1] = (r() < 0.5 ? -1 : 1) * (0.1 + r() * 0.12) * (f[5] < 1 ? 2.2 : 1); aP[k * 4 + 2] = r() * 100; aP[k * 4 + 3] = r();
+    } });
+    g.setAttribute("iC", new THREE.InstancedBufferAttribute(aC, 4)); g.setAttribute("iP", new THREE.InstancedBufferAttribute(aP, 4)); g.instanceCount = n;
+    var m = keep(new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uDay: K.UDAY, uSun: { value: K.SUND } },
+      vertexShader: "attribute float aC; attribute float aW; attribute vec4 iC; attribute vec4 iP; uniform float uTime; uniform float uDay; uniform vec3 uSun; varying vec3 vCol; varying float vV;\n" +
+        "void main(){ float t = uTime + iP.z; float th = t*iP.y + iP.z*6.2831; float rad = iP.x*(1. + .12*sin(t*.21 + iP.w*9.));\n" +
+        " vec3 c = iC.xyz + vec3(cos(th)*rad, sin(t*.5 + iP.w*7.)*1.6, sin(th)*rad);\n" +
+        " vec3 fwd = normalize(vec3(-sin(th), .06*cos(t*.5 + iP.w*7.), cos(th))*sign(iP.y));\n" +
+        // flap in bursts, glide between them; the wing folds a little at the wrist on the upstroke
+        " float glide = smoothstep(.15, .55, sin(t*.33 + iP.w*12.)); float ph = t*(7.5 + iP.w*2.5); float fl = sin(ph)*(1. - glide*.92);\n" +
+        " vec3 p = position; float s = sign(p.x), ax = abs(p.x);\n" +
+        " float a1 = fl*.62 + glide*.08, a2 = a1 + fl*.45 - max(0., -cos(ph))*.25*(1. - glide);\n" +
+        " if (aW > .5) { float ang = a1; vec2 q = vec2(ax*cos(ang), ax*sin(ang)); if (aW > 1.5) { float L1 = .62; vec2 wr = vec2(L1*cos(a1), L1*sin(a1)); float lx = ax - L1; q = wr + vec2(lx*cos(a2), lx*sin(a2)); } p.x = s*q.x; p.y += q.y; }\n" +
+        " p *= iC.w;\n" +
+        " vec3 up0 = vec3(0., 1., 0.); vec3 rt = normalize(cross(fwd, up0)); float bank = -sign(iP.y)*.35; vec3 up = normalize(up0*cos(bank) + rt*sin(bank)); rt = normalize(cross(fwd, up));\n" +
+        " vec3 w = c + rt*(-p.x) + up*p.y + fwd*p.z;\n" +
+        " vec3 base = aC < .5 ? vec3(.93,.93,.9) : aC < 1.5 ? vec3(.62,.66,.7) : vec3(.12,.12,.13);\n" +
+        " float lit = .55 + .45*clamp(dot(up, normalize(uSun)), 0., 1.); vCol = base*lit*1.15; vV = uDay;\n" +
+        " gl_Position = projectionMatrix*viewMatrix*vec4(w, 1.); if (uDay < .02) gl_Position = vec4(2., 2., 2., 1.); }",
+      fragmentShader: "varying vec3 vCol; varying float vV; void main(){ if (vV < .5) discard; gl_FragColor = vec4(vCol, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}",
+      side: THREE.DoubleSide,
+    }));
+    var b = new THREE.Mesh(g, m); b.frustumCulled = false; b.layers.set(2); world.add(b);
+    return m;
+  })();
+
   return {
     /** per frame: T seconds, hk 0 inside the yard to 1 out in the port (the shafts and dust only belong inside) */
     update: function (T, hk, h) {
-      shaftMat.uniforms.uTime.value = T; dustMat.uniforms.uTime.value = T;
+      shaftMat.uniforms.uTime.value = T; dustMat.uniforms.uTime.value = T; BIRD.uniforms.uTime.value = T;
       var inside = 1 - Math.min(1, Math.max(0, hk * 1.4)); shaftMat.uniforms.uIn.value = inside; dustMat.uniforms.uIn.value = inside;
       shafts.visible = dust.visible = inside > 0.001;
       if (h) dustMat.uniforms.uPx.value = h / 900;
