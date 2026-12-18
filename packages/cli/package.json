@@ -1,7 +1,7 @@
 {
   "name": "@shipyard-me/cli",
-  "version": "0.1.6",
-  "description": "shipyard: build on ME Network testnet (meid, balance, tx, convert, compile, test, deploy, attest, doctor, config)",
+  "version": "0.1.7",
+  "description": "shipyard: build on ME Network testnet (meid, balance, tx, convert, compile, test, deploy, attest, verify, doctor, config, login, notify, announce)",
   "license": "MIT",
   "type": "module",
   "repository": {
