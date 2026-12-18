@@ -25,7 +25,7 @@ Environment variables (all optional; set them in the client's `env` block):
 | `SHIPYARD_MNEMONIC` | `deploy` (CosmWasm) and `attest` for a me1 wallet. Testnet only. |
 | `SHIPYARD_SIGNERS` | `attest`: the three attester URLs, comma-separated. |
 | `SHIPYARD_RELAYER` | `attest` with `relay: true`. Default: the first signer. |
-| `SHIPYARD_DOCTOR_URL` | `doctor`: the Doctor API, asked only for errors no rule knows (default https://shipyard-doctor.onrender.com; `off` keeps Doctor offline). Known traps are answered offline by the 21 rules. |
+| `SHIPYARD_DOCTOR_URL` | `doctor`: the Doctor API, asked only for errors no rule knows (default https://shipyard-doctor.vercel.app; `off` keeps Doctor offline). Known traps are answered offline by the 21 rules. |
 | `SHIPYARD_NETWORK` | Default network for reads (`testnet`). |
 
 ## Tools
