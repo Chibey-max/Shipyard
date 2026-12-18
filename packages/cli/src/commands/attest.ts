@@ -49,11 +49,11 @@ export function adr36Doc(signer: string, data: string): StdSignDoc {
   };
 }
 
-/** Shipyard's three live testnet attesters. Render first: it is also the relayer for --relay. */
+/** Shipyard's three live testnet attesters. Vercel first: it is also the relayer for --relay. */
 export const TESTNET_SIGNERS = [
-  "https://shipyard-attester-render.onrender.com",
-  "https://shipyard-attester.shipyard-me-attester.workers.dev",
   "https://shipyard-attester.vercel.app",
+  "https://shipyard-signer-1.netlify.app",
+  "https://shipyard-attester.shipyard-me-attester.workers.dev",
 ];
 
 /** shipyard attest <address> (CLI-05): get a 2 of 3 proof the registry accepts. */
