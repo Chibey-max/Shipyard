@@ -37,7 +37,7 @@ export function PollCard() {
           <span className={cn("dot size-1.5", poll?.open ? "text-success" : "text-muted")} data-ping={poll?.open ? "" : undefined} />
           {poll ? (poll.open ? `Open until ${date.format(new Date(poll.endsAt))}` : "Closed") : "Reading the contract"}
         </p>
-        <AddressChip address={poll?.address ?? "0xc128B226B6e872c49019C954513449F703171D4c"} />
+        <AddressChip address={poll?.address ?? "0x760bBD83154c07A03666e77F59D7BF670271fDc9"} />
       </div>
 
       {error ? (
