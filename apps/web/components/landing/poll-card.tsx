@@ -35,7 +35,7 @@ export function PollCard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-2 font-mono text-[11.5px] uppercase tracking-[0.14em] text-muted">
           <span className={cn("dot size-1.5", poll?.open ? "text-success" : "text-muted")} data-ping={poll?.open ? "" : undefined} />
-          {poll ? (poll.open ? `Open until ${date.format(new Date(poll.endsAt))}` : "Closed") : "Reading the contract"}
+          {poll ? (poll.open ? (poll.endsAt ? `Open until ${date.format(new Date(poll.endsAt))}` : "Open, no end date") : "Closed") : "Reading the contract"}
         </p>
         <AddressChip address={poll?.address ?? "0x760bBD83154c07A03666e77F59D7BF670271fDc9"} />
       </div>

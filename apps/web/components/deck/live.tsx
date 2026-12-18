@@ -123,7 +123,7 @@ export function DeckPoll() {
       <div className="yd-poll-top">
         <p className="yd-mono yd-poll-state">
           <span className={poll?.open ? "yd-dot is-ok is-ping" : "yd-dot"} />
-          {poll ? (poll.open ? `Open until ${day.format(new Date(poll.endsAt))}` : "Closed") : error ? "Not read" : "Reading the contract"}
+          {poll ? (poll.open ? (poll.endsAt ? `Open until ${day.format(new Date(poll.endsAt))}` : "Open, no end date") : "Closed") : error ? "Not read" : "Reading the contract"}
         </p>
         <span className="yd-addr" title={address}>
           <span className="yd-addr-t">0x</span>
