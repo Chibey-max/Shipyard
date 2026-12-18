@@ -321,10 +321,10 @@ export function startStage() {
   }
   var HOLDER = "me1q30g0n5fe3e2lgsxwsdgt8qn44ajjxseehxhzl";
   var WAYS = [
-    { title: "src/contract.rs", lang: "rust", hi: [4], code: 'use shipyard_me_id::{require_me_id, KycLevel};\n\npub fn join(deps: DepsMut, info: MessageInfo) -> Result<Response, ContractError> {\n    require_me_id(&deps.querier, info.sender.as_str(), KycLevel::One)?;\n    // only verified people reach this line\n    Ok(Response::new().add_attribute("action", "join"))\n}' },
-    { title: "src/Poll.sol", lang: "solidity", hi: [7], code: 'import {MeIdGated} from "@shipyard-me/contracts/MeIdGated.sol";\nimport {IMeIdRegistry} from "@shipyard-me/contracts/IMeIdRegistry.sol";\n\ncontract Poll is MeIdGated {\n    constructor(IMeIdRegistry r) MeIdGated(r) {}\n\n    function vote(uint8 option) external onlyMeId(1) {\n        // one verified person, one vote\n    }\n}' },
-    { title: "~/my-dao", lang: "bash", hi: [], code: "npx create-me-dapp my-dao --template poll\nshipyard meid " + HOLDER + "\nshipyard deploy" },
-    { title: "Claude Code", lang: "bash", hi: [], code: "claude mcp add shipyard -- npx shipyard-mcp" },
+    { docs: "/docs/rust-kit", title: "src/contract.rs", lang: "rust", hi: [4], code: 'use shipyard_me_id::{require_me_id, KycLevel};\n\npub fn join(deps: DepsMut, info: MessageInfo) -> Result<Response, ContractError> {\n    require_me_id(&deps.querier, info.sender.as_str(), KycLevel::One)?;\n    // only verified people reach this line\n    Ok(Response::new().add_attribute("action", "join"))\n}' },
+    { docs: "/docs/solidity-kit", title: "src/Poll.sol", lang: "solidity", hi: [7], code: 'import {MeIdGated} from "@shipyard-me/contracts/MeIdGated.sol";\nimport {IMeIdRegistry} from "@shipyard-me/contracts/IMeIdRegistry.sol";\n\ncontract Poll is MeIdGated {\n    constructor(IMeIdRegistry r) MeIdGated(r) {}\n\n    function vote(uint8 option) external onlyMeId(1) {\n        // one verified person, one vote\n    }\n}' },
+    { docs: "/docs/cli", title: "~/my-dao", lang: "bash", hi: [1], code: "npm i -g @shipyard-me/cli\nnpx create-me-dapp my-dao --template poll\ncd my-dao\nshipyard meid " + HOLDER + "\nshipyard deploy --contract OneHumanOneVotePoll --args '[\"0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F\", \"Which option?\", [\"yes\", \"no\"], 1, 0]'\nshipyard verify" },
+    { docs: "/docs/mcp", title: "Claude Code  ·  Cursor (.cursor/mcp.json)", lang: "bash", hi: [], code: "claude mcp add shipyard -- npx -y shipyard-mcp\n\n{ \"mcpServers\": { \"shipyard\": { \"command\": \"npx\", \"args\": [\"-y\", \"shipyard-mcp\"] } } }" },
   ];
   var tabs = [].slice.call(document.querySelectorAll(".yd-way")), panel = document.getElementById("way-panel");
   function pick(i, focus) {
@@ -337,6 +337,8 @@ export function startStage() {
       return '<span class="ln' + (w.hi.indexOf(n + 1) >= 0 ? " hi" : "") + '" data-n="' + (n + 1) + '">' + (l || " ") + "</span>";
     }).join("");
     panel.dataset.code = w.code;
+    var docs = document.querySelector("[data-docs]");
+    if (docs) docs.setAttribute("href", w.docs);
   }
   if (panel && tabs.length) {
     tabs.forEach(function (t, i) {
