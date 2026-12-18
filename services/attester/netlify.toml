@@ -1,0 +1,9 @@
+# Signer 1 on Netlify. Deploy from services/attester:
+#   pnpm netlify-build && netlify deploy --prod
+# Secrets (SIGNER_PRIVATE_KEY, TRANSFER_ADDRESS, ...) live only in the Netlify site's environment.
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
