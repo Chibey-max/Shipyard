@@ -108,3 +108,19 @@
   font-family: var(--font-mono);
   font-size: 13px;
 }
+
+/* Phone and tablet docs bar: docked under the site nav (its height is measured into --site-nav-h), and to the very top when the nav slides away on scroll. */
+.docs-mbar {
+  position: sticky;
+  top: var(--site-nav-h, 64px);
+  transition: top 0.42s var(--ease-out), box-shadow 0.3s ease;
+}
+html:has(.site-nav[data-hidden="true"]) .docs-mbar {
+  top: 0;
+  box-shadow: 0 6px 18px -12px rgb(0 0 0 / 0.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .docs-mbar {
+    transition: none;
+  }
+}

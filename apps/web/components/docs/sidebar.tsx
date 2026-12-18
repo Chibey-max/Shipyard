@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { DOC_GROUPS, docHref } from "@/lib/docs";
 import { cn } from "@/lib/utils";
@@ -50,12 +51,22 @@ export function DocsSidebar() {
   );
 }
 
-/** Below 1024 px: a bar with search and a sheet holding the same links. */
+/** Below 1024 px: a bar with search and a sheet holding the same links. It sits under the site nav, and moves up to the top when the nav slides away. */
 export function DocsMobileBar() {
   const pathname = usePathname();
+  // The site nav is 64 px on tablets and taller on phones, where its links wrap under the logo: dock exactly under it.
+  useEffect(() => {
+    const nav = document.querySelector<HTMLElement>(".site-nav");
+    if (!nav) return;
+    const set = () => document.documentElement.style.setProperty("--site-nav-h", `${nav.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, []);
   const current = DOC_GROUPS.flatMap((g) => g.pages).find((p) => docHref(p.slug) === pathname);
   return (
-    <div className="sticky top-[72px] z-30 -mx-[clamp(20px,4vw,40px)] mb-8 flex items-center gap-2 border-b border-line bg-bg/92 px-[clamp(20px,4vw,40px)] py-2.5 backdrop-blur lg:hidden">
+    <div className="docs-mbar z-30 -mx-[clamp(20px,4vw,40px)] mb-8 flex items-center gap-2 border-b border-line bg-bg/92 px-[clamp(20px,4vw,40px)] py-2.5 backdrop-blur-md lg:hidden">
       <Sheet>
         <SheetTrigger className="btn btn-quiet btn-sm min-w-0 flex-1 justify-between normal-case tracking-normal">
           <span className="truncate text-[14px] font-medium">{current?.title ?? "Docs"}</span>

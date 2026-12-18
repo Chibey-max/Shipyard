@@ -697,7 +697,7 @@ function Aside({ up }: { up: SignerHealth[] | null }) {
               <li key={s.url} className="flex items-center gap-2.5 text-[14px]">
                 <span className={cn("dot", !up ? "bg-line-strong" : h?.up ? "bg-success" : "bg-error")} aria-hidden />
                 <span className="flex-1">{s.name}</span>
-                <span className="font-mono text-[12px] text-muted">{!up ? "checking" : h?.up ? "up, reads ME Hub" : "down"}</span>
+                <span className="font-mono text-[12px] text-muted">{!up ? "checking" : h?.up ? "up, reads ME Hub" : h?.hub === "down" ? "can't reach ME Hub" : "not answering"}</span>
               </li>
             );
           })}
