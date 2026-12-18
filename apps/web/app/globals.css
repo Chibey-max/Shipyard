@@ -589,3 +589,62 @@
     opacity: 0;
   }
 }
+
+/* ======================================================================= scrollbars
+   Every scrollbar on the site, page and inner (code blocks, tables, the docs sidebar, drawers), in the site's own
+   copper: a slim rounded thumb that warms to the accent under the pointer, on a track that matches what it sits on.
+   Chromium and Safari use the ::-webkit-scrollbar parts; Firefox, which has no such parts, gets the same colours
+   through scrollbar-color. The dark-only rooms (landing, Doctor, Verify, Check) keep the lacquer colours in both themes. */
+:root {
+  --sb-track: var(--bg);
+  --sb-thumb: color-mix(in srgb, var(--accent) 45%, var(--line-strong));
+  --sb-thumb-hover: var(--accent);
+}
+html:has(.sy-root, .dd-root, .vr-root, .ck-root) {
+  --sb-track: #050403;
+  --sb-thumb: rgba(176, 48, 22, 0.62);
+  --sb-thumb-hover: #d0623c;
+}
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+html::-webkit-scrollbar-track,
+html::-webkit-scrollbar-corner {
+  background: var(--sb-track);
+}
+::-webkit-scrollbar-thumb {
+  min-height: 40px;
+  min-width: 40px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--sb-thumb) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  border-width: 2px;
+  background: var(--sb-thumb-hover) padding-box;
+}
+::-webkit-scrollbar-thumb:active {
+  background: var(--sb-thumb-hover) padding-box;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sb-thumb) transparent;
+  }
+  html {
+    scrollbar-color: var(--sb-thumb) var(--sb-track);
+  }
+}
+
+/* The theme switch in the nav only shows where the page follows the theme; the rooms are dark by design. */
+html:has(.vr-root, .ck-root) .site-nav-theme {
+  display: none;
+}
