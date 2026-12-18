@@ -52,12 +52,12 @@ export function TemplateGallery({ templates, code }: { templates: ShipyardTempla
         })}
       </div>
 
-      <ul className="mt-8 grid gap-5 md:grid-cols-2" aria-live="polite">
+      <ul className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[repeat(2,minmax(0,1fr))]" aria-live="polite">
         {shown.map((t) => {
           const lang: TemplateLang = filter === "all" ? t.variants[0]!.lang : filter;
           const variant = t.variants.find((v) => v.lang === lang)!;
           return (
-            <li key={t.id} className="card ticks flex flex-col p-6 sm:p-7">
+            <li key={t.id} className="card ticks flex min-w-0 flex-col p-5 sm:p-7">
               <p className="eyebrow">
                 <span className="eyebrow-index">{t.requirement}</span>
                 <span className="eyebrow-rule" />

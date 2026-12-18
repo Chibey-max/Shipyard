@@ -250,9 +250,9 @@ export default function Troubleshooting() {
       {TRAPS.map((g) => (
         <section key={g.group}>
           <H2>{g.group}</H2>
-          <div className="mt-5 grid gap-3">
+          <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-3">
             {g.traps.map((t) => (
-              <article key={t.title} className="card p-5">
+              <article key={t.title} className="card min-w-0 p-5">
                 <h3 className="text-[16px] font-semibold tracking-[-0.01em]">{t.title}</h3>
                 {t.error && (
                   <pre className="mt-3 overflow-x-auto rounded-md border border-line bg-raised px-3 py-2 font-mono text-[12.5px] text-muted">
