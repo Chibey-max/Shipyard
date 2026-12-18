@@ -59,7 +59,7 @@ export const pageFor = (slug: string) => DOC_PAGES.find((p) => p.slug === slug);
 /** Shipyard's live testnet deployments, as `shipyard verify` checks them (evidence/claims.json). */
 export const DEPLOYED = {
   registry: "0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F",
-  poll: "0xc128B226B6e872c49019C954513449F703171D4c",
+  poll: "0x760bBD83154c07A03666e77F59D7BF670271fDc9",
   solMembership: "0xD0607842676e753c7458f7141aaf16B0F95f119B",
   example: "me1hf9sthktjpdd84fruely0pdqlv8gcxhpx2rm5rhmt42gt64v8g7swxgrg5",
   cwMembership: "me13c0qymncwge9y7d6jz8eyp5fj9cxm83yezycavf5k4g5t2pywwksmy3p9n",
@@ -68,12 +68,12 @@ export const DEPLOYED = {
 } as const;
 
 export const SIGNER_URLS = [
-  { name: "Signer 1 (Render, also the relayer)", url: "https://shipyard-attester-render.onrender.com" },
+  { name: "Signer 1 (Netlify)", url: "https://shipyard-signer-1.netlify.app" },
   { name: "Signer 2 (Cloudflare Workers)", url: "https://shipyard-attester.shipyard-me-attester.workers.dev" },
   { name: "Signer 3 (Vercel)", url: "https://shipyard-attester.vercel.app" },
 ] as const;
 
-export const DOCTOR_API = "https://shipyard-doctor.onrender.com";
+export const DOCTOR_API = "https://shipyard-doctor.vercel.app";
 export const BOT_USERNAME = "Shipyard_ME_bot";
 export const BOT_LINK = `https://t.me/${BOT_USERNAME}`;
 export const NPM = (name: string) => `https://www.npmjs.com/package/${name}`;
