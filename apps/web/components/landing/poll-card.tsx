@@ -75,7 +75,7 @@ export function PollCard() {
       )}
 
       <div className="mt-7 flex flex-wrap items-center gap-3">
-        <Link href="/demo/poll" className="btn btn-primary">
+        <Link href="/vote" className="btn btn-primary">
           Vote with your wallet
         </Link>
         <span className="text-[13.5px] text-muted">A second wallet with the same ME ID is turned away.</span>
