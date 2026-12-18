@@ -13,8 +13,14 @@
     "deployTx": "0x58722905d03be125c7ef17daf735661927a6b3cd65f254677ff9d45db4dbac28"
   },
   "OneHumanOneVotePoll": {
+    "address": "0x760bBD83154c07A03666e77F59D7BF670271fDc9",
+    "deployTx": "0x11e6e5d6299d64fc2196222056fc8af104d7e1aeb9869f0a0c15bd6ab1a21f45",
+    "endsAt": 0
+  },
+  "OneHumanOneVotePollFirst": {
     "address": "0xc128B226B6e872c49019C954513449F703171D4c",
-    "deployTx": "0x43087e5de73cb9c685f483cc7de6a20cbcc9206208ff31f047d48b5ec393c630"
+    "deployTx": "0x43087e5de73cb9c685f483cc7de6a20cbcc9206208ff31f047d48b5ec393c630",
+    "endsAt": "2027-01-07"
   },
   "MeIdMembership": {
     "address": "0xD0607842676e753c7458f7141aaf16B0F95f119B",
