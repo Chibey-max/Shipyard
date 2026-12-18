@@ -189,17 +189,18 @@ Live testnet signers (registry `0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F`):
 
 | Signer | Host | URL |
 | --- | --- | --- |
-| 1, also the relayer | Render | `https://shipyard-attester-render.onrender.com` |
+| 1 | Netlify Functions | `https://shipyard-signer-1.netlify.app` |
 | 2 | Cloudflare Workers, reads ME Hub through [`services/hub-relay`](services/hub-relay) | `https://shipyard-attester.shipyard-me-attester.workers.dev` |
-| 3 | Vercel | `https://shipyard-attester.vercel.app` |
+| 3, also the relayer | Vercel | `https://shipyard-attester.vercel.app` |
 
 ```bash
-export SHIPYARD_SIGNERS=https://shipyard-attester-render.onrender.com,https://shipyard-attester.shipyard-me-attester.workers.dev,https://shipyard-attester.vercel.app
-export SHIPYARD_RELAYER=https://shipyard-attester-render.onrender.com
+export SHIPYARD_SIGNERS=https://shipyard-attester.vercel.app,https://shipyard-signer-1.netlify.app,https://shipyard-attester.shipyard-me-attester.workers.dev
+export SHIPYARD_RELAYER=https://shipyard-attester.vercel.app
 shipyard attest 0xYourAddress --min-level 1 --relay
 ```
 
-Render's free tier sleeps when idle, so the first request after a quiet spell can take about a minute.
+All three run on serverless free plans that do not sleep: a request starts the function in about a second.
+The Doctor API runs the same way on Vercel: `https://shipyard-doctor.vercel.app`.
 
 Request and error formats, sub-accounts, rate limits and how to run a signer:
 [`services/attester/README.md`](services/attester/README.md).
@@ -282,7 +283,8 @@ the attesters: [`evidence/second-wallet-dec12.md`](evidence/second-wallet-dec12.
 | Contract | Address |
 | --- | --- |
 | MeIdRegistry (2 of 3 attesters) | `0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F` |
-| OneHumanOneVotePoll | `0xc128B226B6e872c49019C954513449F703171D4c` |
+| OneHumanOneVotePoll (live demo, no end date) | `0x760bBD83154c07A03666e77F59D7BF670271fDc9` |
+| OneHumanOneVotePoll (first deploy, closes Jan 7 2027) | `0xc128B226B6e872c49019C954513449F703171D4c` |
 | MeIdMembership | `0xD0607842676e753c7458f7141aaf16B0F95f119B` |
 | me-id-example (code 83) | `me1hf9sthktjpdd84fruely0pdqlv8gcxhpx2rm5rhmt42gt64v8g7swxgrg5` |
 | me-gated-membership (code 84) | `me13c0qymncwge9y7d6jz8eyp5fj9cxm83yezycavf5k4g5t2pywwksmy3p9n` |
