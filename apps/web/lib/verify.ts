@@ -123,9 +123,9 @@ export class VerifyError extends Error {
 
 /* ---------------------------------------------------------------- wallets */
 
-type Eip1193 = { request: (a: { method: string; params?: unknown[] }) => Promise<any>; isMetaMask?: boolean; providers?: Eip1193[] };
+export type Eip1193 = { request: (a: { method: string; params?: unknown[] }) => Promise<any>; isMetaMask?: boolean; providers?: Eip1193[] };
 
-function metamask(): Eip1193 | null {
+export function metamask(): Eip1193 | null {
   const eth = (window as unknown as { ethereum?: Eip1193 }).ethereum;
   if (!eth) return null;
   return eth.providers?.find((p) => p.isMetaMask) ?? eth;
