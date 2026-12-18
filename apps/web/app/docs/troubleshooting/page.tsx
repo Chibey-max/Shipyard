@@ -214,6 +214,16 @@ const TRAPS: { group: string; traps: Trap[] }[] = [
         fix: <>Wait and retry. Attesting needs only two of three signers, and the other two do not sleep.</>,
       },
       {
+        title: "ME Hub refuses requests from Cloudflare",
+        error: "403 Forbidden",
+        cause: "Since Dec 18, 2026, ME testnet's gateway answers 403 to every request from Cloudflare's network, Workers included.",
+        fix: (
+          <>
+            Read ME Hub from another host. Shipyard's Cloudflare signer reads it through a small read-only relay on Netlify.
+          </>
+        ),
+      },
+      {
         title: "ME ID reads are slow",
         cause: "An ME ID read on testnet takes about 4 seconds and sometimes passes 10.",
         fix: <>The SDK allows 15 seconds and retries once. Do the same in your own code.</>,

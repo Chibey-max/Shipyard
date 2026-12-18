@@ -94,6 +94,7 @@ export default function NetworkDocs() {
         head={["Service", "URL"]}
         rows={[
           ...SIGNER_URLS.map((s) => [s.name, <Ext key={s.url} href={`${s.url}/health`}>{s.url.replace("https://", "")}</Ext>]),
+          ["ME Hub read relay for signer 2 (Netlify)", <Ext key="r" href="https://shipyard-hub-relay.netlify.app/health">shipyard-hub-relay.netlify.app</Ext>],
           ["Doctor API", <Ext key="d" href={`${DOCTOR_API}/health`}>{DOCTOR_API.replace("https://", "")}</Ext>],
           ["Telegram bot", <Ext key="b" href={BOT_LINK}>{BOT_LINK.replace("https://", "")}</Ext>],
         ]}
