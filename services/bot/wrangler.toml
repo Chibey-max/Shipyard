@@ -26,5 +26,5 @@ database_id = "6747aa1b-b916-4bfe-be1a-cd19801ab7e1"
 migrations_dir = "migrations"
 
 [vars]
-SIGNERS = "https://shipyard-attester-render.onrender.com,https://shipyard-attester.shipyard-me-attester.workers.dev,https://shipyard-attester.vercel.app"
-DOCTOR_URL = "https://shipyard-doctor.onrender.com"
+SIGNERS = "https://shipyard-attester.vercel.app,https://shipyard-signer-1.netlify.app,https://shipyard-attester.shipyard-me-attester.workers.dev"
+DOCTOR_URL = "https://shipyard-doctor.vercel.app"
