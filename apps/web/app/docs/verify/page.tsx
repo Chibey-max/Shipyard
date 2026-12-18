@@ -86,9 +86,9 @@ export default function VerifyDocs() {
         head={["Signer", "URL"]}
         rows={SIGNER_URLS.map((s) => [s.name, <Ext key={s.url} href={`${s.url}/health`}>{s.url.replace("https://", "")}</Ext>])}
       />
-      <Callout kind="warning" title="The Render signer sleeps" className="mt-6">
-        Render&apos;s free tier stops the service after 15 idle minutes. The first request after that can take about 50 seconds. Clients ask all three, so two awake
-        signers are enough to finish.
+      <Callout kind="tip" title="Always on" className="mt-6">
+        All three signers run on serverless free plans (Netlify, Cloudflare Workers, Vercel) that do not sleep. The Vercel signer is also the relayer. Clients ask
+        all three, so any two are enough to finish.
       </Callout>
 
       <H2>Endpoints</H2>
