@@ -1,4 +1,4 @@
-// Node entry (Render): `pnpm start`.
+// Node entry for local runs and any Node host: `pnpm start`. Production runs src/vercel.ts.
 import { serve } from "@hono/node-server";
 import { createAppFromEnv } from "./app.ts";
 import { groqKeys } from "./groq.ts";

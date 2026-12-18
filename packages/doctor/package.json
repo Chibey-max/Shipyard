@@ -1,6 +1,6 @@
 {
   "name": "@shipyard-me/doctor",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Shipyard Doctor rules and read-only ME chain tools: finds ME traps in a project or an error message",
   "license": "MIT",
   "type": "module",

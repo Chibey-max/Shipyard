@@ -8,8 +8,8 @@ export const CONTRACTS = {
   registry: "0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F",
   /** block of the registry deploy (cosmos tx E1F171F4...) */
   registryFromBlock: 5_742_663,
-  poll: "0xc128B226B6e872c49019C954513449F703171D4c",
-  pollDeployTx: "FCBDB7EC455123D5B411C7C24DC0988E39F4482AA2FE8B00F61529C20B603396",
+  poll: "0x760bBD83154c07A03666e77F59D7BF670271fDc9",
+  pollDeployTx: "47C4664A56692087EE8D8A40FC1BB59F39200A21F71D4EC00CEB38DA414A0B86",
 } as const;
 
 type RpcReply = { id: number; result?: unknown; error?: { message: string } };

@@ -22,6 +22,9 @@ All notable changes to Shipyard. Versions follow [Semantic Versioning](https://s
 
 ### Fixed
 
+- Point the CLI, MCP server and Doctor client at the always-on hosts: signers on Vercel (also the relayer),
+  Netlify and Cloudflare, and the Doctor API on Vercel. Render's free plan slept and ran out of hours
+  (CLI 0.1.8, MCP 0.1.6, Doctor 0.1.5).
 - Send a User-Agent to ME's public gateways, which answer 403 without one.
 - The attester's transfer search uses `transfer.sender`; ME testnet returns nothing for
   `transfer.recipient` with `message.sender`.
