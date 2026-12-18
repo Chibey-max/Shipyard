@@ -192,7 +192,7 @@ export function VoteFlow() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-2 font-mono text-[11.5px] uppercase tracking-[0.14em] text-muted">
           <span className={cn("dot size-1.5", poll?.open ? "text-success" : "text-muted")} />
-          {poll ? (poll.open ? `Open until ${new Date(poll.endsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}` : "Closed") : "Reading the contract"}
+          {poll ? (poll.open ? (poll.endsAt ? `Open until ${new Date(poll.endsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}` : "Open, no end date") : "Closed") : "Reading the contract"}
         </p>
         <AddressChip address={CONTRACTS.poll} />
       </div>
