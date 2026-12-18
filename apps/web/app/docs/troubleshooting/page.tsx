@@ -209,9 +209,9 @@ const TRAPS: { group: string; traps: Trap[] }[] = [
     group: "Shipyard services",
     traps: [
       {
-        title: "The first request is slow",
-        cause: "The Render attester and Doctor sleep after 15 idle minutes on the free tier. Waking takes up to about a minute.",
-        fix: <>Wait and retry. Attesting needs only two of three signers, and the other two do not sleep.</>,
+        title: "A signer or Doctor answers slowly",
+        cause: "The signers and Doctor are serverless functions that do not sleep; a cold start adds about a second. Slower answers come from ME testnet's own gateway.",
+        fix: <>Retry. Attesting needs only two of three signers, so one slow signer does not stop a proof.</>,
       },
       {
         title: "ME Hub refuses requests from Cloudflare",
