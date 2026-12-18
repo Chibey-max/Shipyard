@@ -66,7 +66,8 @@ export function explorerTx(hash: string): string {
 
 /** The explorer resolves me1 addresses only. */
 export function explorerAddress(address: string): string {
-  return `${TESTNET.explorer}/en-US/accountDetails/${isMe1(address) ? address : toMe1(address)}`;
+  // CosmWasm contract addresses are 32-byte me1 strings, so any me1 passes through as it is.
+  return `${TESTNET.explorer}/en-US/accountDetails/${address.startsWith("me1") ? address : toMe1(address)}`;
 }
 
 export const LEVEL_NAMES: Record<number, string> = { 0: "Unverified", 1: "Real person", 2: "Advanced" };
