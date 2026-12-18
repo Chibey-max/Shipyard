@@ -108,7 +108,7 @@ export default function SignalsPage() {
         </p>
       </section>
 
-      <section className="mt-16 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" aria-labelledby="cli">
+      <section className="mt-16 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" aria-labelledby="cli">
         <div>
           <h2 id="cli" className="text-[22px] font-semibold tracking-[-0.02em]">
             From your terminal
