@@ -82,7 +82,15 @@ export function mountJunk(THREE, canvas, opts) {
   var MOOND = V3(-0.3, 0.2, -1).normalize(), DAYD = V3(0.42, 0.82, -0.38).normalize();
   // seen from inside the yard (before the gate) both stand in the moon gate: the sun a little above its middle, so its
   // light beams in through it; the moon higher and to the left, at an angle
-  var HERO_SUN = V3(-0.09, 0.168, -1).normalize(), HERO_MOON = V3(0.07, 0.17, -1).normalize(), CEL = { k: -1, hk: -1 }, _c1 = V3(0, 0, 0), _c2 = V3(0, 0, 0);
+  var HERO_SUN = V3(-0.09, 0.168, -1).normalize(), HERO_MOON = V3(0.07, 0.17, -1).normalize(), CEL = { k: -1, hk: -1, mw: -1, w: 0 }, _c1 = V3(0, 0, 0), _c2 = V3(0, 0, 0), _c3 = V3(0, 0, 0);
+  // the Four ways view looks almost straight at the moon, so near that station the moon eases right, over open water,
+  // instead of standing behind the heading; it moves while the camera flies in, so it never jumps
+  var MOON_AT = [[V3(-90, 6.5, -230), V3(0.103, 0.19, -0.976).normalize()], [V3(178.5, 7.6, -537), V3(-0.52, 0.19, -0.832).normalize()]];   // Four ways, Built in the open
+  function moonHere(out) {
+    out.copy(MOOND); var w = 0;
+    for (var i = 0; i < MOON_AT.length; i++) { var k = 1 - ss(30, 80, camera.position.distanceTo(MOON_AT[i][0])); if (k > 0) { out.lerp(MOON_AT[i][1], k); w += k; } }
+    CEL.w = w; return out.normalize();
+  }
   function themeDay() { return document.documentElement.dataset.theme === "light" ? 1 : 0; }
   var DN = { k: themeDay(), t: themeDay(), set: -1 }, UDAY = { value: DN.k };
   var SUND = MOOND.clone().lerp(DAYD, DN.k).normalize(), SUNV = SUND.clone().multiplyScalar(100);
@@ -1755,9 +1763,10 @@ export function mountJunk(THREE, canvas, opts) {
     PORT.setDay(k); YARD.setDay(k);
   }
   function celHere(hk) {
-    if (Math.abs(CEL.k - DN.k) < 1e-4 && Math.abs(CEL.hk - hk) < 1e-3) return;
-    CEL.k = DN.k; CEL.hk = hk;
-    _c1.copy(HERO_MOON).lerp(MOOND, hk).normalize(); _c2.copy(HERO_SUN).lerp(DAYD, hk).normalize();
+    moonHere(_c3); var mw = CEL.w;
+    if (Math.abs(CEL.k - DN.k) < 1e-4 && Math.abs(CEL.hk - hk) < 1e-3 && Math.abs(CEL.mw - mw) < 1e-3) return;
+    CEL.k = DN.k; CEL.hk = hk; CEL.mw = mw;
+    _c1.copy(HERO_MOON).lerp(_c3, hk).normalize(); _c2.copy(HERO_SUN).lerp(DAYD, hk).normalize();
     SUND.copy(_c1).lerp(_c2, DN.k).normalize(); SUNV.copy(SUND).multiplyScalar(100);
     SUN.set(0, GATE.y, GATE.z).addScaledVector(SUND, 40); sailUniforms.uGlowPos.value.copy(SUN);
     back.position.copy(SUND).multiplyScalar(60).add(V3(0, 4, 0));
