@@ -254,7 +254,7 @@ export function mountDoctor(THREE, canvas, opts) {
   })();
   var skyT = texOf(skyC, true);
   var skyMat = keep(new THREE.ShaderMaterial({
-    uniforms: { tSil: { value: skyT }, uTime: { value: 0 }, uMoon: { value: new THREE.Vector2(0.54, 0.565) }, uDay: { value: 0 } },
+    uniforms: { tSil: { value: skyT }, uTime: { value: 0 }, uMoon: { value: new THREE.Vector2(0.66, 0.45) }, uDay: { value: 0 } },
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
     fragmentShader: "uniform sampler2D tSil; uniform float uTime; uniform vec2 uMoon; uniform float uDay; varying vec2 vUv;\n" +
       "float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }\n" +
@@ -268,7 +268,7 @@ export function mountDoctor(THREE, canvas, opts) {
       " vec4 s = texture2D(tSil, uv); c = mix(c, vec3(.004,.005,.01), s.a*(1.-s.r)); c += s.rgb*s.r*3.;\n" +
       // by day: clear blue, the sun where the moon was, white cloud, the harbour's roofs and masts soft in the haze
       " vec3 dc = mix(vec3(.62,.76,.9), vec3(.15,.37,.72), smoothstep(.15,1.,uv.y));\n" +
-      " dc += vec3(1.,.88,.66)*exp(-d*5.)*.8 + vec3(1.,.95,.85)*exp(-d*16.)*1.3; dc = mix(dc, vec3(6.,5.6,5.), smoothstep(.066,.058,d));\n" +
+      " dc += vec3(1.,.88,.66)*exp(-d*5.)*.45 + vec3(1.,.95,.85)*exp(-d*16.)*.7; dc = mix(dc, vec3(3.4,3.2,2.9), smoothstep(.06,.053,d));\n" +
       " float dcl = smoothstep(.5,.86, fb(vec2(uv.x*3.+uTime*.01, uv.y*6.))); dc = mix(dc, vec3(.97,.97,.98)*(.85 + .3*exp(-d*4.)), dcl*.7*smoothstep(.35,.6,uv.y));\n" +
       " dc = mix(dc, vec3(.42,.5,.6)*(.85 + .25*uv.y), s.a*(1.-s.r));\n" +
       " gl_FragColor = vec4(mix(c, dc, uDay),1.);" + OUT + "}",
@@ -580,7 +580,7 @@ export function mountDoctor(THREE, canvas, opts) {
     var r = rnd(seed), ph = [r() * 6, r() * 6, r() * 6, r() * 6];
     var hc = mkCanvas(W, H), hg = hc.getContext("2d", { willReadFrequently: true }), him = hg.createImageData(W, H), hd = him.data;
     var cc = mkCanvas(W, H), cg = cc.getContext("2d"), cim = cg.createImageData(W, H), cd = cim.data;
-    var base = kind === "coat" ? [40, 33, 28] : kind === "cape" ? [74, 22, 15] : [34, 24, 19];
+    var base = kind === "coat" ? [40, 33, 28] : kind === "cape" ? [44, 38, 35] : [34, 24, 19];
     // a few soft blotches so large areas are not one flat colour
     var blot = []; for (var b = 0; b < 26; b++) blot.push([r() * W, r() * H, 20 + r() * 70, (r() - 0.5) * 0.5]);
     for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
@@ -650,10 +650,25 @@ export function mountDoctor(THREE, canvas, opts) {
   var pouch = box(0.1, 0.12, 0.05, DM.belt, -0.17, 0.98, 0.1, body); pouch.rotation.y = -0.6;
   for (var bi = 0; bi < 5; bi++) { var by = 1.36 - bi * 0.07; mesh(geo(new THREE.SphereGeometry(0.009, 10, 8)), M.brass, 0.0, by, 0.222 * 0.68 + 0.006, body); }
   box(0.01, 0.98, 0.008, std({ color: 0x070505, roughness: 0.6 }), 0, 0.52, 0.0, body).position.z = 0.31 * 0.68 * 0.98;
-  // the short rust cape over the shoulders
-  var cape = lathe([[0, 1.63], [0.09, 1.605], [0.16, 1.56], [0.235, 1.48], [0.275, 1.38], [0.292, 1.27], [0.296, 1.2], [0.27, 1.19], [0, 1.19]], 48, DM.cape, 0, 0, 0, body);
-  cape.scale.z = 0.78;
-  var capeHem = mesh(geo(new THREE.TorusGeometry(0.294, 0.008, 6, 64)), M.gold, 0, 1.196, 0, body); capeHem.rotation.x = PI / 2; capeHem.scale.y = 0.78;
+  // the half cloak: charcoal wool thrown over the shoulders, open down the front, short over the chest and falling
+  // to the small of the back, with soft folds that deepen toward the hem and a standing collar at the neck
+  var cape = (function () {
+    var NA = 72, NT = 18, G0 = 0.46, pos = [], uv = [], idx = [];
+    for (var j = 0; j <= NT; j++) for (var i = 0; i <= NA; i++) {
+      var th = G0 + (PI * 2 - 2 * G0) * (i / NA), t = j / NT, back = (1 - Math.cos(th)) / 2;
+      var hem = 1.33 - 0.36 * Math.pow(back, 1.3), y = 1.6 + (hem - 1.6) * t;
+      var r = 0.105 + 0.205 * Math.sin(Math.min(1, t * 1.7) * PI / 2) + 0.045 * t + 0.016 * Math.pow(t, 1.4) * Math.sin(th * 11 + 0.6) + 0.008 * Math.pow(t, 2) * Math.sin(th * 23);
+      pos.push(Math.sin(th) * r, y, Math.cos(th) * r * 0.8); uv.push(i / NA, 1 - t);
+    }
+    for (j = 0; j < NT; j++) for (i = 0; i < NA; i++) { var A = j * (NA + 1) + i, B = A + 1, C = A + NA + 1, D = C + 1; idx.push(A, C, B, B, C, D); }
+    var g = geo(new THREE.BufferGeometry()); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    DM.cape.side = THREE.DoubleSide;
+    return mesh(g, DM.cape, 0, 0, 0, body);
+  })();
+  var collar = mesh(geo(new THREE.CylinderGeometry(0.108, 0.112, 0.07, 40, 1, true, 0.5, PI * 2 - 1.0)), DM.cape, 0, 1.63, 0, body); collar.scale.z = 0.82;
+  // a clasp of dark iron at the collar's two ends, on a short chain across the throat
+  [-1, 1].forEach(function (sd) { mesh(geo(new THREE.SphereGeometry(0.011, 10, 8)), M.brass, Math.sin(sd * 0.5) * 0.11, 1.6, Math.cos(0.5) * 0.11 * 0.82 + 0.004, body); });
+  var capeHem = null;
   // head: a leather hood, a bronze mask with round lenses and the long beak, a wide hat
   var head = new THREE.Group(); head.position.set(0, 1.575, 0.015); head.rotation.order = "YXZ"; body.add(head);
   var hood = mesh(geo(new THREE.SphereGeometry(0.142, 36, 26, PI * 0.66, PI * 1.68, 0, PI * 0.86)), DM.hood, 0, 0.11, -0.012, head); hood.scale.set(1, 1.16, 1.06);
@@ -768,6 +783,25 @@ export function mountDoctor(THREE, canvas, opts) {
     if (onDesk) { LANT_DESK.add(lantern); lantern.position.set(0, 0, 0); lantern.quaternion.identity(); }
     else { AR.el.add(lantern); lantern.position.set(0, -AR.len, 0.01); }
   }
+  // by day his right hand holds an open scroll, the rods across, the paper hanging toward him so he can read it
+  var HS = (function () {
+    var g = new THREE.Group(), c = mkCanvas(256, 352), x = c.getContext("2d"), r = rnd(77);
+    x.fillStyle = "#e8d8b2"; x.fillRect(0, 0, 256, 352);
+    for (var i = 0; i < 120; i++) { x.fillStyle = "rgba(" + (r() < 0.5 ? "150,110,60," : "255,250,235,") + (0.04 + r() * 0.06) + ")"; x.beginPath(); x.arc(r() * 256, r() * 352, 5 + r() * 26, 0, PI * 2); x.fill(); }
+    x.strokeStyle = "rgba(122,26,16,.7)"; x.lineWidth = 3; x.strokeRect(12, 12, 232, 328);
+    x.fillStyle = "#1c140e"; x.font = "bold 34px serif"; x.textAlign = "center"; x.textBaseline = "top";
+    [["望", "聞", "問", "切"], ["四", "診", "合", "參"], ["對", "症", "下", "藥"]].forEach(function (col, ci) { col.forEach(function (ch, k) { x.fillText(ch, 206 - ci * 62, 28 + k * 50); }); });
+    x.fillStyle = "#9a1a0c"; x.fillRect(150, 262, 52, 52); x.fillStyle = "#e8d8b2"; x.font = "bold 20px serif"; x.fillText("醫", 176, 276);
+    var pf = std({ map: texOf(c, true), roughness: 0.9 }), pb = std({ color: 0xd8c8a0, roughness: 0.92 }), rodM = std({ color: 0x3a2214, roughness: 0.5 });
+    var W = 0.21, H = 0.29, pg = geo(new THREE.PlaneGeometry(W, H, 1, 6)), pp = pg.attributes.position;
+    for (var k = 0; k < pp.count; k++) pp.setZ(k, 0.012 * Math.sin((pp.getY(k) / H + 0.5) * PI * 1.6));
+    pg.computeVertexNormals(); pg.translate(0, -H / 2, 0);
+    mesh(pg, pf, 0, 0, 0.002, g); var back = mesh(pg, pb, 0, 0, -0.002, g); back.rotation.y = PI;
+    [0, -H].forEach(function (y) { var rd = mesh(geo(new THREE.CylinderGeometry(0.009, 0.009, W + 0.05, 10)), rodM, 0, y, 0, g); rd.rotation.z = PI / 2;
+      [-1, 1].forEach(function (e) { mesh(geo(new THREE.SphereGeometry(0.013, 10, 8)), M.brass, e * (W / 2 + 0.03), y, 0, g); }); });
+    g.visible = false; scene.add(g);
+    return { g: g, k: 0, p: V3(0, 0, 0) };
+  })();
   // rest pose: shoulder and elbow angles (radians)
   // the lantern is held out from the chest, not against it
   var REST = { L: { s: new THREE.Euler(0.08, 0, -0.12), e: -0.22 }, R: { s: new THREE.Euler(-0.92, 0.5, 0.52), e: -0.92 } };
@@ -781,6 +815,8 @@ export function mountDoctor(THREE, canvas, opts) {
   moon.castShadow = true; moon.shadow.autoUpdate = false; moon.shadow.needsUpdate = true; moon.shadow.mapSize.set(2048, 2048); moon.shadow.camera.near = 4; moon.shadow.camera.far = 22; moon.shadow.bias = -0.0003; moon.shadow.normalBias = 0.015;
   var drawerLight = new THREE.PointLight(0xffc070, 0, 2.4, 2); room.add(drawerLight);
   var fill = new THREE.PointLight(0xff8a50, 1.1, 0, 2); fill.position.set(-1.6, 2.2, 2.4); room.add(fill);
+  // by day the sun on the floorboards and the walls bounces back onto him, so he is a figure, not a cut-out against the window
+  var dayFill = new THREE.PointLight(0xffe6c8, 0, 0, 2); dayFill.position.set(0.7, 2.2, 1.0); room.add(dayFill);
   /* ================= day and night =================
      The site's theme picks it: the dark theme is night (the moon in the window), the light theme is day: the sun stands
      where the moon was, its warm light pours through the lattice into the room, the candles burn low, the lantern rests
@@ -805,16 +841,16 @@ export function mountDoctor(THREE, canvas, opts) {
       "float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x), mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y), mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x), mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y), f.z); }\n" +
       "float lat(vec2 q){ vec2 uv = q/(2.*uR) + .5; if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return 0.; return texture2D(tLat, uv).r; }\n" +
       "float dens(vec3 p){ if (p.z < uWin.z+.2 || p.y < 0.) return 0.; vec3 d = p - uL; float t = (uWin.z - uL.z)/d.z; vec2 q = (uL + d*t).xy - uWin.xy; float m = lat(q);\n" +
-      " float fall = exp(-distance(p, uWin)*.24); float nz = .55 + .45*n3(p*2.3 + vec3(0., uTime*.06, uTime*.04)); return m*fall*nz; }\n" +
+      " float fall = exp(-distance(p, uWin)*.24); float nz = .78 + .22*n3(p*1.6 + vec3(0., uTime*.06, uTime*.04)); return m*fall*nz; }\n" +
       "void main(){ vec3 ro = cameraPosition, rd = normalize(vW - ro); vec3 inv = 1./rd; vec3 a0 = (uBMin-ro)*inv, a1 = (uBMax-ro)*inv; vec3 tn = min(a0,a1), tx = max(a0,a1);\n" +
       " float a = max(max(tn.x,tn.y),max(tn.z,0.)), b = min(min(tx.x,tx.y),tx.z);\n" +
       " vec2 suv = gl_FragCoord.xy/uRes; float vz = perspectiveDepthToViewZ(unpackRGBAToDepth(texture2D(tDepth, suv)), uNF.x, uNF.y); b = min(b, -vz/max(dot(rd,uFwd),1e-3));\n" +
-      " if (b <= a) discard; float st = (b-a)/28., j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)) + uTime*7.)*43758.5453)*st, acc = 0.;\n" +
-      " for (int i = 0; i < 28; i++) acc += dens(ro + rd*(a + j + st*float(i)));\n" +
+      " if (b <= a) discard; float st = (b-a)/44., j = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))))*st, acc = 0.;\n" +
+      " for (int i = 0; i < 44; i++) acc += dens(ro + rd*(a + j + st*float(i)));\n" +
       " gl_FragColor = vec4(uCol*acc*st*uAmt, 1.); }",
     side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
   }));
-  var beamScene = new THREE.Scene(), beamRT = keep(new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthBuffer: false }));
+  var beamScene = new THREE.Scene(), beamRT = keep(new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthBuffer: false })), beamRT2 = keep(new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthBuffer: false }));
   var beam = new THREE.Mesh(BOX, beamMat); beam.position.copy(BMIN).add(BMAX).multiplyScalar(0.5); beam.scale.copy(BMAX).sub(BMIN); beam.frustumCulled = false; beamScene.add(beam);
 
   // dust in the beam
@@ -853,7 +889,7 @@ export function mountDoctor(THREE, canvas, opts) {
     "void main(){ vec2 d = (vUv - uSun) * (0.7/40.0); vec2 uv = vUv; vec3 acc = vec3(0.); float w = 1.0;\n" +
     " for(int i=0;i<40;i++){ uv -= d; acc += texture2D(tSrc, uv).rgb * w * smoothstep(.2, .02, distance(uv, uSun)); w *= 0.955; } gl_FragColor = vec4(acc/40.0, 1.); }",
     { tSrc: { value: null }, uSun: { value: new THREE.Vector2(0.5, 0.5) } });
-  var compMat = post("uniform vec2 uTx; uniform float uSharp; uniform sampler2D tScene; uniform sampler2D tB0; uniform sampler2D tB1; uniform sampler2D tB2; uniform sampler2D tRays; uniform sampler2D tBeam; uniform float uBloom; uniform float uRays; uniform float uTime; uniform vec2 uAsp; uniform float uFade; varying vec2 vUv;\n" +
+  var compMat = post("uniform float uGrain; uniform vec2 uTx; uniform float uSharp; uniform sampler2D tScene; uniform sampler2D tB0; uniform sampler2D tB1; uniform sampler2D tB2; uniform sampler2D tRays; uniform sampler2D tBeam; uniform float uBloom; uniform float uRays; uniform float uTime; uniform vec2 uAsp; uniform float uFade; varying vec2 vUv;\n" +
     "float hh(vec2 p){ p = fract(p*vec2(443.897,441.423)); p += dot(p, p.yx+19.19); return fract((p.x+p.y)*p.x); }\n" +
     "void main(){ vec3 c = texture2D(tScene, vUv).rgb;\n" +
     " vec3 nb = texture2D(tScene, vUv+vec2(uTx.x,0.)).rgb + texture2D(tScene, vUv-vec2(uTx.x,0.)).rgb + texture2D(tScene, vUv+vec2(0.,uTx.y)).rgb + texture2D(tScene, vUv-vec2(0.,uTx.y)).rgb;\n" +
@@ -861,8 +897,8 @@ export function mountDoctor(THREE, canvas, opts) {
     " c += (texture2D(tB0, vUv).rgb*0.45 + texture2D(tB1, vUv).rgb*0.65 + texture2D(tB2, vUv).rgb*0.9) * uBloom;\n" +
     " c += texture2D(tRays, vUv).rgb * uRays + texture2D(tBeam, vUv).rgb;\n" +
     " float v = smoothstep(1.25, 0.25, length((vUv-0.5)*uAsp)); c *= mix(0.42, 1.0, v); c *= uFade;\n" +
-    " gl_FragColor = vec4(c, 1.);" + OUT + " gl_FragColor.rgb += (hh(vUv*1000.+uTime) - 0.5) * 0.018; }",
-    { tScene: { value: null }, tB0: { value: null }, tB1: { value: null }, tB2: { value: null }, tRays: { value: null }, tBeam: { value: null }, uBloom: { value: 0.42 }, uTx: { value: new THREE.Vector2(1e-3, 1e-3) }, uSharp: { value: 0.4 }, uRays: { value: 0.5 }, uTime: { value: 0 }, uAsp: { value: new THREE.Vector2(1.3, 1) }, uFade: { value: 0 } });
+    " gl_FragColor = vec4(c, 1.);" + OUT + " gl_FragColor.rgb += (hh(vUv*1000.+uTime) - 0.5) * uGrain; }",
+    { uGrain: { value: 0.018 }, tScene: { value: null }, tB0: { value: null }, tB1: { value: null }, tB2: { value: null }, tRays: { value: null }, tBeam: { value: null }, uBloom: { value: 0.42 }, uTx: { value: new THREE.Vector2(1e-3, 1e-3) }, uSharp: { value: 0.4 }, uRays: { value: 0.5 }, uTime: { value: 0 }, uAsp: { value: new THREE.Vector2(1.3, 1) }, uFade: { value: 0 } });
   function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(postScene, postCam); }
 
   // First visit: the GPU driver builds every shader before the first frame, on its own threads where the browser allows it
@@ -936,7 +972,7 @@ export function mountDoctor(THREE, canvas, opts) {
     size.w = w; size.h = h; portrait = w / h < 0.9;
     renderer.setSize(w, h, false);
     var pw = Math.floor(w * PR), ph = Math.floor(h * PR);
-    sceneRT.setSize(pw, ph); depthRT.setSize(Math.floor(pw / 2), Math.floor(ph / 2)); beamRT.setSize(Math.floor(pw / 2), Math.floor(ph / 2));
+    sceneRT.setSize(pw, ph); depthRT.setSize(Math.floor(pw / 2), Math.floor(ph / 2)); beamRT.setSize(Math.floor(pw / 2), Math.floor(ph / 2)); beamRT2.setSize(Math.floor(pw / 2), Math.floor(ph / 2));
     for (var i = 0; i < 3; i++) { var d = Math.pow(2, i + 1); lv[i][0].setSize(Math.max(1, Math.floor(pw / d)), Math.max(1, Math.floor(ph / d))); lv[i][1].setSize(Math.max(1, Math.floor(pw / d)), Math.max(1, Math.floor(ph / d))); }
     raysRT.setSize(Math.floor(pw / 4), Math.floor(ph / 4));
     compMat.uniforms.uTx.value.set(1 / pw, 1 / ph); compMat.uniforms.uAsp.value.set(w / h, 1);
@@ -967,8 +1003,8 @@ export function mountDoctor(THREE, canvas, opts) {
     skyMat.uniforms.uDay.value = k;
     mixHex(moon.color, 0x9ab4ff, 0xffe2b8, k); moon.intensity = 320 + 300 * k;
     mixHex(hemi.color, 0x3a4a70, 0xc8d8ee, k); mixHex(hemi.groundColor, 0x1a0e08, 0x6e5034, k); hemi.intensity = 0.32 + 1.5 * k;
-    mixHex(fill.color, 0xff8a50, 0xffe2c0, k); fill.intensity = 1.1 + 2.6 * k; renderer.toneMappingExposure = 1.0 + 0.22 * k;
-    beamMat.uniforms.uCol.value.setRGB(0.32 + 0.68 * k, 0.44 + 0.38 * k, 0.85 - 0.33 * k); beamMat.uniforms.uAmt.value = 0.085 + 0.075 * k;
+    mixHex(fill.color, 0xff8a50, 0xffe2c0, k); fill.intensity = 1.1 + 2.6 * k; dayFill.intensity = 4.5 * k; renderer.toneMappingExposure = 1.0 + 0.22 * k;
+    beamMat.uniforms.uCol.value.setRGB(0.32 + 0.68 * k, 0.44 + 0.38 * k, 0.85 - 0.33 * k); beamMat.uniforms.uAmt.value = 0.085 + 0.02 * k; compMat.uniforms.uGrain.value = 0.018 * (1 - 0.75 * k);
     dustMat.uniforms.uDC.value.setRGB((0.75 + 0.25 * k) * 2.2, (0.85 - 0.05 * k) * 2.2, (1 - 0.35 * k) * 2.2);
     redLight.intensity = 1.6 * (1 - 0.6 * k); TOD.candle = 1 - 0.55 * k;
   }
@@ -1089,7 +1125,7 @@ export function mountDoctor(THREE, canvas, opts) {
         if (gl > 0 && !busy) { hyT += (toCam - hyT) * gl * 0.85; hxT += (0.05 - hxT) * gl * 0.85; }
         peekK = pulse(T, 13, 2.4, 7.5);
       }
-      if (ACT.listen) { if (pulse(T, 4.2, 0.5, 1.2) > 0.9 && ACT.nod <= 0) ACT.nod = PI; var dn = pulse(T, 9, 2, 5); hxT += (0.5 - hxT) * dn; hyT += (BODY_REST - hyT) * dn * 0.7; }
+      if (ACT.listen) { if (pulse(T, 4.2, 0.5, 1.2) > 0.9 && ACT.nod <= 0) ACT.nod = PI; var dn = TOD.k > 0.5 ? 0 : pulse(T, 9, 2, 5); hxT += (0.5 - hxT) * dn; hyT += (BODY_REST - hyT) * dn * 0.7; }
       hzT += Math.sin(T * 0.7) * 0.05 + pulse(T, 8.5, 1.8, 2) * 0.12;
       tapK = pulse(T, 9.5, 0.9, 3.3);
       liftT = Math.max(liftT, peekK * 0.8);
@@ -1099,8 +1135,19 @@ export function mountDoctor(THREE, canvas, opts) {
     var dayOn = TOD.k > 0.5, poking = POKE.ph > 0;
     lanternTo(dayOn);
     if (dayOn) { glowT = 0; liftT = 0; pointT = Math.min(pointT, 0.3); }
-    if (dayOn && !busy) { tgtX = HOME.x; tgtZ = HOME.z; leanT = 0; scrollT = 0; }
-    var sleepT = dayOn && !busy && !poking && Math.hypot(HOME.x - IDLE.x, HOME.z - IDLE.z) < 0.08 ? 1 : 0;
+    // his day, on a 44 s round: he reads the scroll in his hand, dozes on his feet (the hat can be poked then), and
+    // walks to the window to look out at the harbour. Anyone typing wakes him and he looks up at them.
+    var dph = 0;
+    if (dayOn && !busy) {
+      var dc = Math.max(0, (now - IDLE.t0) / 1000) % 44; leanT = 0; scrollT = 0;
+      if (dc < 14) { dph = 1; tgtX = HOME.x; tgtZ = HOME.z; yawT = BODY_REST; hyT = angTo(HS.p.x, HS.p.z); hxT = Math.min(0.95, -Math.atan2(HS.p.y - 0.12 - 1.68, Math.max(0.2, Math.hypot(HS.p.x - DOC.position.x, HS.p.z - DOC.position.z)))) + Math.sin(T * 0.4) * 0.03; }
+      else if (dc < 32) { dph = 2; tgtX = HOME.x; tgtZ = HOME.z; }
+      else { dph = 3; tgtX = SPOT.win.x; tgtZ = SPOT.win.z; yawT = PI + 0.35; hyT = PI + 0.15 + Math.sin((dc - 32) * 0.6) * 0.25; hxT = -0.04 + Math.sin(dc * 0.9) * 0.03; }
+    }
+    var sleepT = dayOn && !busy && !poking && dph === 2 && Math.hypot(HOME.x - IDLE.x, HOME.z - IDLE.z) < 0.08 ? 1 : 0;
+    // the scroll rides in his right hand by day; it goes while he reaches for the hat
+    HS.k = damp(HS.k, dayOn && !poking ? 1 : 0, 5, dt); HS.g.visible = HS.k > 0.03;
+    if (HS.g.visible) { AR.el.updateMatrixWorld(true); AR.el.localToWorld(HS.p.set(0, -AR.len - 0.012, 0.02)); HS.g.position.copy(HS.p); HS.g.rotation.set(-0.38, ACT.yaw + PI, 0, "YXZ"); HS.g.scale.setScalar(HS.k); }
     SLEEP.k = damp(SLEEP.k, sleepT, sleepT ? 0.9 : 4.5, dt);
     if (SLEEP.k > 0.01) {
       var sk = SLEEP.k, sy = toCam * 0.55 + BODY_REST * 0.45, nodK = pulse(T, 11, 2.4, 3);
@@ -1217,6 +1264,9 @@ export function mountDoctor(THREE, canvas, opts) {
     scene.overrideMaterial = null; dust.visible = true; FLAMES.forEach(function (f) { f.visible = true; });
     beamMat.uniforms.uNF.value.set(camera.near, camera.far); camera.getWorldDirection(beamMat.uniforms.uFwd.value);
     renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(beamRT); renderer.render(beamScene, camera); renderer.setClearColor(0x050403, 1);
+    // one soft blur over the shaft so the march reads as light, not as sand
+    blurMat.uniforms.tSrc.value = beamRT.texture; blurMat.uniforms.uDir.value.set(1 / beamRT.width, 0); pass(blurMat, beamRT2);
+    blurMat.uniforms.tSrc.value = beamRT2.texture; blurMat.uniforms.uDir.value.set(0, 1 / beamRT.height); pass(blurMat, beamRT);
     // 2. the scene in HDR
     renderer.setRenderTarget(sceneRT); renderer.render(scene, camera);
     // 3. bloom
