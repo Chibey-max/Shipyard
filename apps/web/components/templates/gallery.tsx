@@ -52,7 +52,7 @@ export function TemplateGallery({ templates, code }: { templates: ShipyardTempla
         })}
       </div>
 
-      <ul className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[repeat(2,minmax(0,1fr))]" aria-live="polite">
+      <ul className="tpl-grid mt-8 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[repeat(2,minmax(0,1fr))]" aria-live="polite">
         {shown.map((t) => {
           const lang: TemplateLang = filter === "all" ? t.variants[0]!.lang : filter;
           const variant = t.variants.find((v) => v.lang === lang)!;
