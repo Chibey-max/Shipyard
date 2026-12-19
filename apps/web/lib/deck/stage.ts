@@ -1,6 +1,7 @@
 // @ts-nocheck
 /* Generated from the Shipyard 3D mock. The engine is kept as written (plain ES5) so the site and the mock stay one design. */
 import { flowLamp } from "./lamp";
+import { dayNight } from "./daynight";
 
 export function startStage() {
   var __L = [], __T = [];
@@ -440,6 +441,7 @@ export function startStage() {
   });
   __on(window, "pageshow", function (e) { if (e.persisted) document.documentElement.classList.remove("is-leaving"); });
   if (typeof flowLamp === "function") flowLamp();
+  if (typeof dayNight === "function") dayNight(); // the sun and moon switch in the top bar
 })();
 
   return function () { __cleanup(); delete window.__stage; delete window.__deckMark; };
