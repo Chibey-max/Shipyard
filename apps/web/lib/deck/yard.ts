@@ -323,7 +323,7 @@ export function buildYard(K) {
     g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("aC", new THREE.Float32BufferAttribute(C, 1)); g.setAttribute("aW", new THREE.Float32BufferAttribute(W, 1));
     // flocks: [centre x, centre z, height, radius, count, scale]; one over each station's view, and swallows in the hall
     var FL = [[10, -190, 34, 46, 6, 2.2], [-92, -158, 30, 30, 4, 2.0], [74, -205, 28, 34, 5, 2.0], [-122, -282, 26, 30, 4, 2.0], [132, -330, 32, 34, 5, 2.1], [-200, -420, 30, 32, 4, 2.0],
-      [150, -485, 34, 36, 5, 2.1], [-222, -545, 30, 30, 4, 2.0], [190, -625, 30, 36, 5, 2.1], [-282, -625, 32, 30, 4, 2.0], [0, -720, 48, 70, 7, 2.4], [0, -12, 20, 13, 3, 0.75]];
+      [150, -485, 34, 36, 5, 2.1], [-222, -545, 30, 30, 4, 2.0], [190, -625, 30, 36, 5, 2.1], [-282, -625, 32, 30, 4, 2.0], [0, -720, 48, 70, 7, 2.4]];
     var n = FL.reduce(function (a, f) { return a + f[4]; }, 0), aC = new Float32Array(n * 4), aP = new Float32Array(n * 4), k = 0, r = rnd(77);
     FL.forEach(function (f) { for (var i = 0; i < f[4]; i++, k++) {
       aC[k * 4] = f[0] + (r() - 0.5) * f[3] * 0.4; aC[k * 4 + 1] = f[2] + (r() - 0.5) * 6; aC[k * 4 + 2] = f[1] + (r() - 0.5) * f[3] * 0.4; aC[k * 4 + 3] = f[5] * (0.85 + r() * 0.3);
