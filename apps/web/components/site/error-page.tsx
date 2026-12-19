@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { ExternalIcon } from "@/components/icons";
 import { FORGE } from "@/lib/forge";
-import { REPO_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export type ErrorKind = "notfound" | "network" | "maintenance";
@@ -41,9 +40,9 @@ export function ErrorPage({ kind, action, until }: { kind: ErrorKind; action?: R
               <Link href="/" className="btn btn-primary">
                 Back to home
               </Link>
-              <a href={`${REPO_URL}#readme`} target="_blank" rel="noreferrer" className="btn btn-quiet bg-[#121110]/40">
-                Read the docs
-              </a>
+              <Link href="/docs" className="btn btn-quiet bg-[#121110]/40">
+                Search the docs
+              </Link>
             </>
           )}
           {kind === "network" && (
