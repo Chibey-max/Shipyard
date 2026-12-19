@@ -1,6 +1,6 @@
 "use client";
 
-import { setTheme, useTheme } from "@/lib/theme";
+import { centreOf, setTheme, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 /** Sun and moon on a sliding switch. role="switch": checked means the dark theme. */
@@ -14,7 +14,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-checked={dark}
       aria-label="Dark theme"
       title={dark ? "Switch to the light theme" : "Switch to the dark theme"}
-      onClick={() => setTheme(dark ? "light" : "dark")}
+      onClick={(e) => setTheme(dark ? "light" : "dark", centreOf(e.currentTarget))}
       className={cn(
         "group relative inline-flex h-8 w-[56px] flex-none items-center rounded-full border border-line-strong bg-raised p-[3px]",
         "transition-colors duration-200 hover:border-muted/50",
