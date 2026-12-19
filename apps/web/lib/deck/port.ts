@@ -968,12 +968,14 @@ export function buildPort(K) {
   gp(MX, 38.4, MZ, [2.2, 0.4, 0.1], 3, 0.8);
   // the telegraph line, along the bank and into the distance
   var TP2 = [];
-  for (var tz = -380; tz >= -680; tz -= 19) { var tx = tz > -452 ? 136 : tz > -544 ? 158 : 176.5; TP2.push([tx + (tz < -662 ? (tz + 662) * -0.6 : 0), tz]); }
+  // it ends just short of the ropewalk on a dead-end pole held by a guy, so the Open page's view up the walk stays clear
+  for (var tz = -380; tz >= -532; tz -= 19) { var tx = tz > -452 ? 136 : 158; TP2.push([tx, tz]); }
   TP2.forEach(function (p, i) {
     pole(d6.b("wood"), p[0], 2, p[1], p[0], 13, p[1], 0.18, 0x3a2e24);
     strut(d6.b("wood"), p[0] - 1.6, 12.2, p[1], p[0] + 1.6, 12.2, p[1], 0.14, 0x3a2e24); strut(d6.b("wood"), p[0] - 1.2, 11, p[1], p[0] + 1.2, 11, p[1], 0.14, 0x3a2e24);
     if (i) { var q = TP2[i - 1]; [-1.4, -0.5, 0.5, 1.4].forEach(function (o2, k) { var yy = k === 0 || k === 3 ? 12.35 : 12.35; rope(q[0] + o2, yy, q[1], p[0] + o2, yy, p[1], 0.9); }); [-1, 1].forEach(function (o2) { rope(q[0] + o2, 11.15, q[1], p[0] + o2, 11.15, p[1], 0.9); }); }
   });
+  var TPE = TP2[TP2.length - 1]; rope(TPE[0], 12.2, TPE[1], TPE[0], 2, TPE[1] - 5, 0); rope(TPE[0], 11, TPE[1], TPE[0], 2, TPE[1] - 4.2, 0);
   house(d6, 184, 2, -470, 16, 12, 8, PI / 2, { wall: "facade", roof: "slate" }); lamp(d6, 152, -470); lamp(d6, 153, -505);
   clutter(d6, 176, -508, 5, 3);
 
