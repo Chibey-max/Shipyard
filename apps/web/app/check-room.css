@@ -205,18 +205,20 @@ html[data-theme="light"] .ck-form > * {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+/* day: no paper behind the words. The subtitle is written in cream on the Doctor's ink brushstrokes (doctor-room.css),
+   and the small labels are tags of sumi ink with gold lettering */
 html[data-theme="light"] .ck-head .dd-sub {
-  width: fit-content;
-  padding: 12px 16px;
-  background: rgba(251, 247, 240, 0.95);
-  box-shadow: inset 0 0 0 1px rgba(176, 48, 22, 0.22), 0 14px 30px -22px rgba(60, 36, 14, 0.5);
+  color: #fbf1e1;
   text-shadow: none;
+}
+html[data-theme="light"] .ck-head .dd-ink .ident {
+  color: #ffcf86;
 }
 html[data-theme="light"] .ck-root .mono-label {
   width: max-content;
-  padding: 5px 10px;
-  background: rgba(251, 247, 240, 0.95);
-  box-shadow: inset 0 0 0 1px rgba(176, 48, 22, 0.3);
+  padding: 0.35em 1em;
+  color: #f2c46e;
+  background: var(--brush-ink) 0 0 / 100% 100% no-repeat;
   text-shadow: none;
 }
 html[data-theme="light"] .ck-body .border-dashed {
