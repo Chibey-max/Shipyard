@@ -105,13 +105,74 @@ export function mountLighthouse(THREE, canvas, opts) {
   var town = new THREE.Points(tg, townMat); town.frustumCulled = false; scene.add(town);
 
   /* ================= the rocks, the keeper's house, the tower ================= */
-  var rockMat = std({ color: 0x2b2724, roughness: 0.92, metalness: 0.0, flatShading: true });
-  var wetMat = std({ color: 0x15130f, roughness: 0.35, metalness: 0.1, flatShading: true });
+  function vh(x, y, z) { var h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); }
+  function vn3(x, y, z) {
+    var ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
+    function L(a, b, t) { return a + (b - a) * t; }
+    return L(L(L(vh(ix, iy, iz), vh(ix + 1, iy, iz), fx), L(vh(ix, iy + 1, iz), vh(ix + 1, iy + 1, iz), fx), fy), L(L(vh(ix, iy, iz + 1), vh(ix + 1, iy, iz + 1), fx), L(vh(ix, iy + 1, iz + 1), vh(ix + 1, iy + 1, iz + 1), fx), fy), fz);
+  }
+  function fbm3j(x, y, z, o) { var s = 0, a = 0.5, t = 0; for (var i = 0; i < (o || 5); i++) { s += a * vn3(x, y, z); t += a; x *= 2.07; y *= 2.07; z *= 2.07; a *= 0.5; } return s / t; }
+  // a tangent-space normal map from the red channel of a height canvas, tiling
+  function normalFrom(hc, k) {
+    var w = hc.width, h = hc.height, src = hc.getContext("2d").getImageData(0, 0, w, h).data, out = mkCanvas(w, h), g = out.getContext("2d"), im = g.createImageData(w, h), d = im.data;
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var l = src[(y * w + (x + w - 1) % w) * 4], r = src[(y * w + (x + 1) % w) * 4], u = src[(((y + h - 1) % h) * w + x) * 4], dn = src[(((y + 1) % h) * w + x) * 4];
+      var nx = (l - r) * k / 255, ny = (dn - u) * k / 255, nz = 1, il = 1 / Math.sqrt(nx * nx + ny * ny + 1), o = (y * w + x) * 4;
+      d[o] = (nx * il * 0.5 + 0.5) * 255; d[o + 1] = (ny * il * 0.5 + 0.5) * 255; d[o + 2] = (nz * il * 0.5 + 0.5) * 255; d[o + 3] = 255;
+    }
+    g.putImageData(im, 0, 0); var t = keep(new THREE.CanvasTexture(out)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+  }
+  // shared normals for a non-indexed mesh: faces meeting at a point share its averaged normal
+  function smoothNormals(g) {
+    var p = g.attributes.position, n = p.count, acc = {}, key = [], a = V3(0, 0, 0), b = V3(0, 0, 0), c = V3(0, 0, 0), fn = V3(0, 0, 0);
+    for (var i = 0; i < n; i++) key[i] = Math.round(p.getX(i) * 1e4) + "," + Math.round(p.getY(i) * 1e4) + "," + Math.round(p.getZ(i) * 1e4);
+    for (i = 0; i < n; i += 3) {
+      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); fn.subVectors(c, b).cross(a.clone().sub(b));
+      for (var j = 0; j < 3; j++) { var q = acc[key[i + j]] || (acc[key[i + j]] = V3(0, 0, 0)); q.add(fn); }
+    }
+    var na = new Float32Array(n * 3); for (i = 0; i < n; i++) { var s2 = acc[key[i]].clone().normalize(); na[i * 3] = s2.x; na[i * 3 + 1] = s2.y; na[i * 3 + 2] = s2.z; }
+    g.setAttribute("normal", new THREE.BufferAttribute(na, 3));
+  }
+  // granite by world position: grey-brown stone, lichen on the tops, a wet dark band and weed at the waterline, salt streaks,
+  // and a bump from the same noise so every face breaks the light
+  var ROCKN = "float rh(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz+33.33); return fract((p.x+p.y)*p.z); }\n" +
+    "float rn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(rh(i),rh(i+vec3(1,0,0)),f.x),mix(rh(i+vec3(0,1,0)),rh(i+vec3(1,1,0)),f.x),f.y),mix(mix(rh(i+vec3(0,0,1)),rh(i+vec3(1,0,1)),f.x),mix(rh(i+vec3(0,1,1)),rh(i+vec3(1,1,1)),f.x),f.y),f.z); }\n" +
+    "float rf(vec3 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a*rn(p); p *= 2.07; a *= .5; } return s; }\n";
+  function rockify(m, wet) {
+    m.onBeforeCompile = function (sh) {
+      sh.uniforms.uDay = UDAY;
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP; varying vec3 vWN;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWP = (modelMatrix*vec4(transformed,1.)).xyz; vWN = normalize(mat3(modelMatrix)*objectNormal);");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uDay;\n" + ROCKN)
+        .replace("#include <map_fragment>", "#include <map_fragment>\n" +
+          " float g1 = rf(vWP*1.3), g2 = rn(vWP*3.5), g3 = rf(vWP*0.35 + 7.);\n" +
+          " vec3 rc = mix(vec3(.18,.165,.15), vec3(.38,.35,.31), g1) * (.88 + .18*g2);\n" +
+          " rc = mix(rc, vec3(.44,.42,.39), smoothstep(.6,.8,g3)*.5);\n" +
+          " float up = smoothstep(.45,.9,vWN.y); rc = mix(rc, vec3(.55,.46,.2), up*smoothstep(.55,.75,rf(vWP*2.1+3.))*.7);\n" +
+          " rc = mix(rc, vec3(.85,.84,.8), smoothstep(.78,.9,rn(vec3(vWP.x*3., vWP.y*.4, vWP.z*3.)))*(1.-up)*.35);\n" +
+          " float wl = smoothstep(1.3, .2, vWP.y + (g1-.5)*.6); rc = mix(rc, vec3(.06,.055,.05), wl*.8); rc = mix(rc, vec3(.09,.12,.06), smoothstep(.6,.1,vWP.y)*smoothstep(.45,.6,g2)*.8);\n" +
+          (wet ? " rc *= .7;\n" : "") +
+          " diffuseColor.rgb = rc;")
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(.92, .55, smoothstep(1.3,.2,vWP.y));")
+        .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" +
+          " { float hb = rf(vWP*1.8)*.9 + rn(vWP*5.)*.08; vec3 sp = -vViewPosition; vec3 sx = dFdx(sp), sy = dFdy(sp); float hx = dFdx(hb), hy = dFdy(hb);\n" +
+          "   vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 gr = sign(det)*(hx*r1 + hy*r2)*0.9; normal = normalize(abs(det)*normal - gr); }");
+    };
+    return m;
+  }
+  var rockMat = rockify(std({ color: 0xffffff, roughness: 0.92, metalness: 0.0 }), false);
+  var wetMat = rockify(std({ color: 0xffffff, roughness: 0.5, metalness: 0.05 }), true);
   var rr = rnd(9);
   function rock(x, y, z, r, sx, sy, sz, m) {
-    var g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position, v = V3(0, 0, 0);
-    for (var i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); var k = 0.75 + 0.5 * Math.abs(Math.sin(v.x * 2.1 + x) * Math.cos(v.z * 1.7 + z) + Math.sin(v.y * 3.3 + r)); v.multiplyScalar(k); p.setXYZ(i, v.x, v.y, v.z); }
-    g.computeVertexNormals(); geo(g);
+    // a boulder: an icosphere pushed out by layered noise, with flat fractured planes cut into it here and there
+    var g = new THREE.IcosahedronGeometry(r, 4), p = g.attributes.position, v = V3(0, 0, 0), sd = x * 1.7 + z * 2.3;
+    var cuts = [0, 1, 2].map(function (k) { return V3(vh(sd, k, 1) - 0.5, vh(sd, k, 2) * 0.6, vh(sd, k, 3) - 0.5).normalize(); });
+    for (var i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i); var n = v.clone().normalize();
+      var k = 0.72 + 0.5 * fbm3j(n.x * 1.6 + sd, n.y * 1.6, n.z * 1.6 - sd, 3) + 0.14 * fbm3j(n.x * 6 + sd, n.y * 6, n.z * 6, 3);
+      cuts.forEach(function (c, ci) { var d = n.dot(c), pd = 0.78 + 0.1 * ci; if (d > 0.25) k = Math.min(k, pd / d); });
+      v.multiplyScalar(k * r / r); p.setXYZ(i, v.x, v.y, v.z);
+    }
+    smoothNormals(g); geo(g);
     var e = mesh(g, m || rockMat, x, y, z); e.scale.set(sx, sy, sz); e.rotation.set(rr() * 3, rr() * 3, rr() * 3); return e;
   }
   [[0, -0.6, 0, 6.2, 1, 0.55, 1], [4.6, -0.4, 3.2, 3.2, 1, 0.8, 1], [-5.2, -0.5, 2.4, 3.6, 1.2, 0.7, 1], [6.8, -0.8, -2.4, 3.8, 1, 0.6, 1.2], [-6.2, -0.7, -3.6, 4.2, 1.1, 0.6, 1],
@@ -119,14 +180,32 @@ export function mountLighthouse(THREE, canvas, opts) {
     [-11.8, -1.1, -2.8, 1.8, 1, 0.6, 1.2], [0.5, -0.9, -6.6, 3.4, 1.3, 0.6, 1]].forEach(function (a, i) { rock(a[0], a[1], a[2], a[3], a[4], a[5], a[6], i > 5 && i % 2 ? wetMat : rockMat); });
 
   // plaster and stone, painted: a cream tower with two lacquer bands, stains running down from the gallery
+  var towerH = mkCanvas(512, 1024);
   function towerCanvas() {
-    var W = 512, H = 1024, c = mkCanvas(W, H), g = c.getContext("2d"), r = rnd(5);
-    g.fillStyle = "#cfc4b2"; g.fillRect(0, 0, W, H);
+    var W = 512, H = 1024, c = mkCanvas(W, H), g = c.getContext("2d"), r = rnd(5), hg = towerH.getContext("2d");
+    g.fillStyle = "#cfc4b2"; g.fillRect(0, 0, W, H); hg.fillStyle = "#909090"; hg.fillRect(0, 0, W, H);
+    // dressed stone courses under the whitewash: each block a little different, the joints pointed in lime
+    for (var cy = 0, row = 0; cy < H; cy += 22, row++) for (var cx = -(row % 2) * 32; cx < W; cx += 64) {
+      var t = 0.93 + r() * 0.1; g.fillStyle = "rgb(" + (207 * t | 0) + "," + (196 * t | 0) + "," + (178 * t | 0) + ")"; g.fillRect(cx + 1, cy + 1, 62, 20);
+      g.fillStyle = "rgba(90,78,62,.35)"; g.fillRect(cx, cy, 64, 1.5); g.fillRect(cx, cy, 1.5, 22);
+      hg.fillStyle = "#c8c8c8"; hg.fillRect(cx + 2, cy + 2, 60, 18); hg.fillStyle = "#505050"; hg.fillRect(cx, cy, 64, 1.5); hg.fillRect(cx, cy, 1.5, 22);
+      if (r() < 0.1) { g.fillStyle = "rgba(120,100,80,.18)"; g.fillRect(cx + 4 + r() * 30, cy + 4, 8 + r() * 20, 10); }
+    }
     for (var i = 0; i < 1400; i++) { g.fillStyle = "rgba(" + (r() < 0.5 ? "60,50,40," : "255,250,240,") + (0.03 + r() * 0.05) + ")"; g.fillRect(r() * W, r() * H, 2 + r() * 10, 1 + r() * 4); }
     for (i = 0; i < 40; i++) { var x = r() * W, w = 2 + r() * 8, gr = g.createLinearGradient(0, 0, 0, H * (0.2 + r() * 0.5)); gr.addColorStop(0, "rgba(50,40,30,.22)"); gr.addColorStop(1, "rgba(50,40,30,0)"); g.fillStyle = gr; g.fillRect(x, 0, w, H); }
     // lathe v runs bottom (1) to top (0) in canvas terms
     [[0.62, 0.075], [0.3, 0.075]].forEach(function (b) { g.fillStyle = "#8a2414"; g.fillRect(0, b[0] * H, W, b[1] * H); g.fillStyle = "rgba(0,0,0,.18)"; g.fillRect(0, (b[0] + b[1]) * H - 4, W, 4); g.fillStyle = "rgba(240,190,120,.35)"; g.fillRect(0, b[0] * H, W, 2); });
     g.fillStyle = "#3a3026"; g.fillRect(0, H * 0.965, W, H * 0.035);
+    // the windows: a stone surround, deep glass, glazing bars (the glow map lights the same openings at night)
+    [[0.02, 0.8], [0.97, 0.52], [0.03, 0.2]].forEach(function (w) { [w[0] * W, w[0] * W - W, w[0] * W + W].forEach(function (x) {
+      var y = w[1] * H;
+      g.fillStyle = "#a2957f"; g.fillRect(x - 14, y - 26, 28, 44); g.beginPath(); g.arc(x, y - 26, 14, PI, 0); g.fill();
+      g.fillStyle = "#1b2024"; g.fillRect(x - 9, y - 24, 18, 36); g.beginPath(); g.arc(x, y - 24, 9, PI, 0); g.fill();
+      g.fillStyle = "rgba(150,180,200,.25)"; g.fillRect(x - 9, y - 24, 8, 36);
+      g.fillStyle = "#3a3026"; g.fillRect(x - 1, y - 32, 2, 44); g.fillRect(x - 9, y - 8, 18, 2);
+      g.fillStyle = "#8a7e6a"; g.fillRect(x - 16, y + 12, 32, 5);
+      hg.fillStyle = "#e0e0e0"; hg.fillRect(x - 14, y - 26, 28, 44); hg.fillStyle = "#202020"; hg.fillRect(x - 9, y - 24, 18, 36);
+    }); });
     return c;
   }
   function towerGlow() {
@@ -137,10 +216,31 @@ export function mountLighthouse(THREE, canvas, opts) {
   }
   function tex(c, srgb) { var t = keep(new THREE.CanvasTexture(c)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
   var towerMat = std({ map: tex(towerCanvas(), true), emissiveMap: tex(towerGlow(), true), emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.85 });
-  var stoneMat = std({ color: 0x4a4038, roughness: 0.9 });
+  towerMat.normalMap = normalFrom(towerH, 2.2); towerMat.normalScale = new THREE.Vector2(0.8, 0.8);
+  // rough granite ashlar for the plinth, the gallery and the corbels
+  var stoneH = mkCanvas(256, 256), stoneC = (function () {
+    var c = mkCanvas(256, 256), g = c.getContext("2d"), hg = stoneH.getContext("2d"), r = rnd(19); g.fillStyle = "#6a6258"; g.fillRect(0, 0, 256, 256); hg.fillStyle = "#404040"; hg.fillRect(0, 0, 256, 256);
+    for (var y = 0, row = 0; y < 256; y += 32, row++) for (var x = -(row % 2) * 40; x < 256; x += 80) {
+      var t = 0.75 + r() * 0.45; g.fillStyle = "rgb(" + (128 * t | 0) + "," + (120 * t | 0) + "," + (108 * t | 0) + ")"; g.fillRect(x + 2, y + 2, 76, 28);
+      for (var i = 0; i < 40; i++) { g.fillStyle = "rgba(" + (r() < 0.5 ? "40,36,32," : "200,192,180,") + (0.06 + r() * 0.1) + ")"; g.fillRect(x + 2 + r() * 74, y + 2 + r() * 26, 1 + r() * 3, 1 + r() * 3); }
+      hg.fillStyle = "rgb(" + (170 + r() * 60 | 0) + ",0,0)"; hg.fillRect(x + 3, y + 3, 74, 26);
+    }
+    return c;
+  })();
+  var stoneT = tex(stoneC, true); stoneT.wrapS = stoneT.wrapT = THREE.RepeatWrapping; stoneT.repeat.set(4, 1);
+  var stoneMat = std({ map: stoneT, color: 0xffffff, roughness: 0.9, normalMap: normalFrom(stoneH, 3) }); stoneMat.normalMap.repeat.set(4, 1);
   var ironMat = std({ color: 0x141414, roughness: 0.5, metalness: 0.7 });
   var brassMat = std({ color: 0xb58a42, roughness: 0.32, metalness: 0.9 });
-  var roofMat = std({ color: 0x1c2a25, roughness: 0.45, metalness: 0.55 });
+  // the lantern's roof: copper gone to verdigris, standing seams, darker in the laps where the rain runs
+  var roofT = tex((function () {
+    var c = mkCanvas(512, 256), g = c.getContext("2d"), r = rnd(51); g.fillStyle = "#3f6e60"; g.fillRect(0, 0, 512, 256);
+    for (var i = 0; i < 500; i++) { g.fillStyle = "rgba(" + (r() < 0.5 ? "30,60,50," : "120,170,150,") + (0.05 + r() * 0.12) + ")"; g.beginPath(); g.arc(r() * 512, r() * 256, 2 + r() * 14, 0, PI * 2); g.fill(); }
+    for (i = 0; i < 70; i++) { var x = r() * 512, gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "rgba(20,40,34,0)"); gr.addColorStop(1, "rgba(20,40,34,.35)"); g.fillStyle = gr; g.fillRect(x, 0, 1 + r() * 4, 256); }
+    for (var sx = 0; sx < 512; sx += 32) { g.fillStyle = "rgba(10,24,20,.7)"; g.fillRect(sx, 0, 3, 256); g.fillStyle = "rgba(160,200,180,.35)"; g.fillRect(sx + 3, 0, 2, 256); }
+    for (i = 0; i < 12; i++) { g.fillStyle = "rgba(150,90,50,.35)"; g.fillRect(r() * 512, r() * 256, 4 + r() * 10, 3 + r() * 6); }
+    return c;
+  })(), true); roofT.wrapS = roofT.wrapT = THREE.RepeatWrapping;
+  var roofMat = std({ map: roofT, color: 0xffffff, roughness: 0.55, metalness: 0.35 });
   var lacquer = std({ color: 0x7a1d10, roughness: 0.45, metalness: 0.1 });
 
   var BASE = 2.4, TOP = 16.2;
@@ -162,7 +262,15 @@ export function mountLighthouse(THREE, canvas, opts) {
   var glass = cyl(1.26, 1.26, LH - 0.4, 32, glassMat, 0, LR + 0.4 + (LH - 0.4) / 2, 0, null, true); glass.renderOrder = 2;
   for (ci = 0; ci < 10; ci++) { a = ci / 10 * PI * 2; var mu = mesh(geo(new THREE.BoxGeometry(0.06, LH - 0.4, 0.06)), brassMat, Math.sin(a) * 1.27, LR + 0.4 + (LH - 0.4) / 2, Math.cos(a) * 1.27); mu.rotation.y = a; }
   var ring = mesh(geo(new THREE.TorusGeometry(1.27, 0.04, 6, 48)), brassMat, 0, LR + 1.05, 0); ring.rotation.x = PI / 2;
-  var lens = cyl(0.42, 0.42, 1.1, 24, keep(new THREE.MeshStandardMaterial({ color: 0x6a5a40, roughness: 0.1, metalness: 0.4, emissive: 0xffc070, emissiveIntensity: 0 })), 0, LAMP.y, 0);
+  // the great lens: a Fresnel beehive of glass prism rings in a brass cage, a bull's-eye drum at its middle
+  var lensMat = keep(new THREE.MeshStandardMaterial({ color: 0xbcd6d0, roughness: 0.04, metalness: 0.85, transparent: true, opacity: 0.78, emissive: 0xffc070, emissiveIntensity: 0 }));
+  var lens = cyl(0.52, 0.52, 0.34, 32, lensMat, 0, LAMP.y, 0);
+  for (var li = 1; li <= 6; li++) [-1, 1].forEach(function (sd) {
+    var ry = sd * (0.17 + li * 0.085), rr2 = 0.53 - li * li * 0.0095, rg = mesh(geo(new THREE.TorusGeometry(rr2, 0.034, 6, 40)), lensMat, 0, LAMP.y + ry, 0); rg.rotation.x = PI / 2;
+  });
+  for (li = 0; li < 8; li++) { var la = li / 8 * PI * 2; cyl(0.016, 0.016, 1.3, 5, brassMat, Math.sin(la) * 0.56, LAMP.y, Math.cos(la) * 0.56); }
+  [-0.68, 0.68].forEach(function (dy) { var bp = mesh(geo(new THREE.TorusGeometry(0.5, 0.035, 6, 32)), brassMat, 0, LAMP.y + dy, 0); bp.rotation.x = PI / 2; });
+  cyl(0.18, 0.3, 0.5, 16, brassMat, 0, LAMP.y - 0.95, 0);   // the pedestal
   var coreMat = hot(0xffd08a, 0.2), core = mesh(geo(new THREE.SphereGeometry(0.26, 20, 14)), coreMat, 0, LAMP.y, 0);
   var RT0 = LR + LH;
   lathe([[2.15, 0.32], [2.0, 0.12], [1.62, 0.3], [1.1, 0.82], [0.55, 1.32], [0.16, 1.68], [0.0, 1.74]], 48, roofMat, 0, RT0, 0);
@@ -173,16 +281,52 @@ export function mountLighthouse(THREE, canvas, opts) {
 
   // the keeper's house on the rocks beside the tower: whitewashed, a dark tiled roof, one window toward us
   var house = new THREE.Group(); house.position.set(-5.6, 2.1, 1.2); house.rotation.y = 0.35; scene.add(house);
-  var wall = std({ color: 0xbdb3a2, roughness: 0.9 });
+  // whitewash over rubble stone: the lime worn through low down and at the corners, rain streaks under the eaves
+  var wallC = (function () {
+    var W = 512, H = 320, c = mkCanvas(W, H), g = c.getContext("2d"), r = rnd(23); g.fillStyle = "#d9d2c4"; g.fillRect(0, 0, W, H);
+    for (var i = 0; i < 900; i++) { g.fillStyle = "rgba(" + (r() < 0.5 ? "120,108,92," : "255,252,244,") + (0.03 + r() * 0.06) + ")"; g.fillRect(r() * W, r() * H, 2 + r() * 14, 1 + r() * 6); }
+    for (i = 0; i < 140; i++) { var x = r() * W, y = H * (0.62 + r() * 0.38) - (x < 40 || x > W - 40 ? r() * H * 0.5 : 0), w = 10 + r() * 22, h = 7 + r() * 10, t = 0.6 + r() * 0.4;
+      g.fillStyle = "rgb(" + (116 * t | 0) + "," + (106 * t | 0) + "," + (94 * t | 0) + ")"; g.beginPath(); g.ellipse(x, y, w / 2, h / 2, r() * 0.4, 0, PI * 2); g.fill(); g.strokeStyle = "rgba(60,52,44,.5)"; g.lineWidth = 1; g.stroke(); }
+    for (i = 0; i < 26; i++) { var sx = r() * W, gr = g.createLinearGradient(0, 0, 0, H * (0.3 + r() * 0.4)); gr.addColorStop(0, "rgba(70,62,50,.3)"); gr.addColorStop(1, "rgba(70,62,50,0)"); g.fillStyle = gr; g.fillRect(sx, 0, 2 + r() * 6, H); }
+    var lg = g.createLinearGradient(0, H * 0.8, 0, H); lg.addColorStop(0, "rgba(60,70,50,0)"); lg.addColorStop(1, "rgba(60,70,50,.45)"); g.fillStyle = lg; g.fillRect(0, 0, W, H);
+    return c;
+  })();
+  var wall = std({ map: tex(wallC, true), roughness: 0.92 });
   mesh(geo(new THREE.BoxGeometry(4.2, 2.6, 3.0)), wall, 0, 1.3, 0, house);
-  var rg = new THREE.BufferGeometry();
-  rg.setAttribute("position", new THREE.Float32BufferAttribute([-2.5, 2.5, 1.85, 2.5, 2.5, 1.85, 2.5, 4.0, 0, -2.5, 2.5, 1.85, 2.5, 4.0, 0, -2.5, 4.0, 0, -2.5, 2.5, -1.85, -2.5, 4.0, 0, 2.5, 4.0, 0, -2.5, 2.5, -1.85, 2.5, 4.0, 0, 2.5, 2.5, -1.85], 3)); rg.computeVertexNormals(); geo(rg);
-  var roof = new THREE.Mesh(rg, keep(new THREE.MeshStandardMaterial({ color: 0x1a1714, roughness: 0.7, side: THREE.DoubleSide }))); house.add(roof);
-  var gable = new THREE.BufferGeometry(); gable.setAttribute("position", new THREE.Float32BufferAttribute([-2.1, 2.6, 0, 2.1, 2.6, 0, 0, 3.9, 0], 3)); gable.computeVertexNormals(); geo(gable);
+  mesh(geo(new THREE.BoxGeometry(4.5, 0.35, 3.3)), stoneMat, 0, 0.1, 0, house);   // the stone footing
+  // clay tiles in rows, each course lapping the one below, on two slabs from the eaves to the ridge
+  var tileH = mkCanvas(256, 256), tileC = (function () {
+    var c = mkCanvas(256, 256), g = c.getContext("2d"), hg = tileH.getContext("2d"), r = rnd(29); g.fillStyle = "#2a201c"; g.fillRect(0, 0, 256, 256); hg.fillStyle = "#000"; hg.fillRect(0, 0, 256, 256);
+    for (var y = 0, row = 0; y < 256; y += 32, row++) for (var x = -(row % 2) * 16; x < 256; x += 32) {
+      var t = 0.7 + r() * 0.5, gr = g.createLinearGradient(0, y, 0, y + 32); gr.addColorStop(0, "rgb(" + (60 * t | 0) + "," + (52 * t | 0) + "," + (48 * t | 0) + ")"); gr.addColorStop(1, "rgb(" + (104 * t | 0) + "," + (88 * t | 0) + "," + (78 * t | 0) + ")");
+      g.fillStyle = gr; g.beginPath(); g.moveTo(x + 1, y); g.lineTo(x + 31, y); g.lineTo(x + 31, y + 26); g.quadraticCurveTo(x + 16, y + 34, x + 1, y + 26); g.closePath(); g.fill();
+      var hgr = hg.createLinearGradient(0, y, 0, y + 32); hgr.addColorStop(0, "#303030"); hgr.addColorStop(1, "#f0f0f0"); hg.fillStyle = hgr; hg.fillRect(x + 1, y, 30, 30);
+      if (r() < 0.12) { g.fillStyle = "rgba(120,140,70,.35)"; g.fillRect(x + 4, y + 14, 14, 10); }
+    }
+    return c;
+  })();
+  var tileT = tex(tileC, true); tileT.wrapS = tileT.wrapT = THREE.RepeatWrapping; tileT.repeat.set(7, 4);
+  var tileN = normalFrom(tileH, 3.2); tileN.repeat.set(7, 4);
+  var roofM = keep(new THREE.MeshStandardMaterial({ map: tileT, normalMap: tileN, roughness: 0.62 }));
+  [1, -1].forEach(function (sd) { var sl = mesh(geo(new THREE.BoxGeometry(5.0, 0.12, 2.46)), roofM, 0, 3.27, sd * 0.94, house); sl.rotation.x = sd * 0.68; });
+  mesh(geo(new THREE.CylinderGeometry(0.13, 0.13, 5.05, 10).rotateZ(PI / 2)), roofM, 0, 4.02, 0, house);   // the ridge
+  var roof = { material: roofM };
+  var gable = new THREE.BufferGeometry(); gable.setAttribute("position", new THREE.Float32BufferAttribute([-2.1, 2.6, 0, 2.1, 2.6, 0, 0, 3.9, 0], 3)); gable.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0.8, 1, 0.8, 0.5, 1], 2)); gable.computeVertexNormals(); geo(gable);
   [1.5, -1.5].forEach(function (z) { var gm = new THREE.Mesh(gable, wall); gm.position.z = z; if (z < 0) gm.rotation.y = PI; house.add(gm); });
-  var winMat = hot(0xffa850, 0.05), win = mesh(geo(new THREE.PlaneGeometry(0.8, 0.9)), winMat, 0.6, 1.45, 1.505, house);
-  mesh(geo(new THREE.BoxGeometry(0.05, 0.9, 0.02)), ironMat, 0.6, 1.45, 1.52, house); mesh(geo(new THREE.BoxGeometry(0.8, 0.05, 0.02)), ironMat, 0.6, 1.45, 1.52, house);
-  mesh(geo(new THREE.PlaneGeometry(0.85, 1.7)), lacquer, -1.0, 0.85, 1.505, house);
+  // the chimney, its stone cap and a pot
+  mesh(geo(new THREE.BoxGeometry(0.55, 1.6, 0.55)), stoneMat, 1.35, 3.7, -0.5, house);
+  mesh(geo(new THREE.BoxGeometry(0.7, 0.1, 0.7)), stoneMat, 1.35, 4.55, -0.5, house);
+  cyl(0.12, 0.14, 0.35, 10, keep(new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 0.8 })), 1.35, 4.77, -0.5, house);
+  // the window's frame, sill and shutters; the door's frame and step
+  var frameM = keep(new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.7 })), shutM = keep(new THREE.MeshStandardMaterial({ color: 0x2c4a46, roughness: 0.75 }));
+  mesh(geo(new THREE.BoxGeometry(1.0, 1.1, 0.06)), frameM, 0.6, 1.45, 1.5, house);
+  mesh(geo(new THREE.BoxGeometry(1.1, 0.09, 0.22)), stoneMat, 0.6, 0.86, 1.56, house);
+  [-1, 1].forEach(function (sd) { var sh = mesh(geo(new THREE.BoxGeometry(0.46, 1.0, 0.04)), shutM, 0.6 + sd * 0.74, 1.45, 1.53, house); sh.rotation.y = sd * 0.2; for (var k = 0; k < 6; k++) mesh(geo(new THREE.BoxGeometry(0.4, 0.03, 0.02)), shutM, 0.6 + sd * 0.74, 1.08 + k * 0.15, 1.56, house); });
+  mesh(geo(new THREE.BoxGeometry(1.05, 1.9, 0.06)), frameM, -1.0, 0.95, 1.5, house);
+  mesh(geo(new THREE.BoxGeometry(1.2, 0.14, 0.4)), stoneMat, -1.0, 0.07, 1.7, house);
+  var winMat = hot(0xffa850, 0.05), win = mesh(geo(new THREE.PlaneGeometry(0.8, 0.9)), winMat, 0.6, 1.45, 1.535, house);
+  mesh(geo(new THREE.BoxGeometry(0.05, 0.9, 0.02)), frameM, 0.6, 1.45, 1.545, house); mesh(geo(new THREE.BoxGeometry(0.8, 0.05, 0.02)), frameM, 0.6, 1.45, 1.545, house);
+  mesh(geo(new THREE.PlaneGeometry(0.85, 1.7)), lacquer, -1.0, 0.87, 1.535, house);
   var winLight = new THREE.PointLight(0xffa050, 0, 12, 2); winLight.position.set(0.6, 1.45, 2.2); house.add(winLight);
 
   /* ================= the three signers' lamps on the gallery ================= */
@@ -222,20 +366,59 @@ export function mountLighthouse(THREE, canvas, opts) {
   var ship = new THREE.Group(); ship.visible = false; scene.add(ship);
   var junkT = new THREE.Group(); ship.add(junkT);
   (function () {
-    var hullMat = std({ color: 0x1a120d, roughness: 0.8 }), sailMat = keep(new THREE.MeshStandardMaterial({ color: 0x5a2014, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x2a0a04, emissiveIntensity: 0.4 }));
+    // tarred hull planking, each strake its own shade, black seams
+    var hullT = tex((function () {
+      var c = mkCanvas(512, 256), g = c.getContext("2d"), r = rnd(41); g.fillStyle = "#1a120c"; g.fillRect(0, 0, 512, 256);
+      for (var y = 0; y < 256; y += 38) { var t = 0.7 + r() * 0.5; g.fillStyle = "rgb(" + (82 * t | 0) + "," + (58 * t | 0) + "," + (38 * t | 0) + ")"; g.fillRect(0, y + 2, 512, 35);
+        for (var i = 0; i < 30; i++) { g.fillStyle = "rgba(" + (r() < 0.5 ? "20,12,6," : "150,110,70,") + (0.08 + r() * 0.12) + ")"; g.fillRect(r() * 512, y + 3 + r() * 32, 30 + r() * 140, 1 + r() * 2); }
+        for (var bx = r() * 120; bx < 512; bx += 120 + r() * 120) { g.fillStyle = "#120b06"; g.fillRect(bx, y + 2, 2, 35); g.fillStyle = "#2a2a2a"; g.fillRect(bx + 5, y + 10, 3, 3); g.fillRect(bx + 5, y + 26, 3, 3); }
+      }
+      return c;
+    })(), true); hullT.wrapS = hullT.wrapT = THREE.RepeatWrapping; hullT.repeat.set(0.25, 0.5);
+    var hullMat = std({ map: hullT, roughness: 0.78 });
+    // a battened sail of tanned cloth: vertical cloths, patches, a bamboo batten across each panel
+    var sailT = tex((function () {
+      var c = mkCanvas(256, 256), g = c.getContext("2d"), r = rnd(43); g.fillStyle = "#8a3a1e"; g.fillRect(0, 0, 256, 256);
+      for (var x = 0; x < 256; x += 64) { var t = 0.82 + r() * 0.3; g.fillStyle = "rgba(" + (150 * t | 0) + "," + (66 * t | 0) + "," + (34 * t | 0) + ",.55)"; g.fillRect(x, 0, 62, 256); g.fillStyle = "rgba(40,14,6,.35)"; g.fillRect(x + 62, 0, 2, 256); }
+      for (var i = 0; i < 6; i++) { var px = r() * 220, py = 30 + r() * 180; g.fillStyle = "rgba(" + (r() < 0.5 ? "110,46,22," : "170,90,50,") + ".5)"; g.fillRect(px, py, 20 + r() * 26, 16 + r() * 20); }
+      for (i = 0; i < 400; i++) { g.fillStyle = "rgba(" + (r() < 0.5 ? "40,14,6," : "200,120,80,") + (0.04 + r() * 0.06) + ")"; g.fillRect(r() * 256, r() * 256, 1 + r() * 4, 1 + r() * 8); }
+      g.fillStyle = "#3a2410"; g.fillRect(0, 0, 256, 7); g.fillStyle = "rgba(210,170,110,.35)"; g.fillRect(0, 1, 256, 2);
+      var sg = g.createLinearGradient(0, 7, 0, 40); sg.addColorStop(0, "rgba(30,10,4,.35)"); sg.addColorStop(1, "rgba(30,10,4,0)"); g.fillStyle = sg; g.fillRect(0, 7, 256, 33);
+      return c;
+    })(), true); sailT.wrapS = sailT.wrapT = THREE.RepeatWrapping; sailT.repeat.set(0.5, 0.8);
+    var sailMat = keep(new THREE.MeshStandardMaterial({ map: sailT, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x2a0a04, emissiveIntensity: 0.4 }));
+    var paintR = std({ color: 0x8a1e10, roughness: 0.5 }), paintW = std({ color: 0xe8e0cc, roughness: 0.6 }), paintK = std({ color: 0x0c0a08, roughness: 0.4 }), ropeM = std({ color: 0x2a2018, roughness: 0.9 });
     var sh = new THREE.Shape(); sh.moveTo(-7.4, 2.6); sh.lineTo(-6.4, 0.7); sh.lineTo(-4, 0); sh.lineTo(4.2, 0); sh.lineTo(6.6, 1.1); sh.lineTo(7.2, 1.9); sh.lineTo(6.9, 2.1); sh.lineTo(-6.8, 2.3); sh.lineTo(-7.4, 3.2); sh.lineTo(-7.6, 3.1); sh.closePath();
     var hg = geo(new THREE.ExtrudeGeometry(sh, { depth: 3.0, bevelEnabled: false })); hg.translate(0, 0, -1.5);
     mesh(hg, hullMat, 0, -0.4, 0, junkT);
-    [[-3.2, 9.5, 0.9], [0.6, 12.5, 1.2], [4.4, 8, 0.75]].forEach(function (m) {
-      cyl(0.08, 0.12, m[1], 6, hullMat, m[0], m[1] / 2 + 1, 0, junkT);
+    // the painted rail along the sheer, the bow's eyes, the stern castle
+    var rl = mesh(geo(new THREE.BoxGeometry(13.8, 0.26, 3.08)), paintR, 0.05, 1.83, 0, junkT); rl.rotation.z = -0.0145;
+    [-1, 1].forEach(function (sd) { var e1 = mesh(geo(new THREE.CircleGeometry(0.32, 20)), paintW, 6.0, 1.05, sd * 1.52, junkT); e1.rotation.y = sd > 0 ? 0 : PI; var e2 = mesh(geo(new THREE.CircleGeometry(0.17, 16)), paintK, 6.05, 1.05, sd * 1.53, junkT); e2.rotation.y = sd > 0 ? 0 : PI; });
+    var castle = mesh(geo(new THREE.BoxGeometry(2.6, 1.3, 2.7)), hullMat, -5.6, 2.55, 0, junkT);
+    mesh(geo(new THREE.BoxGeometry(3.0, 0.14, 3.0)), paintR, -5.6, 3.25, 0, junkT);
+    [-1, 1].forEach(function (sd) { for (var k = 0; k < 3; k++) mesh(geo(new THREE.PlaneGeometry(0.4, 0.45)), paintK, -6.5 + k * 0.8, 2.6, sd * 1.36, junkT).rotation.y = sd > 0 ? 0 : PI; });
+    // stanchions and a rail round the waist
+    for (var rx = -4.2; rx <= 6.2; rx += 0.7) [-1, 1].forEach(function (sd) { cyl(0.03, 0.03, 0.6, 5, ropeM, rx, 2.25 - rx * 0.012, sd * 1.45, junkT); });
+    [-1, 1].forEach(function (sd) { var rr3 = mesh(geo(new THREE.CylinderGeometry(0.035, 0.035, 10.6, 5).rotateZ(PI / 2)), ropeM, 1.0, 2.54 - 0.012, sd * 1.45, junkT); rr3.rotation.y = 0; });
+    var masts = [[-3.2, 9.5, 0.9], [0.6, 12.5, 1.2], [4.4, 8, 0.75]];
+    masts.forEach(function (m) {
+      cyl(0.09, 0.14, m[1], 8, hullMat, m[0], m[1] / 2 + 1, 0, junkT);
       var s = new THREE.Shape(), w = 4.4 * m[2], h = m[1] * 0.78; s.moveTo(-w * 0.15, 0); s.lineTo(w * 0.85, 0); s.quadraticCurveTo(w * 1.05, h * 0.55, w * 0.7, h); s.lineTo(-w * 0.05, h * 0.92); s.closePath();
-      var sm = mesh(geo(new THREE.ShapeGeometry(s, 8)), sailMat, m[0] - w * 0.2, 2.2, 0.15, junkT); sm.rotation.y = 0.25;
+      var sm = mesh(geo(new THREE.ShapeGeometry(s, 12)), sailMat, m[0] - w * 0.2, 2.2, 0.15, junkT); sm.rotation.y = 0.25;
+      // battens: a pole across the sail at every panel, proud of the cloth on both faces
+      for (var by = 0.96; by < h * 0.92; by += 0.96) { var f = by / h, x0 = -w * 0.15 + (-w * 0.05 + w * 0.15) * f, x1 = w * 0.85 + (w * 0.92 - w * 0.85) * Math.sin(f * PI * 0.9);
+        var bt = mesh(geo(new THREE.CylinderGeometry(0.035, 0.035, x1 - x0, 5).rotateZ(PI / 2)), ropeM, 0, 0, 0, sm); bt.position.set((x0 + x1) / 2, by, 0); }
+      // halyard and sheets
+      var top = V3(m[0], m[1] + 0.9, 0);
+      [[m[0] + w * 0.6, 2.2, 1.2], [m[0] - w * 0.5, 2.3, -1.2]].forEach(function (q) { var A = top, B = V3(q[0], q[1], q[2]), d = B.clone().sub(A), L2 = d.length(); var ln = mesh(geo(new THREE.CylinderGeometry(0.015, 0.015, L2, 3)), ropeM, (A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2, junkT); ln.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); });
     });
+    // the rudder astern
+    mesh(geo(new THREE.BoxGeometry(0.9, 2.4, 0.16)), hullMat, -7.6, 1.2, 0, junkT);
     [[-6.6, 3.6], [6.6, 2.6]].forEach(function (p) { mesh(geo(new THREE.SphereGeometry(0.22, 10, 8)), hot(0xff7a30, 4), p[0], p[1], 1.0, junkT); });
   })();
   // Check's lookout: the fleet riding at anchor in the harbour, each with its lanterns lit
   var LOOK = o.mode === "lookout", FLEET = [];
-  if (LOOK) [[-34, -70, 0.5], [34, -100, -0.6], [-84, -146, 0.9], [72, -168, 2.6], [-6, -214, -0.2], [128, -236, 0.3], [-150, -258, 1.2], [44, -300, 2.2]].forEach(function (a, i) {
+  if (LOOK) [[58, -66, 0.5], [22, -112, -0.6], [-84, -146, 0.9], [72, -168, 2.6], [-6, -214, -0.2], [128, -236, 0.3], [-150, -258, 1.2], [44, -300, 2.2]].forEach(function (a, i) {
     var j = junkT.clone(); j.position.set(a[0], 0, a[1]); j.rotation.y = a[2]; j.scale.setScalar(1.3); scene.add(j); FLEET.push({ g: j, ph: i * 1.7, y: a[2] });
   });
   var shipLight = new THREE.PointLight(0xff8a40, 0, 30, 2); shipLight.position.set(0, 4, 2); ship.add(shipLight);
@@ -384,7 +567,8 @@ export function mountLighthouse(THREE, canvas, opts) {
   ];
   // the lookout has one view: from the gallery, out over the anchored fleet, with the beam passing overhead
   if (LOOK) {
-    PAGES = [{ p: [3.4, 19.6, 4.6], l: [6, 3, -120], f: 46, s: 0.12, v: -0.06 }];
+    // the lantern stands behind the camera, so the copy column looks over open water, not over the roof and the lens
+    PAGES = [{ p: [2.9, 19.6, -1.2], l: [10, 3, -120], f: 46, s: 0.12, v: -0.06 }];
     PORT = [{ p: [3.4, 21, 9], l: [2, 4, -120], f: 66, s: 0, v: 0.44 }];
   }
   var size = { w: 1, h: 1 }, portrait = false, mouse = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -433,16 +617,18 @@ export function mountLighthouse(THREE, canvas, opts) {
     var gT = Math.max(ACT.glowT * 0.35, ACT.beamT);
     ACT.glow = damp(ACT.glow, gT, 1.6, dt); ACT.beam = damp(ACT.beam, ACT.beamT, 0.9, dt);
     var g = ACT.glow;
-    coreMat.color.setHex(0xffd08a).multiplyScalar(0.2 + g * 12); glassMat.emissiveIntensity = g * 0.9; lens.material.emissiveIntensity = g * 1.8;
+    var nt = 1 - DN.k;   // by day the lamp is out and the beam does not turn: a lighthouse rests in sunlight
+    g *= nt;
+    coreMat.color.setHex(0xffd08a).multiplyScalar(0.2 * nt + g * 12); glassMat.emissiveIntensity = g * 0.9; lens.material.emissiveIntensity = g * 1.8;
     mainLight.intensity = g * 22;
     // the beam turns: it gathers speed as it comes up
     ACT.spin = damp(ACT.spin, ACT.beamT ? (LOOK ? 0.3 : 0.42) : 0, 0.6, dt); ACT.ang += ACT.spin * dt;
-    beamG.rotation.y = ACT.ang; beamMat.uniforms.uI.value = ACT.beam * 1.6; beamG.visible = ACT.beam > 0.002;
-    seaMat.uniforms.uBeam.value = ACT.beam; seaMat.uniforms.uBeamDir.value.set(Math.cos(ACT.ang), -Math.sin(ACT.ang));
+    beamG.rotation.y = ACT.ang; beamMat.uniforms.uI.value = ACT.beam * 1.6 * nt; beamG.visible = ACT.beam * nt > 0.002;
+    seaMat.uniforms.uBeam.value = ACT.beam * nt; seaMat.uniforms.uBeamDir.value.set(Math.cos(ACT.ang), -Math.sin(ACT.ang));
     // when a beam swings toward the camera, the lamp flares
     _v.set(camera.position.x - LAMP.x, 0, camera.position.z - LAMP.z).normalize();
     var face = Math.abs(Math.cos(ACT.ang) * _v.x - Math.sin(ACT.ang) * _v.z);
-    flare.scale.setScalar(0.001 + g * 1.4 + ACT.beam * Math.pow(face, 40) * 10); flare.material.opacity = Math.min(1, g * 0.55 + ACT.beam * Math.pow(face, 40) * 0.8);
+    flare.scale.setScalar(0.001 + g * 1.4 + ACT.beam * nt * Math.pow(face, 40) * 10); flare.material.opacity = Math.min(1, g * 0.55 + ACT.beam * nt * Math.pow(face, 40) * 0.8); flare.visible = nt > 0.01;
     // the junk
     if (SHIP.t0) {
       var st = (now - SHIP.t0) / 1000 / SHIP.dur; if (reduce) st = 0.45;
