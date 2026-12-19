@@ -444,5 +444,7 @@ export function startStage() {
   if (typeof dayNight === "function") dayNight(); // the sun and moon switch in the top bar
 })();
 
-  return function () { __cleanup(); delete window.__stage; delete window.__deckMark; };
+  // the top bar and the rail live on <body>, outside the page React removes: take them away too, or they stay over the
+  // next page after an in-app move (the back button, a client-side link)
+  return function () { __cleanup(); document.querySelectorAll("body > .deck-top, body > .deck-rail").forEach(function (n) { n.remove(); }); delete window.__stage; delete window.__deckMark; };
 }
