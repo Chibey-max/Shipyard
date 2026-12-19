@@ -383,7 +383,9 @@ export function VerifyFlow({ app, min, returnTo }: VerifyProps) {
       <div className="vr-side min-w-0">
         <div className="vr-intro">
           <p className="dd-sub">
-            Your ME ID lives on ME Hub, where Solidity contracts cannot read it. Verify checks it, two of three independent signers each light their lamp for it, and the proof goes into the <code className="ident">MeIdRegistry</code> on ME testnet for 30 days.
+            <span className="dd-ink">
+              Your ME ID lives on ME Hub, where Solidity contracts cannot read it. Verify checks it, two of three independent signers each light their lamp for it, and the proof goes into the <code className="ident">MeIdRegistry</code> on ME testnet for 30 days.
+            </span>
           </p>
           <div role="group" aria-label="View" className="vr-views">
             {(["user", "dev"] as const).map((v) => (
