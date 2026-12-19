@@ -446,11 +446,30 @@
   }
 }
 
-/* Theme switch crossfade (View Transitions where supported) */
+/* Theme switch: the new theme opens as a circle from the switch that was tapped (lib/theme.ts sets the centre and
+   radius), like first light or lamplight spreading across the page. Other view transitions keep the crossfade. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.32s;
   animation-timing-function: var(--ease-out);
+}
+html[data-theme-turn]::view-transition-old(root) {
+  animation: none;
+}
+html[data-theme-turn]::view-transition-new(root) {
+  animation: theme-turn 0.78s cubic-bezier(0.65, 0, 0.35, 1) both;
+  mix-blend-mode: normal;
+}
+html[data-theme-turn]::view-transition-group(root) {
+  animation-duration: 0.78s;
+}
+@keyframes theme-turn {
+  from {
+    clip-path: circle(0 at var(--tt-x, 50%) var(--tt-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--tt-r, 150vmax) at var(--tt-x, 50%) var(--tt-y, 50%));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
