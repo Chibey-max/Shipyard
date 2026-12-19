@@ -79,7 +79,7 @@ export function mountJunk(THREE, canvas, opts) {
   // the target and the scene fades to it. At night a moon hangs up and to the left of the gate in a starry blue sky; by day
   // the sun is high and to the right, out of the picture, so only its light comes in. SUND always points at whichever is
   // up, so everything that followed the old sun (haze, smoke, sails, the water's highlight, the mountains) follows it.
-  var MOOND = V3(-0.3, 0.2, -1).normalize(), DAYD = V3(0.86, 0.5, -0.55).normalize();
+  var MOOND = V3(-0.3, 0.2, -1).normalize(), DAYD = V3(0.42, 0.82, -0.38).normalize();
   // seen from inside the yard (before the gate) both stand in the moon gate: the sun a little above its middle, so its
   // light beams in through it; the moon higher and to the left, at an angle
   var HERO_SUN = V3(-0.09, 0.168, -1).normalize(), HERO_MOON = V3(0.07, 0.17, -1).normalize(), CEL = { k: -1, hk: -1 }, _c1 = V3(0, 0, 0), _c2 = V3(0, 0, 0);
@@ -119,7 +119,7 @@ export function mountJunk(THREE, canvas, opts) {
     "  vec3 night = mix(col, moon, mdisc) + vec3(0.25,0.33,0.6)*exp(-max(r - Rm, 0.)*0.11)*(1. - mdisc)*0.55;",
     // the sun by day: off the screen from every station, so mostly its glow
     "  float Rs = 6.0, sdisc = 1. - smoothstep(Rs - 0.2, Rs + 0.2, r);",
-    "  vec3 day = mix(col, vec3(1.0,0.96,0.86)*6.0, sdisc) + vec3(1.0,0.86,0.62)*(exp(-max(r - Rs, 0.)*0.06)*0.55 + exp(-max(r - Rs, 0.)*0.45)*0.9)*(1. - sdisc);",
+    "  vec3 day = mix(col, vec3(1.0,0.96,0.86)*3.2, sdisc) + vec3(1.0,0.88,0.66)*(exp(-max(r - Rs, 0.)*0.08)*0.25 + exp(-max(r - Rs, 0.)*0.5)*0.45)*(1. - sdisc);",
     "  col = mix(night, day, uDay); }",
     " return col; }",
   ].join("\n") + "\n";
@@ -1763,7 +1763,7 @@ export function mountJunk(THREE, canvas, opts) {
     back.position.copy(SUND).multiplyScalar(60).add(V3(0, 4, 0));
     var dIn = DN.k * (1 - hk);   // daylight seen from inside the yard
     hemi.intensity = (1.1 + 0.3 * DN.k) * (1 - 0.6 * dIn); cool.intensity = (0.75 - 0.1 * DN.k) * (1 - 0.8 * dIn);
-    compMat.uniforms.uBloom.value = 0.36 - 0.2 * DN.k + 0.08 * dIn; CEL.rays = 0.55 - 0.35 * DN.k + 0.7 * dIn;
+    compMat.uniforms.uBloom.value = 0.36 - 0.26 * DN.k + 0.08 * dIn; brightMat.uniforms.uThr.value = 2.0 + 2.5 * DN.k * (1 - dIn); CEL.rays = 0.55 - 0.35 * DN.k + 0.7 * dIn;
     DNV.spill = (0.32 + 0.2 * DN.k) * (1 - 0.55 * dIn); mixHex(spill.color, 0x5a78c8, dIn > 0.5 ? 0xffc890 : 0xffe8cc, DN.k);
     renderer.toneMappingExposure = 1.0 + 0.06 * DN.k - 0.06 * dIn;
   }
