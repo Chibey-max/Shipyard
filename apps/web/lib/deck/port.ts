@@ -34,7 +34,7 @@ export function buildPort(K) {
       g.fillRect(x + 1, y + 1, cw - 2, ch - 2);
     }
   }
-  var brickTex = tex(512, 512, function (g, w, h) { var r = rnd(11); g.fillStyle = "#2a201b"; g.fillRect(0, 0, w, h); bricks(g, w, h, 16, 44, r); grime(g, w, h, r, 60); }, true);
+  var brickTex = tex(512, 512, function (g, w, h) { var r = rnd(11); g.fillStyle = "#6e655a"; g.fillRect(0, 0, w, h); bricks(g, w, h, 16, 44, r); grime(g, w, h, r, 60); }, true);
   brickTex.repeat.set(0.25, 0.25);
 
   function arch(g, cx, top, w, h, fill) { var r0 = w / 2; g.beginPath(); g.moveTo(cx - r0, top + h); g.lineTo(cx - r0, top + r0); g.arc(cx, top + r0, r0, PI, 0); g.lineTo(cx + r0, top + h); g.closePath(); g.fillStyle = fill; g.fill(); }
@@ -42,7 +42,7 @@ export function buildPort(K) {
   function facade(kind) {
     var W = 1024, H = 512, cv = mkCanvas(W, H), g = cv.getContext("2d"), ev = mkCanvas(W, H), e = ev.getContext("2d"), r = rnd(kind ? 31 : 29);
     e.fillStyle = "#000"; e.fillRect(0, 0, W, H);
-    if (kind === 0) { g.fillStyle = "#281e19"; g.fillRect(0, 0, W, H); bricks(g, W, H, 9, 26, r); }
+    if (kind === 0) { g.fillStyle = "#7a7064"; g.fillRect(0, 0, W, H); bricks(g, W, H, 9, 26, r, 1.15); }
     else {
       g.fillStyle = "#b3a893"; g.fillRect(0, 0, W, H);
       for (var i = 0; i < 1200; i++) { var px = r() * W, py = r() * H, pr = 4 + r() * 34; g.fillStyle = "rgba(" + (r() < 0.6 ? "70,58,44," : "235,228,214,") + (0.03 + r() * 0.07) + ")"; tile9(W, H, px, py, pr, function (x, y) { g.beginPath(); g.arc(x, y, pr, 0, TAU); g.fill(); }); }
@@ -73,7 +73,8 @@ export function buildPort(K) {
     }
     grime(g, W, H, r, kind ? 90 : 60);
     var t1 = texOf(cv, true, true), t3 = texOf(ev, true, true); t1.repeat.set(1 / 16, 1 / 8); t3.repeat.set(1 / 16, 1 / 8);
-    return [t1, t3];
+    var tn = K.normalFrom ? K.normalFrom(cv, kind ? 1.4 : 2.4) : null; if (tn) { tn.wrapS = tn.wrapT = THREE.RepeatWrapping; tn.repeat.set(1 / 16, 1 / 8); }
+    return [t1, t3, tn];
   }
   var F0 = facade(0), F1 = facade(1);
   var limeTex = tex(256, 256, function (g, w, h) {
@@ -93,24 +94,57 @@ export function buildPort(K) {
   }, true);
   tileTex.repeat.set(0.5, 0.5);
   var slateTex = tex(256, 256, function (g, w, h) {
-    var r = rnd(43); g.fillStyle = "#121417"; g.fillRect(0, 0, w, h);
+    var r = rnd(43); g.fillStyle = "#1c1f23"; g.fillRect(0, 0, w, h);
     for (var y = 0, row = 0; y < h; y += 26, row++) for (var x = -(row % 2) * 20; x < w; x += 40) {
-      var t = 0.7 + r() * 0.5; g.fillStyle = "rgb(" + (50 * t | 0) + "," + (54 * t | 0) + "," + (60 * t | 0) + ")"; g.fillRect(x + 1, y + 1, 38, 24);
+      var t = 0.6 + r() * 0.7; g.fillStyle = "rgb(" + (66 * t | 0) + "," + (72 * t | 0) + "," + (80 * t | 0) + ")"; g.fillRect(x + 1, y + 1, 38, 24);
       g.fillStyle = "rgba(0,0,0,0.3)"; g.fillRect(x + 1, y + 20, 38, 5);
     }
     grime(g, w, h, r, 16);
   }, true);
   slateTex.repeat.set(0.5, 0.5);
   var groundTex = tex(512, 512, function (g, w, h) {
-    var r = rnd(47); g.fillStyle = "#29231d"; g.fillRect(0, 0, w, h);
+    var r = rnd(47); g.fillStyle = "#4a4036"; g.fillRect(0, 0, w, h);
     for (var i = 0; i < 2600; i++) {
       var t = 0.55 + r() * 0.6, x = r() * w, y = r() * h, a = 4 + r() * 4, b = 3 + r() * 3, an = r() * PI;
-      g.fillStyle = "rgb(" + (70 * t | 0) + "," + (62 * t | 0) + "," + (54 * t | 0) + ")";
+      g.fillStyle = "rgb(" + (118 * t | 0) + "," + (106 * t | 0) + "," + (92 * t | 0) + ")";
       tile9(w, h, x, y, a, function (px, py) { g.beginPath(); g.ellipse(px, py, a, b, an, 0, TAU); g.fill(); });
     }
     for (i = 0; i < 90; i++) { var bx = r() * w, by = r() * h, br = 10 + r() * 60; g.fillStyle = "rgba(" + (r() < 0.5 ? "18,14,10," : "84,70,50,") + (0.12 + r() * 0.2) + ")"; tile9(w, h, bx, by, br, function (px, py) { g.beginPath(); g.arc(px, py, br, 0, TAU); g.fill(); }); }
   }, true);
   groundTex.repeat.set(1 / 16, 1 / 16);
+  // a steamer's hull: riveted plates in staggered strakes, seams, rust weeping from the rivets, a scuffed waterline.
+  // Neutral grey so the paint colour tints it; plateH is the matching height map (seams low, rivet heads high).
+  var plateH = mkCanvas(512, 512), plateTex = tex(512, 512, function (g, w, h) {
+    var r = rnd(61), hg = plateH.getContext("2d"); g.fillStyle = "#b9b9bb"; g.fillRect(0, 0, w, h); hg.fillStyle = "#808080"; hg.fillRect(0, 0, w, h);
+    for (var y = 0, row = 0; y < h; y += 64, row++) for (var x = -(row % 2) * 96; x < w; x += 192) {
+      var t = 0.86 + r() * 0.2; g.fillStyle = "rgb(" + (185 * t | 0) + "," + (185 * t | 0) + "," + (188 * t | 0) + ")"; g.fillRect(x + 1, y + 1, 190, 62);
+      var lg = g.createLinearGradient(0, y, 0, y + 64); lg.addColorStop(0, "rgba(255,255,255,.07)"); lg.addColorStop(1, "rgba(0,0,0,.1)"); g.fillStyle = lg; g.fillRect(x + 1, y + 1, 190, 62);
+      g.fillStyle = "rgba(20,20,22,.55)"; g.fillRect(x, y, 192, 2); g.fillRect(x, y, 2, 64);
+      hg.fillStyle = "#3a3a3a"; hg.fillRect(x, y, 192, 2); hg.fillRect(x, y, 2, 64); hg.fillStyle = "#9a9a9a"; hg.fillRect(x + 2, y + 2, 188, 6);
+      for (var k = 6; k < 192; k += 12) { [y + 6, y + 58].forEach(function (yy) { g.fillStyle = "rgba(30,30,32,.5)"; g.fillRect(x + k, yy, 3, 3); hg.fillStyle = "#e0e0e0"; hg.fillRect(x + k, yy, 3, 3); }); }
+      for (k = 8; k < 64; k += 12) { g.fillStyle = "rgba(30,30,32,.5)"; g.fillRect(x + 6, y + k, 3, 3); hg.fillStyle = "#e0e0e0"; hg.fillRect(x + 6, y + k, 3, 3); }
+    }
+    for (var i = 0; i < 70; i++) {   // rust weeping down from seams and rivets
+      var rx = r() * w, ry = Math.floor(r() * 8) * 64 + 6, len = 20 + r() * 120, wd = 1.5 + r() * 5, gr = g.createLinearGradient(0, ry, 0, ry + len);
+      gr.addColorStop(0, "rgba(120,58,24," + (0.35 + r() * 0.35) + ")"); gr.addColorStop(1, "rgba(120,58,24,0)"); g.fillStyle = gr; g.fillRect(rx, ry, wd, len);
+    }
+    for (i = 0; i < 260; i++) { var bx = r() * w, by = r() * h, br = 3 + r() * 22; g.fillStyle = "rgba(" + (r() < 0.6 ? "30,28,26," : "235,232,225,") + (0.03 + r() * 0.06) + ")"; tile9(w, h, bx, by, br, function (px, py) { g.beginPath(); g.arc(px, py, br, 0, TAU); g.fill(); }); }
+  }, true);
+  plateTex.repeat.set(1 / 9, 1 / 9);
+  // the white superstructure: painted steel panels, a row of square windows with frames, a door now and then
+  var cabinTex = tex(512, 256, function (g, w, h) {
+    var r = rnd(67); g.fillStyle = "#e9e5dc"; g.fillRect(0, 0, w, h);
+    for (var x = 0; x < w; x += 64) { g.fillStyle = "rgba(60,50,40,.18)"; g.fillRect(x, 0, 2, h); }
+    g.fillStyle = "rgba(60,50,40,.25)"; g.fillRect(0, h - 10, w, 10); g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(0, 0, w, 4);
+    for (x = 0; x < w; x += 64) {
+      if (r() < 0.16) { g.fillStyle = "#8a7a62"; g.fillRect(x + 18, 70, 30, 176); g.fillStyle = "#5a4a36"; g.fillRect(x + 21, 74, 24, 168); g.fillStyle = "#c8a050"; g.fillRect(x + 40, 160, 3, 6); continue; }
+      g.fillStyle = "#6a5a46"; g.fillRect(x + 14, 64, 38, 64); g.fillStyle = "#1a2630"; g.fillRect(x + 18, 68, 30, 56);
+      var sk = g.createLinearGradient(0, 68, 0, 124); sk.addColorStop(0, "rgba(170,200,230,.55)"); sk.addColorStop(1, "rgba(40,60,80,.1)"); g.fillStyle = sk; g.fillRect(x + 18, 68, 30, 56);
+      g.fillStyle = "#6a5a46"; g.fillRect(x + 32, 68, 2, 56);
+    }
+    for (var i = 0; i < 40; i++) { var gx = r() * w, gy = 128 + r() * 60, gl = 20 + r() * 70, gg = g.createLinearGradient(0, gy, 0, gy + gl); gg.addColorStop(0, "rgba(110,70,40,.22)"); gg.addColorStop(1, "rgba(110,70,40,0)"); g.fillStyle = gg; g.fillRect(gx, gy, 2 + r() * 3, gl); }
+  }, true);
+  cabinTex.repeat.set(1 / 8, 1 / 2.6);
   var sailT = tex(256, 512, function (g, w, h) {
     var r = rnd(53); g.fillStyle = "#6a2412"; g.fillRect(0, 0, w, h);
     for (var i = 0; i < 260; i++) { g.fillStyle = "rgba(" + (r() < 0.5 ? "24,6,2," : "150,64,36,") + (0.05 + r() * 0.12) + ")"; g.fillRect(r() * w, r() * h, 10 + r() * 60, 4 + r() * 22); }
@@ -169,8 +203,8 @@ export function buildPort(K) {
   function M(o) { o.vertexColors = true; return keep(new THREE.MeshStandardMaterial(o)); }
   var mat = {
     brick: M({ map: brickTex, roughness: 0.92 }),
-    facade: M({ map: F0[0], emissiveMap: F0[1], emissive: 0xffa060, emissiveIntensity: 1.7, roughness: 0.9 }),
-    plaster: M({ map: F1[0], emissiveMap: F1[1], emissive: 0xffaa66, emissiveIntensity: 1.6, roughness: 0.95 }),
+    facade: M({ map: F0[0], emissiveMap: F0[1], emissive: 0xffa060, emissiveIntensity: 1.7, roughness: 0.9, normalMap: F0[2] || null }),
+    plaster: M({ map: F1[0], emissiveMap: F1[1], emissive: 0xffaa66, emissiveIntensity: 1.6, roughness: 0.95, normalMap: F1[2] || null }),
     lime: M({ map: limeTex, roughness: 0.95 }),
     tile: M({ map: tileTex, roughness: 0.62, side: THREE.DoubleSide }),
     slate: M({ map: slateTex, roughness: 0.6, side: THREE.DoubleSide }),
@@ -183,7 +217,10 @@ export function buildPort(K) {
     sail: M({ map: sailT, roughness: 0.9, side: THREE.DoubleSide }),
     canvas: M({ map: canvasT, roughness: 0.9, side: THREE.DoubleSide }),
     lamp: keep(new THREE.MeshBasicMaterial({ vertexColors: true })),
+    plate: M({ map: plateTex, roughness: 0.55, metalness: 0.25, side: THREE.DoubleSide }),
+    cabin: M({ map: cabinTex, roughness: 0.7 }),
   };
+  if (K.normalFrom) { var pn = K.normalFrom(plateH, 3.0); pn.wrapS = pn.wrapT = THREE.RepeatWrapping; pn.repeat.copy(plateTex.repeat); mat.plate.normalMap = pn; mat.plate.normalScale = new THREE.Vector2(1, 1); }
   // relief: roof tiles, slate, brick and timber catch the light instead of reading as flat paint
   if (K.normalFrom) [[mat.tile, tileTex, 3.2], [mat.slate, slateTex, 2.6], [mat.brick, brickTex, 2.2], [mat.wood, K.woodTex, 1.6]].forEach(function (q) {
     if (!q[1] || !q[1].image || !q[1].image.getContext) return;
@@ -278,7 +315,8 @@ export function buildPort(K) {
   /* ================= glows, light pools, smoke ================= */
   var GP = { P: [], C: [], S: [], B: [] };
   function gp(x, y, z, c, s, blink) { GP.P.push(x, y, z); GP.C.push(c[0], c[1], c[2]); GP.S.push(s); GP.B.push(blink || 0, R()); }
-  var POOL = Bk(keep(new THREE.MeshBasicMaterial({ map: K.glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })), port, true);
+  var poolMat = keep(new THREE.MeshBasicMaterial({ map: K.glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  var POOL = Bk(poolMat, port, true);
   function pool(x, y, z, s, c) { put(POOL, tp("quad", function () { return new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2); }), { x: x, y: y + 0.04, z: z, sx: s, sz: s, uv: "keep", c: c }); }
   var FOAM = Bk(keep(new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, vertexColors: true })), port, true);
   function foam(x, z, s) { put(FOAM, tp("quad", null), { x: x, y: 0.06, z: z, sx: s, sz: s, uv: "keep", ry: R() * TAU, c: [0.5, 0.42, 0.36] }); }
@@ -441,6 +479,7 @@ export function buildPort(K) {
   }
   var HULL = {
     junk: function () { return tp("hjunk", function () { return hullGeo(1, 1, 1, { f: function (t) { return 0.62 + 0.38 * Math.sin(PI * t); }, sheer: function (t) { return 0.9 * Math.pow(1 - t, 2.5) + 0.35 * Math.pow(t, 3); }, rocker: function (t) { return 0.35 * Math.pow(Math.abs(t - 0.5) * 2, 3); } }); }); },
+    steamOpen: function () { return tp("hsteamo", function () { var g = hullGeo(1, 1, 1, { f: function (t) { return Math.pow(Math.sin(PI * clamp(t * 0.98 + 0.01, 0, 1)), t > 0.5 ? 0.55 : 0.28); }, sheer: function (t) { return 0.12 * Math.pow(t, 2) + 0.05 * Math.pow(1 - t, 2); }, tumble: 0.6 }); var gr = g.groups[2], ix = Array.from(g.index.array); ix.splice(gr.start, gr.count); g.setIndex(ix); g.clearGroups(); return g; }); },
     steam: function () { return tp("hsteam", function () { return hullGeo(1, 1, 1, { f: function (t) { return Math.pow(Math.sin(PI * clamp(t * 0.98 + 0.01, 0, 1)), t > 0.5 ? 0.55 : 0.28); }, sheer: function (t) { return 0.12 * Math.pow(t, 2) + 0.05 * Math.pow(1 - t, 2); }, tumble: 0.6 }); }); },
     small: function () { return tp("hsmall", function () { return hullGeo(1, 1, 1, { f: function (t) { return Math.pow(Math.sin(PI * clamp(t, 0.02, 0.98)), 0.5); }, sheer: function (t) { return 0.5 * Math.pow(Math.abs(t - 0.5) * 2, 2); }, rocker: function (t) { return 0.25 * Math.pow(Math.abs(t - 0.5) * 2, 2); } }); }); },
   };
@@ -452,7 +491,7 @@ export function buildPort(K) {
     });
   }
   var BOATS = [];
-  function boatGroup(Dd, x, z, ry, y) { var g = new THREE.Group(); g.position.set(x, y || 0, z); g.rotation.y = ry; Dd.g.add(g); var b = { wood: Bk(mat.wood, g), paint: Bk(mat.paint, g), sail: Bk(mat.sail, g), canvas: Bk(mat.canvas, g), iron: Bk(mat.iron, g), lamp: Bk(mat.lamp, g) }; BOATS.push({ g: g, y: y || 0, ph: R() * TAU, amp: 1 }); return b; }
+  function boatGroup(Dd, x, z, ry, y) { var g = new THREE.Group(); g.position.set(x, y || 0, z); g.rotation.y = ry; Dd.g.add(g); var b = { wood: Bk(mat.wood, g), paint: Bk(mat.paint, g), sail: Bk(mat.sail, g), canvas: Bk(mat.canvas, g), iron: Bk(mat.iron, g), lamp: Bk(mat.lamp, g), plate: Bk(mat.plate, g), cabin: Bk(mat.cabin, g) }; BOATS.push({ g: g, y: y || 0, ph: R() * TAU, amp: 1 }); return b; }
   // a junk of length L, bow along local +x
   function junk(Dd, x, z, ry, L, o) {
     o = o || {}; var b = boatGroup(Dd, x, z, ry, o.y), H = L * 0.2, B = L * 0.3;
@@ -471,17 +510,78 @@ export function buildPort(K) {
     return b;
   }
   function steamer(Dd, x, z, ry, L, o) {
-    o = o || {}; var b = boatGroup(Dd, x, z, ry, o.y), H = L * 0.13, B = L * 0.16;
-    put(b.paint, HULL.steam(), { sx: L, sy: H, sz: B, c: o.hull || 0x1c1a1a });
-    put(b.paint, HULL.steam(), { x: 0, y: -0.01, sx: L * 1.002, sy: H * 0.32, sz: B * 1.01, c: 0x5a1c12 });   // the red below the boot top
-    put(b.wood, gBox(), { x: -L * 0.04, y: H * 0.58, z: 0, sx: L * 0.3, sy: H * 0.55, sz: B * 0.6, c: 0xd8ccb4 });   // deckhouse
-    put(b.paint, gBox(), { x: L * 0.02, y: H * 0.58 + H * 0.55, z: 0, sx: L * 0.1, sy: H * 0.45, sz: B * 0.5, c: 0xcfc2a8 });   // bridge
-    var fx = -L * 0.08, fh = L * 0.2;
-    put(b.paint, gCyl(12), { x: fx, y: H * 0.9, z: 0, sx: L * 0.032, sy: fh, sz: L * 0.032, c: o.funnel || 0x1a1614 });
-    put(b.paint, gCyl(12), { x: fx, y: H * 0.9 + fh * 0.62, z: 0, sx: L * 0.0335, sy: fh * 0.14, sz: L * 0.0335, c: 0x8a2a14 });
-    [0.3, -0.32].forEach(function (mx) { pole(b.wood, mx * L, H * 0.6, 0, mx * L - 0.4, H * 0.6 + L * 0.32, 0, L * 0.008, 0x2a201a); });
-    if (o.smoke !== false) SMKB.push([b, fx, H * 0.9 + fh, 0, L * 0.05]);
-    if (o.lamp !== false) put(b.lamp, gBoxC(), { x: L * 0.3, y: H * 0.6 + L * 0.3, z: 0, sx: 0.3, sy: 0.4, sz: 0.3, c: HDR(3, 2.4, 1.6) });
+    o = o || {}; var b = boatGroup(Dd, x, z, ry, o.y), H = L * 0.13, B = L * 0.16, DR = 0.42;
+    var hf = function (t) { return Math.pow(Math.sin(PI * clamp(t * 0.98 + 0.01, 0, 1)), t > 0.5 ? 0.55 : 0.28); };
+    var deckY = function (t) { return H * (1 + 0.12 * t * t + 0.05 * (1 - t) * (1 - t)) - H * DR; };
+    // half beam at hull height fraction yn (0 keel, 1 deck) and length fraction t (0 stern, 1 bow)
+    var half = function (t, yn) { return 0.5 * B * hf(t) * lerp(0.6, 1, Math.pow(clamp(yn, 0, 1), 0.55)); };
+    // hull: riveted plates above, red boot top below, a planked deck sunk inside a bulwark
+    put(b.plate, HULL.steamOpen(), { sx: L, sy: H, sz: B, c: o.hull || 0x4a4c52 });
+    put(b.plate, HULL.steam(), { x: L * 0.001, y: -0.01, sx: L * 0.997, sy: H * 0.32, sz: B * 1.01, c: 0x8a2a18 });
+    put(b.paint, HULL.steam(), { x: L * 0.0015, y: H * 0.02, sx: L * 0.996, sy: H * 0.345, sz: B * 1.012, c: 0xd8d2c4 });   // the white line over the boot top
+    put(b.wood, HULL.steam(), { x: L * 0.004, y: -H * 0.045, sx: L * 0.975, sy: H * 0.98, sz: B * 0.93, c: 0xb08a62 });
+    // portholes along both sides, brass rims
+    for (var t = 0.16; t < 0.86; t += 0.045) for (var sd = -1; sd <= 1; sd += 2) {
+      var yn = 0.66, zz = half(t, yn) + 0.02, px = (t - 0.5) * L, py = yn * H - H * DR;
+      put(b.iron, gCyl(10), { x: px, y: py, z: sd * zz, rx: sd * PI / 2, sx: L * 0.0055, sy: 0.06, sz: L * 0.0055, c: 0x8a6a30 });
+      put(b.iron, gCyl(10), { x: px, y: py, z: sd * (zz + 0.03), rx: sd * PI / 2, sx: L * 0.0042, sy: 0.04, sz: L * 0.0042, c: 0x0e1418 });
+    }
+    // anchors at the bow
+    [-1, 1].forEach(function (sd) { var t2 = 0.93, zz2 = half(t2, 0.8) + 0.05; put(b.iron, gBoxC(), { x: (t2 - 0.5) * L, y: 0.8 * H - H * DR, z: sd * zz2, sx: L * 0.012, sy: H * 0.16, sz: 0.1, c: 0x1a1a1a }); });
+    // rails round the open decks
+    var rh = Math.max(0.5, L * 0.016);
+    for (t = 0.04; t < 0.97; t += 0.025) for (sd = -1; sd <= 1; sd += 2) { var dy = deckY(t), zr = half(t, 1) * 0.96; put(b.iron, gBox(), { x: (t - 0.5) * L, y: dy, z: sd * zr, sx: 0.06, sy: rh, sz: 0.06, c: 0x2a2a2a }); }
+    for (sd = -1; sd <= 1; sd += 2) for (t = 0.04; t < 0.95; t += 0.025) {
+      var t2b = t + 0.025, ax = (t - 0.5) * L, bx2 = (t2b - 0.5) * L, az = sd * half(t, 1) * 0.96, bz = sd * half(t2b, 1) * 0.96;
+      [rh, rh * 0.5].forEach(function (hh) { pole(b.iron, ax, deckY(t) + hh, az, bx2, deckY(t2b) + hh, bz, 0.045, 0x2a2a2a, 4); });
+    }
+    // superstructure: two decks of white cabins with windows, a roof over each, the bridge with its wings
+    var cx = -L * 0.04, c0 = deckY(0.46), cw = B * 0.62, cl = L * 0.3, ch = H * 0.36;
+    put(b.cabin, gBox(), { x: cx, y: c0, z: 0, sx: cl, sy: ch, sz: cw, c: 0xffffff });
+    put(b.paint, gBox(), { x: cx, y: c0 + ch, z: 0, sx: cl * 1.04, sy: H * 0.03, sz: cw * 1.12, c: 0x9a8a72 });
+    var c1 = c0 + ch + H * 0.03, cl2 = cl * 0.55;
+    put(b.cabin, gBox(), { x: cx + cl * 0.18, y: c1, z: 0, sx: cl2, sy: ch * 0.9, sz: cw * 0.8, c: 0xffffff });
+    put(b.paint, gBox(), { x: cx + cl * 0.18, y: c1 + ch * 0.9, z: 0, sx: cl2 * 1.05, sy: H * 0.03, sz: cw * 0.92, c: 0x9a8a72 });
+    var bxp = cx + cl * 0.18 + cl2 * 0.5 - L * 0.025, by = c1 + ch * 0.9 + H * 0.03;
+    put(b.cabin, gBox(), { x: bxp, y: by, z: 0, sx: L * 0.05, sy: ch * 0.85, sz: cw * 0.6, c: 0xffffff });   // wheelhouse
+    put(b.paint, gBox(), { x: bxp, y: by + ch * 0.85, z: 0, sx: L * 0.06, sy: H * 0.03, sz: cw * 0.7, c: 0x9a8a72 });
+    put(b.paint, gBox(), { x: bxp + L * 0.01, y: by, z: 0, sx: L * 0.02, sy: H * 0.025, sz: B * 0.98, c: 0xd8d2c4 });   // the bridge wings
+    // the funnel: black top, red band, a steam pipe and whistle, stays down to the deck
+    var fx = -L * 0.08, fh = L * 0.2, fr = L * 0.032, f0 = c1 + ch * 0.9;
+    put(b.paint, gCyl(16), { x: fx, y: f0, z: 0, sx: fr, sy: fh, sz: fr * 0.85, c: o.funnel || 0xc2924e });
+    put(b.paint, gCyl(16), { x: fx, y: f0 + fh * 0.78, z: 0, sx: fr * 1.01, sy: fh * 0.22, sz: fr * 0.86, c: 0x141414 });
+    put(b.paint, gCyl(16), { x: fx, y: f0 + fh * 0.6, z: 0, sx: fr * 1.015, sy: fh * 0.09, sz: fr * 0.865, c: 0x9a2a14 });
+    put(b.iron, gCyl(8), { x: fx + fr * 1.15, y: f0, z: 0, sx: fr * 0.12, sy: fh * 1.05, sz: fr * 0.12, c: 0x6a5a40 });
+    // ventilators: cowls turned to the wind
+    [[fx + fr * 2.4, 0.7], [fx + fr * 2.4, -0.7], [fx - fr * 2.2, 0.7], [fx - fr * 2.2, -0.7]].forEach(function (v) {
+      var vz = v[1] * cw * 0.55, vh = H * 0.5, vr = L * 0.008;
+      put(b.paint, gCyl(10), { x: v[0], y: c1, z: vz, sx: vr, sy: vh, sz: vr, c: 0xe6e0d4 });
+      put(b.paint, gCyl(10), { x: v[0] + vr * 0.6, y: c1 + vh + vr * 0.6, z: vz, rz: -PI / 2, sx: vr * 1.6, sy: vr * 2.2, sz: vr * 1.6, c: 0xe6e0d4 });
+      put(b.paint, gCyl(10), { x: v[0] + vr * 2.85, y: c1 + vh + vr * 0.6, z: vz, rz: -PI / 2, sx: vr * 1.3, sy: 0.04, sz: vr * 1.3, c: 0x8a2a18 });
+    });
+    // lifeboats on davits, two a side on the upper deck
+    [-0.12, 0.08].forEach(function (lx) { [-1, 1].forEach(function (sd) {
+      var bl = L * 0.085, bz2 = sd * cw * 0.5, bx3 = cx + lx * L, ly = c1 + ch * 0.55;
+      put(b.paint, HULL.small(), { x: bx3, y: ly, z: bz2, sx: bl, sy: bl * 0.2, sz: bl * 0.3, c: 0xf2eee6 });
+      put(b.canvas, gBox(), { x: bx3, y: ly + bl * 0.06, z: bz2, sx: bl * 0.86, sy: bl * 0.04, sz: bl * 0.22, c: 0x8a8068 });
+      [-0.42, 0.42].forEach(function (dx) { pole(b.iron, bx3 + dx * bl, c1, bz2 * 0.7, bx3 + dx * bl, ly + bl * 0.35, bz2 * 1.02, L * 0.0025, 0x2a2a2a, 5); });
+    }); });
+    // masts with a cross-tree, a crow's nest forward, rigging down to the rails
+    [[0.32, 1], [-0.34, 0.85]].forEach(function (m) {
+      var mx = m[0] * L, mt = deckY(m[0] / 1 + 0.5), mtop = mt + L * 0.36 * m[1];
+      pole(b.wood, mx, mt, 0, mx - 0.4, mtop, 0, L * 0.006, 0x3a2a1e, 8);
+      put(b.wood, gBoxC(), { x: mx - 0.3, y: mtop - L * 0.08, z: 0, sx: L * 0.004, sy: L * 0.004, sz: B * 0.55, c: 0x3a2a1e });
+      if (m[0] > 0) put(b.paint, gCyl(10), { x: mx - 0.25, y: mtop - L * 0.12, z: 0, sx: L * 0.009, sy: L * 0.012, sz: L * 0.009, c: 0x2a2420 });
+    });
+    // stays and shrouds: thin lines in the boat's own frame so they ride with it
+    var mx0 = 0.32 * L, mx1 = -0.34 * L, top0 = deckY(0.82) + L * 0.36, top1 = deckY(0.16) + L * 0.306, rr0 = Math.max(0.025, L * 0.0007);
+    pole(b.iron, mx0 - 0.4, top0, 0, (0.985 - 0.5) * L, deckY(0.985), 0, rr0, 0x1a1612, 3);
+    pole(b.iron, mx0 - 0.4, top0, 0, mx1 - 0.4, top1, 0, rr0, 0x1a1612, 3);
+    pole(b.iron, mx1 - 0.4, top1, 0, (0.02 - 0.5) * L, deckY(0.02), 0, rr0, 0x1a1612, 3);
+    [[mx0, top0, 0.82], [mx1, top1, 0.16]].forEach(function (m) { [-1, 1].forEach(function (sd) { [-0.03, 0.03].forEach(function (dt) { var tt = m[2] + dt; pole(b.iron, m[0] - 0.4, m[1] - L * 0.05, 0, (tt - 0.5) * L, deckY(tt), sd * half(tt, 1) * 0.97, rr0, 0x1a1612, 3); }); }); });
+    [-1, 1].forEach(function (sd) { pole(b.iron, fx, f0 + fh * 0.7, sd * fr * 0.8, fx - fr * 2, c1, sd * cw * 0.45, rr0, 0x1a1612, 3); pole(b.iron, fx, f0 + fh * 0.7, sd * fr * 0.8, fx + fr * 2, c1, sd * cw * 0.45, rr0, 0x1a1612, 3); });
+    if (o.smoke !== false) SMKB.push([b, fx, f0 + fh, 0, L * 0.05]);
+    if (o.lamp !== false) put(b.lamp, gBoxC(), { x: mx0, y: deckY(0.82) + L * 0.3, z: 0, sx: 0.3, sy: 0.4, sz: 0.3, c: HDR(3, 2.4, 1.6) });
     return b;
   }
   var SMKB = [];
@@ -740,11 +840,23 @@ export function buildPort(K) {
   for (var rz = -388; rz <= -272; rz += 1.4) put(d4.b("wood", true), gBox(), { x: 145, y: 2, z: rz, sx: 2.6, sy: 0.12, sz: 0.4, c: 0x4a3a2e });
   [144.2, 145.8].forEach(function (rx) { put(d4.b("iron", true), gBox(), { x: rx, y: 2.1, z: -330, sx: 0.14, sy: 0.2, sz: 118, c: 0x4a4440 }); });
   for (var wi = 0; wi < 6; wi++) { var wz = -300 - wi * 9; put(d4.b("wood"), gBox(), { x: 145, y: 2.7, z: wz, sx: 2.8, sy: 1.8, sz: 7.2, c: 0x6a5444 }); put(d4.b("iron", true), gBox(), { x: 145, y: 4.5, z: wz, sx: 2.6, sy: 0.6, sz: 6.8, c: wi % 2 ? 0x141210 : 0x8a7058 }); }
-  steamer(d4, 121, -330, PI / 2, 70, { hull: 0x1a1818 });
+  steamer(d4, 121, -330, PI / 2, 70, { hull: 0x5a5c63 });
   clutter(d4, 151, -290, 8, 4); clutter(d4, 152, -372, 8, 4);
   for (var lz = -280; lz >= -390; lz -= 22) lamp(d4, 129.5, lz);
   [[163, -296, 28, 18, 14], [165, -330, 32, 18, 16], [162, -366, 28, 16, 13]].forEach(function (w) { house(d4, w[0], 2, w[1], w[2], w[3], w[4], PI / 2, { wall: "facade", roof: "slate", pitch: 0.48 }); });
 
+  // the statue's daytime scroll: aged paper, brushed columns, a red seal
+  var STATUE = { n: null, d: null };
+  var scrollMat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, map: texOf((function () {
+    var c = mkCanvas(256, 448), g = c.getContext("2d"), r = rnd(83); g.fillStyle = "#e6d6b0"; g.fillRect(0, 0, 256, 448);
+    for (var i = 0; i < 160; i++) { var x = r() * 256, y = r() * 448, rad = 6 + r() * 30; g.fillStyle = "rgba(" + (r() < 0.5 ? "150,110,60," : "255,248,230,") + (0.04 + r() * 0.06) + ")"; g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill(); }
+    g.strokeStyle = "rgba(122,26,16,.75)"; g.lineWidth = 3; g.strokeRect(14, 14, 228, 420);
+    g.fillStyle = "#1c140e"; g.font = "bold 44px serif"; g.textAlign = "center"; g.textBaseline = "top";
+    var cols = [["醫", "方"], ["錯", "誤", "有", "名"], ["對", "症", "下", "藥"]];
+    cols.forEach(function (col, ci) { col.forEach(function (ch, k) { g.fillText(ch, 200 - ci * 66, 34 + k * 56); }); });
+    g.fillStyle = "#9a1a0c"; g.fillRect(150, 350, 58, 58); g.fillStyle = "#e6d6b0"; g.font = "bold 22px serif"; g.fillText("船塢", 179, 366);
+    return c;
+  })(), true, false) }));
   /* ================= 05 doctor: the dry dock and the gunboat in it ================= */
   var d5 = D("doctor"), DK = { x0: -262, x1: -166, z0: -423, z1: -397, y: -8 };
   put(d5.b("stone"), gBox(), { x: (DK.x0 + DK.x1) / 2, y: DK.y - 1, z: (DK.z0 + DK.z1) / 2, sx: DK.x1 - DK.x0, sy: 1, sz: DK.z1 - DK.z0, c: 0x6a625a });
@@ -820,12 +932,21 @@ export function buildPort(K) {
     limb(br, [-1.38, y0 + 5.7, 1.05], [-1.62, 0.1, 1.75], 0.1, BRD); at(br, gSph(1), -1.38, y0 + 5.78, 1.05, { sx: 0.18, sy: 0.18, sz: 0.18, c: GOLD });
     limb(br, [0.92, y0 + 6.9, 0.1], [1.3, y0 + 5.85, 1.45], 0.3, BR); limb(br, [1.3, y0 + 5.85, 1.45], [1.15, y0 + 5.6, 3.0], 0.26, BR);
     at(br, gSph(1), 1.15, y0 + 5.6, 3.08, { sx: 0.3, sy: 0.3, sz: 0.3, c: BRD });
+    // by night the far hand holds the lantern out; by day it holds an open scroll, the prescription, hung for the dock to read
+    var nightG = new THREE.Group(), dayG = new THREE.Group(); d5.g.add(nightG); d5.g.add(dayG); STATUE.n = nightG; STATUE.d = dayG; dayG.visible = false;
+    var brN = Bk(mat.iron, nightG), litN = Bk(mat.lamp, nightG), brD = Bk(mat.iron, dayG), scD = Bk(scrollMat, dayG);
     var lx = 1.15, lz = 3.08, ly = y0 + 4.6;
-    limb(br, [lx, y0 + 5.5, lz], [lx, ly + 0.62, lz], 0.05, BRD);
-    at(br, gCone(6, 0.3), lx, ly + 0.42, lz, { sx: 0.5, sy: 0.32, sz: 0.5, c: BRD });
-    at(lit, gCyl(6), lx, ly - 0.5, lz, { sx: 0.4, sy: 0.92, sz: 0.4, c: HDR(4.2, 2.5, 1.1) });
-    at(br, gCyl(6), lx, ly - 0.62, lz, { sx: 0.5, sy: 0.14, sz: 0.5, c: BRD });
-    var G = L(lx, ly - 0.05, lz); gp(G[0], G[1], G[2], [2.2, 1.3, 0.55], 3.4); gp(G[0], G[1], G[2], [0.7, 0.4, 0.16], 8);
+    limb(brN, [lx, y0 + 5.5, lz], [lx, ly + 0.62, lz], 0.05, BRD);
+    at(brN, gCone(6, 0.3), lx, ly + 0.42, lz, { sx: 0.5, sy: 0.32, sz: 0.5, c: BRD });
+    at(litN, gCyl(6), lx, ly - 0.5, lz, { sx: 0.4, sy: 0.92, sz: 0.4, c: HDR(4.2, 2.5, 1.1) });
+    at(brN, gCyl(6), lx, ly - 0.62, lz, { sx: 0.5, sy: 0.14, sz: 0.5, c: BRD });
+    var sy0 = y0 + 5.42, sh = 3.3, sw = 2.0;
+    at(scD, tp("scrollP", function () { var g = new THREE.PlaneGeometry(1, 1, 1, 12).translate(0, -0.5, 0), q = g.attributes.position; for (var i = 0; i < q.count; i++) q.setZ(i, 0.06 * Math.sin(-q.getY(i) * PI * 2.2)); g.computeVertexNormals(); return g; }), lx + 0.02, sy0, lz, { ry: PI / 2, sx: sw, sy: sh, sz: 1, uv: "keep", c: 0xffffff });
+    [sy0 + 0.03, sy0 - sh - 0.03].forEach(function (yy) {
+      at(brD, tp("rodZ", function () { return new THREE.CylinderGeometry(1, 1, 1, 10).rotateX(PI / 2); }), lx, yy, lz, { sx: 0.09, sy: 0.09, sz: sw + 0.3, c: 0x5a3a1e });
+      [-1, 1].forEach(function (e) { at(brD, gSph(1), lx, yy, lz + e * (sw / 2 + 0.17), { sx: 0.12, sy: 0.12, sz: 0.12, c: GOLD }); });
+    });
+    var G = L(lx, ly - 0.05, lz); gp(G[0], G[1], G[2], [2.2, 1.3, 0.55], 3.4, -1); gp(G[0], G[1], G[2], [0.7, 0.4, 0.16], 8, -1);   // night only
     [-0.27, 0.27].forEach(function (ex) { var E = L(ex, y0 + 8.34, 0.86); gp(E[0], E[1], E[2], [1.1, 0.22, 0.07], 0.9); });
     var P0 = L(lx, 0, lz + 2.4); pool(P0[0], Y, P0[2], 16, [0.55, 0.34, 0.16]);
   })();
@@ -895,15 +1016,15 @@ export function buildPort(K) {
   house(d8, 198, 2, -602, 112, 9, 5.5, PI / 2, { wall: "facade", roof: "slate", pitch: 0.5, v0: 0 });
   put(d8.b("lamp"), gBoxC(), { x: 198, y: 4, z: -545.95, sx: 2.4, sy: 3.4, sz: 0.05, c: HDR(2.6, 1.4, 0.55) }); gp(198, 4, -545, [1.3, 0.6, 0.2], 6); pool(198, 2, -542, 12, [0.4, 0.18, 0.06]);
   for (var pz2 = -548; pz2 >= -656; pz2 -= 9) {
-    put(d8.b("wood"), gBox(), { x: 184, y: 2, z: pz2, sx: 0.3, sy: 2.2, sz: 0.3, c: 0x5a4636 });
-    put(d8.b("wood"), gBox(), { x: 184, y: 4.1, z: pz2, sx: 7.2, sy: 0.22, sz: 0.3, c: 0x5a4636 });
+    put(d8.b("wood"), gBox(), { x: 184, y: 2, z: pz2, sx: 0.3, sy: 2.2, sz: 0.3, c: 0xa88a68 });
+    put(d8.b("wood"), gBox(), { x: 184, y: 4.1, z: pz2, sx: 7.2, sy: 0.22, sz: 0.3, c: 0xa88a68 });
   }
   for (var ln = 0; ln < 7; ln++) { var lx2 = 181 + ln; rope(lx2, 4.3, -546, lx2, 4.3, -658, 0.25); rope(lx2, 4.3, -546, lx2 + (ln - 3) * 0.08, 3.2, -540, 0); }
   // the traveller, half way down
-  put(d8.b("wood"), gBox(), { x: 184, y: 2.2, z: -600, sx: 6, sy: 2.4, sz: 2.4, c: 0x6a5240 });
-  put(d8.b("wood"), tp("wheel", function () { return new THREE.CylinderGeometry(1, 1, 0.25, 16).rotateZ(PI / 2); }), { x: 184, y: 5.8, z: -600, sx: 0.6, sy: 2.4, sz: 2.4, c: 0x5a4432 });
+  put(d8.b("wood"), gBox(), { x: 184, y: 2.2, z: -600, sx: 6, sy: 2.4, sz: 2.4, c: 0xb09070 });
+  put(d8.b("wood"), tp("wheel", function () { return new THREE.CylinderGeometry(1, 1, 0.25, 16).rotateZ(PI / 2); }), { x: 184, y: 5.8, z: -600, sx: 0.6, sy: 2.4, sz: 2.4, c: 0x8a6a4c });
   for (var hk2 = 0; hk2 < 7; hk2++) put(d8.b("iron"), gBoxC(), { x: 181 + hk2, y: 4.3, z: -598.6, sx: 0.12, sy: 0.12, sz: 0.6, c: 0x222 });
-  put(d8.b("wood"), gBox(), { x: 184, y: 2, z: -542, sx: 8, sy: 3.4, sz: 2.4, c: 0x5a4636 });   // the head end with its whirls
+  put(d8.b("wood"), gBox(), { x: 184, y: 2, z: -542, sx: 8, sy: 3.4, sz: 2.4, c: 0xa88a68 });   // the head end with its whirls
   for (hk2 = 0; hk2 < 7; hk2++) put(d8.b("iron"), tp("wheel", null), { x: 181 + hk2, y: 4.3, z: -541, sx: 0.4, sy: 0.5, sz: 0.5, c: 0x2a2420 });
   // the foundry behind, two stacks and its doors aglow
   house(d8, 228, 2, -582, 28, 20, 13, PI / 2, { wall: "facade", roof: "slate", pitch: 0.4 });
@@ -1099,12 +1220,16 @@ export function buildPort(K) {
       "void main(){ vec3 v = vW - cameraPosition; float dl = length(v); vec3 d = v/dl; d.y = abs(d.y);\n" +
       " vec3 sky = skyBase(normalize(vec3(d.x, max(d.y, 0.004), d.z)));\n" +
       " vec3 N = normalize(vN); float lam = max(dot(N, uSun), 0.);\n" +
-      " float f = fbm3(vW.xz*0.012), strata = fbm3(vec2(vW.x*0.02 + vW.z*0.013, vW.y*0.16)), gully = smoothstep(0.75, 0.35, N.y);\n" +
-      " vec3 rock = mix(vec3(0.034,0.036,0.045), vec3(0.17,0.18,0.19), uDay)*(0.5+0.8*f)*(0.75 + 0.5*strata)*(1. - 0.45*gully*uDay) * (0.6 + 0.4*N.y) + mix(vec3(0.35,0.42,0.6), vec3(0.85,0.8,0.7), uDay)*lam*mix(0.3, 0.45, uDay);\n" +
+      " float f = fbm3(vW.xz*0.012), strata = fbm3(vec2(vW.x*0.011 + vW.z*0.007, vW.y*0.05)), gr = fbm3(vW.xz*0.05), gully = smoothstep(0.8, 0.4, N.y);\n" +
+      " vec3 rockN = vec3(0.034,0.036,0.045)*(0.5+0.8*f)*(0.6 + 0.4*N.y) + vec3(0.35,0.42,0.6)*lam*0.3;\n" +
+      " vec3 alb = mix(vec3(0.085,0.082,0.08), vec3(0.17,0.155,0.135), f) * (0.82 + 0.3*strata) * (0.85 + 0.3*gr) * (1. - 0.3*gully);\n" +
+      " alb = mix(alb, vec3(0.07,0.09,0.05), smoothstep(0.4, 0.15, vT) * smoothstep(0.6, 0.85, N.y) * 0.7);\n" +
+      " vec3 rockD = alb * (vec3(0.5,0.58,0.72)*(0.42 + 0.3*N.y) + vec3(1.0,0.94,0.82)*lam*1.25);\n" +
+      " vec3 rock = mix(rockN, rockD, uDay);\n" +
       // snow on the high slopes that face up, ragged at its edge
-      " float sn = smoothstep(0.66, 0.84, vT + (fbm3(vW.xz*0.018) - 0.5)*0.45 + (strata - 0.5)*0.12) * smoothstep(0.45, 0.8, N.y + 0.2) * step(0.3, vL);\n" +
-      " rock = mix(rock, mix(vec3(0.3,0.36,0.52), vec3(0.9,0.93,0.98), uDay) * (0.5 + 0.6*lam), sn);\n" +
-      " float hz = clamp(vL*0.8 + (1. - exp(-dl*0.0004))*0.45, 0., 0.94); hz = max(hz, smoothstep(0.5, 0.0, vT)*0.85) * (1. - 0.55*uDay);\n" +
+      " float sn = smoothstep(150., 205., vW.y + (fbm3(vW.xz*0.012) - 0.5)*110. + (strata - 0.5)*30.) * smoothstep(0.42, 0.78, N.y + 0.15) * step(0.3, vL);\n" +
+      " rock = mix(rock, mix(vec3(0.3,0.36,0.52)*(0.5 + 0.6*lam), vec3(0.62,0.7,0.84)*(0.55 + 0.25*N.y) + vec3(0.42,0.38,0.3)*lam*1.1, uDay), sn);\n" +
+      " float hz = clamp(vL*mix(0.8, 0.32, uDay) + (1. - exp(-dl*0.0004))*mix(0.45, 0.3, uDay), 0., 0.94); hz = max(hz, smoothstep(0.5, 0.0, vT)*mix(0.85, 0.3, uDay));\n" +
       " vec3 col = mix(rock, sky*0.94, hz);\n" +
       " vec3 hero = mix(vec3(0.012,0.016,0.03) + sky*0.08, mix(rock, sky, 0.55), uDay);\n" +
       " gl_FragColor = vec4(mix(hero, col, uHK), 1.);" + OUT + "}",
@@ -1113,19 +1238,24 @@ export function buildPort(K) {
     var pos = [], aT = [], aL = [], idx = [];
     for (var j = 0; j <= nR; j++) for (var i = 0; i <= nA; i++) {
       var a = (i / nA) * TAU, s = j / nR, rr2 = R0 + (R1 - R0) * s, hm = hfn(a), prof = Math.pow(Math.sin(PI * Math.pow(s, 0.8)), 0.9), h = hm * prof;
-      h += hm * 0.08 * Math.sin(a * 61 + s * 7) * prof;
+      // ridged detail in metres along the range, so the slopes break into spurs, gullies and sharp crests
+      if (hm > 1) { var ux = (a / TAU) * nA / 20, uz = s * nR / 6; h *= 0.5 + 0.75 * ridged(ux, uz, layer * 31 + 3); h += hm * 0.06 * (vnoise(ux * 9, uz * 9, 7) - 0.5) * prof; }
       pos.push(cx + Math.sin(a) * rr2, h - 3, cz - Math.cos(a) * rr2); aT.push(hm > 1 ? clamp(h / hm, 0, 1) : 0); aL.push(layer);
     }
     for (j = 0; j < nR; j++) for (i = 0; i < nA; i++) { var A = j * (nA + 1) + i, B2 = A + 1, C2 = A + nA + 1, E2 = C2 + 1; idx.push(A, B2, C2, B2, E2, C2); }
     var g = keep(new THREE.BufferGeometry()); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aT", new THREE.Float32BufferAttribute(aT, 1)); g.setAttribute("aL", new THREE.Float32BufferAttribute(aL, 1)); g.setIndex(idx); g.computeVertexNormals();
     var m = new THREE.Mesh(g, mtnMat); m.frustumCulled = false; port.add(m); MTN.push(m); return m;
   }
+  function vhash(x, y, sd) { var h = Math.sin(x * 127.1 + y * 311.7 + sd * 74.7) * 43758.5453; return h - Math.floor(h); }
+  function vnoise(x, y, sd) { var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    var a = vhash(ix, iy, sd), b = vhash(ix + 1, iy, sd), c = vhash(ix, iy + 1, sd), d = vhash(ix + 1, iy + 1, sd); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+  function ridged(x, y, sd) { var s = 0, am = 0.5, t = 0, w = 1; for (var o = 0; o < 3; o++) { var n = 1 - Math.abs(2 * vnoise(x, y, sd + o) - 1); n *= n * w; w = clamp(n * 1.6, 0, 1); s += n * am; t += am; x *= 2.03; y *= 2.03; am *= 0.5; } return s / t; }
   function wave(a, ks, seed) { var r2 = rnd(seed), s = 0, t = 0; ks.forEach(function (k) { var am = 1 / Math.sqrt(k); s += am * (0.5 + 0.5 * Math.sin(k * a + r2() * TAU)); t += am; }); return s / t; }
   function sunCut(a, w, m) { var aa = Math.atan2(Math.sin(a), Math.cos(a)); return 1 - (1 - m) * Math.exp(-(aa * aa) / (2 * w * w)); }
-  band(470, 760, 240, 7, function (a) { var aa = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); return aa < 0.62 ? -6 : (18 + 62 * wave(a, [3, 7, 13, 29], 21)) * clamp((aa - 0.62) / 0.4, 0, 1); }, 0.05, 0, -350);
-  band(860, 1080, 300, 14, function (a) { return (45 + 120 * wave(a, [4, 9, 17, 37], 23)) * sunCut(a, 0.3, 0.14); }, 0.32, 0, -380);
-  band(1250, 1520, 300, 14, function (a) { return (90 + 190 * wave(a, [5, 11, 19, 41], 25)) * sunCut(a, 0.26, 0.16); }, 0.55, 0, -380);
-  band(1700, 2050, 300, 14, function (a) { return (160 + 300 * wave(a, [3, 8, 15, 31], 27)) * sunCut(a, 0.22, 0.12); }, 0.72, 0, -380);
+  band(470, 760, 480, 14, function (a) { var aa = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); return aa < 0.62 ? -6 : (18 + 62 * wave(a, [3, 7, 13, 29], 21)) * clamp((aa - 0.62) / 0.4, 0, 1); }, 0.05, 0, -350);
+  band(860, 1080, 720, 34, function (a) { return (45 + 120 * wave(a, [4, 9, 17, 37], 23)) * sunCut(a, 0.3, 0.14); }, 0.32, 0, -380);
+  band(1250, 1520, 720, 34, function (a) { return (90 + 190 * wave(a, [5, 11, 19, 41], 25)) * sunCut(a, 0.26, 0.16); }, 0.55, 0, -380);
+  band(1700, 2050, 640, 30, function (a) { return (160 + 300 * wave(a, [3, 8, 15, 31], 27)) * sunCut(a, 0.22, 0.12); }, 0.72, 0, -380);
   /* ================= finish: ropes, glows, smoke ================= */
   if (ROPE.length) K.ropes(ROPE, 0.06, port);
   SMKB.forEach(function (s) { var v = new THREE.Vector3(s[1], s[2], s[3]); s[0].paint.parent.updateMatrixWorld(true); v.applyMatrix4(s[0].paint.parent.matrixWorld); smoke(v.x, v.y, v.z, s[4] * 1.3, 0.06, 12); });
@@ -1152,11 +1282,11 @@ export function buildPort(K) {
   gGeo.setAttribute("position", new THREE.Float32BufferAttribute(GP.P, 3)); gGeo.setAttribute("color", new THREE.Float32BufferAttribute(GP.C, 3));
   gGeo.setAttribute("size", new THREE.Float32BufferAttribute(GP.S, 1)); gGeo.setAttribute("bl", new THREE.Float32BufferAttribute(GP.B, 2));
   var glowMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uScale: { value: 400 }, uTime: { value: 0 }, uDim: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: "attribute vec3 color; attribute float size; attribute vec2 bl; uniform float uScale; uniform float uTime; uniform float uDim; varying vec3 vC;\n" +
+    uniforms: { uScale: { value: 400 }, uTime: { value: 0 }, uDim: { value: 1 }, uNight: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: "attribute vec3 color; attribute float size; attribute vec2 bl; uniform float uScale; uniform float uTime; uniform float uDim; uniform float uNight; varying vec3 vC;\n" +
       "void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; float d = -mv.z;\n" +
       " float k = bl.x > 0. ? 0.08 + 0.92*step(0.55, fract(uTime*bl.x + bl.y)) : 0.86 + 0.14*sin(uTime*(2.5 + bl.y*4.) + bl.y*40.);\n" +
-      " vC = color * k * uDim * exp(-d*0.0011) * smoothstep(3., 22., d); gl_PointSize = clamp(size * uScale / max(d, 1.), 1.5, 220.); }",
+      " vC = color * k * uDim * (bl.x < 0. ? uNight : 1.) * exp(-d*0.0011) * smoothstep(3., 22., d); gl_PointSize = clamp(size * uScale / max(d, 1.), 1.5, 220.); }",
     fragmentShader: "varying vec3 vC; void main(){ vec2 q = gl_PointCoord - 0.5; float r = length(q)*2.; float a = exp(-r*r*6.) + 0.25*exp(-r*3.)*(1.-r); gl_FragColor = vec4(vC*max(a,0.), 1.);" + OUT + "}",
   }));
   var glows = new THREE.Points(gGeo, glowMat); glows.frustumCulled = false; port.add(glows);
@@ -1208,8 +1338,10 @@ export function buildPort(K) {
     resize: function (h) { glowMat.uniforms.uScale.value = h * 0.9; },
     /** day (1) or night (0): lit windows, lamps and lantern glows fade by day */
     setDay: function (k) {
+      if (STATUE.n) { STATUE.n.visible = k < 0.5; STATUE.d.visible = k >= 0.5; }
+      poolMat.opacity = 1 - 0.9 * k; mat.lamp.color.setScalar(1 - 0.55 * k);
       mat.facade.emissiveIntensity = 1.7 * (1 - 0.85 * k); mat.plaster.emissiveIntensity = 1.6 * (1 - 0.85 * k);
-      glowMat.uniforms.uDim.value = 1 - 0.7 * k;
+      glowMat.uniforms.uDim.value = 1 - 0.7 * k; glowMat.uniforms.uNight.value = 1 - k;
       LIGHTS.forEach(function (l, i) { l.intensity = LBASE[i] * (1 - 0.8 * k); });
     },
     update: function (T, cam, hk) {
