@@ -1,7 +1,6 @@
 // @ts-nocheck
 /* Generated from the Shipyard 3D mock. The engine is kept as written (plain ES5) so the site and the mock stay one design. */
 import { flowLamp } from "./lamp";
-import { dayNight } from "./daynight";
 
 export function startStage() {
   var __L = [], __T = [];
@@ -118,37 +117,6 @@ export function startStage() {
     rail.appendChild(b);
   });
   document.body.appendChild(rail);
-  // Blur patches: a small, colourless blur of the scene behind each block of free-standing text on the current page (the
-  // heading, the Telegram list, notes, the closing, the footer, the yard's copy). They sit in one fixed layer between the
-  // scene and the pages, since a blur nested inside a page cannot see the canvas. The loop ends when the page goes.
-  var blurs = document.createElement("div"); blurs.className = "deck-blurs"; blurs.setAttribute("aria-hidden", "true");
-  var yardEl = document.querySelector(".yd"); if (yardEl) yardEl.parentNode.insertBefore(blurs, yardEl); else document.body.appendChild(blurs);
-  var BLUR_SETS = [[".yd-head>.yd-index", ".yd-head .yd-title", ".yd-head .yd-sub"], [".yd-tele-list"], [".yd-note"], [".yd-closing-in"], [".yd-foot-brand"], [".yd-foot-cols"], [".yd-foot-base"]];
-  // the first screen's own text shares the stage with the canvas, so its patch lives inside the stage, right after the canvas
-  var heroBlurs = document.createElement("div"); heroBlurs.className = "deck-blurs is-stage"; heroBlurs.setAttribute("aria-hidden", "true");
-  var heroCanvas = stage.querySelector("canvas"); if (heroCanvas && heroCanvas.parentNode) heroCanvas.parentNode.insertBefore(heroBlurs, heroCanvas.nextSibling);
-  var patches = [];
-  function blurTargets() {
-    if (cur === 0) return (state === "s2" ? [[stage.querySelector(".sy-s2-title"), stage.querySelector(".sy-s2-p")].filter(Boolean)] : [[stage.querySelector(".sy-hero-t")]]).filter(function (l) { return l.length && l[0]; });
-    var P = pages[cur];
-    return BLUR_SETS.map(function (set) { return set.map(function (q) { return P.querySelector(q); }).filter(Boolean); }).filter(function (l) { return l.length; });
-  }
-  (function placeBlurs() {
-    if (!stage.isConnected) { blurs.remove(); heroBlurs.remove(); return; }
-    requestAnimationFrame(placeBlurs);
-    var T = blurTargets(), n = 0, host = cur === 0 ? heroBlurs : blurs;
-    for (var k = 0; k < T.length; k++) {
-      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-      for (var e = 0; e < T[k].length; e++) { var r = T[k][e].getBoundingClientRect(); if (!r.width || !r.height) continue; x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
-      if (x1 <= x0) continue;
-      var d = patches[n] || (patches[n] = document.createElement("div")); if (d.parentNode !== host) host.appendChild(d); var key = [x0 - 30, y0 - 18, x1 - x0 + 60, y1 - y0 + 36].map(Math.round).join(",");
-      d.className = "deck-blur"; d.hidden = false;
-      if (d.dataset.r !== key) { var q = key.split(","); d.style.left = q[0] + "px"; d.style.top = q[1] + "px"; d.style.width = q[2] + "px"; d.style.height = q[3] + "px"; d.dataset.r = key; }
-      n++;
-    }
-    for (; n < patches.length; n++) patches[n].hidden = true;
-    blurs.classList.toggle("is-on", T.length > 0 && host === blurs); heroBlurs.classList.toggle("is-on", T.length > 0 && host === heroBlurs);
-  })();
   window.__deckMark = function () { mark(); setHash(cur); };
   function mark() {
     [].forEach.call(rail.children, function (b, i) { if (i === cur) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
@@ -353,10 +321,10 @@ export function startStage() {
   }
   var HOLDER = "me1q30g0n5fe3e2lgsxwsdgt8qn44ajjxseehxhzl";
   var WAYS = [
-    { title: "src/contract.rs", lang: "rust", hi: [4], docs: "https://github.com/Chibey-max/Shipyard/tree/main/contracts/cosmwasm/me-id#readme", code: 'use shipyard_me_id::{require_me_id, KycLevel};\n\npub fn join(deps: DepsMut, info: MessageInfo) -> Result<Response, ContractError> {\n    require_me_id(&deps.querier, info.sender.as_str(), KycLevel::One)?;\n    // only verified people reach this line\n    Ok(Response::new().add_attribute("action", "join"))\n}' },
-    { title: "src/Poll.sol", lang: "solidity", hi: [7], docs: "https://github.com/Chibey-max/Shipyard/tree/main/contracts/solidity#readme", code: 'import {MeIdGated} from "@shipyard-me/contracts/MeIdGated.sol";\nimport {IMeIdRegistry} from "@shipyard-me/contracts/IMeIdRegistry.sol";\n\ncontract Poll is MeIdGated {\n    constructor(IMeIdRegistry r) MeIdGated(r) {}\n\n    function vote(uint8 option) external onlyMeId(1) {\n        // one verified person, one vote\n    }\n}' },
-    { title: "~/my-dao", lang: "bash", hi: [], docs: "https://github.com/Chibey-max/Shipyard/tree/main/packages/cli#readme", code: "npx create-me-dapp my-dao --template poll\nshipyard meid " + HOLDER + "\nshipyard deploy" },
-    { title: "Claude Code", lang: "bash", hi: [], docs: "https://github.com/Chibey-max/Shipyard/tree/main/packages/mcp#readme", code: "claude mcp add shipyard -- npx shipyard-mcp" },
+    { docs: "/docs/rust-kit", title: "src/contract.rs", lang: "rust", hi: [4], code: 'use shipyard_me_id::{require_me_id, KycLevel};\n\npub fn join(deps: DepsMut, info: MessageInfo) -> Result<Response, ContractError> {\n    require_me_id(&deps.querier, info.sender.as_str(), KycLevel::One)?;\n    // only verified people reach this line\n    Ok(Response::new().add_attribute("action", "join"))\n}' },
+    { docs: "/docs/solidity-kit", title: "src/Poll.sol", lang: "solidity", hi: [7], code: 'import {MeIdGated} from "@shipyard-me/contracts/MeIdGated.sol";\nimport {IMeIdRegistry} from "@shipyard-me/contracts/IMeIdRegistry.sol";\n\ncontract Poll is MeIdGated {\n    constructor(IMeIdRegistry r) MeIdGated(r) {}\n\n    function vote(uint8 option) external onlyMeId(1) {\n        // one verified person, one vote\n    }\n}' },
+    { docs: "/docs/cli", title: "~/my-dao", lang: "bash", hi: [1], code: "npm i -g @shipyard-me/cli\nnpx create-me-dapp my-dao --template poll\ncd my-dao\nshipyard meid " + HOLDER + "\nshipyard deploy --contract OneHumanOneVotePoll --args '[\"0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F\", \"Which option?\", [\"yes\", \"no\"], 1, 0]'\nshipyard verify" },
+    { docs: "/docs/mcp", title: "Claude Code  ·  Cursor (.cursor/mcp.json)", lang: "bash", hi: [], code: "claude mcp add shipyard -- npx -y shipyard-mcp\n\n{ \"mcpServers\": { \"shipyard\": { \"command\": \"npx\", \"args\": [\"-y\", \"shipyard-mcp\"] } } }" },
   ];
   var tabs = [].slice.call(document.querySelectorAll(".yd-way")), panel = document.getElementById("way-panel");
   function pick(i, focus) {
@@ -369,8 +337,8 @@ export function startStage() {
       return '<span class="ln' + (w.hi.indexOf(n + 1) >= 0 ? " hi" : "") + '" data-n="' + (n + 1) + '">' + (l || " ") + "</span>";
     }).join("");
     panel.dataset.code = w.code;
-    var docs = panel.querySelector("[data-docs]");
-    if (docs) docs.href = w.docs; // each way opens its own docs
+    var docs = document.querySelector("[data-docs]");
+    if (docs) docs.setAttribute("href", w.docs);
   }
   if (panel && tabs.length) {
     tabs.forEach(function (t, i) {
@@ -472,7 +440,6 @@ export function startStage() {
   });
   __on(window, "pageshow", function (e) { if (e.persisted) document.documentElement.classList.remove("is-leaving"); });
   if (typeof flowLamp === "function") flowLamp();
-  if (typeof dayNight === "function") dayNight(); // the sun and moon switch in the top bar
 })();
 
   return function () { __cleanup(); delete window.__stage; delete window.__deckMark; };

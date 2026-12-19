@@ -1,0 +1,126 @@
+/* Docs: reading styles for the content column. Scoped to the docs pages. */
+.docs-title.page-title {
+  max-width: 24ch;
+  font-size: clamp(32px, 3.6vw, 46px);
+}
+
+.docs-prose {
+  margin-top: 1rem;
+  font-size: 16.5px;
+  line-height: 1.75;
+  color: color-mix(in srgb, var(--text) 86%, var(--muted));
+}
+.docs-prose > * + * {
+  margin-top: 1rem;
+}
+.docs-prose strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.docs-prose ul {
+  list-style: none;
+  padding-left: 0;
+}
+.docs-prose ul > li {
+  position: relative;
+  padding-left: 1.25rem;
+}
+.docs-prose ul > li + li {
+  margin-top: 0.4rem;
+}
+.docs-prose ul > li::before {
+  content: "";
+  position: absolute;
+  left: 0.2rem;
+  top: 0.78em;
+  width: 6px;
+  height: 1px;
+  background: var(--accent);
+}
+.docs-prose ol {
+  list-style: decimal;
+  padding-left: 1.4rem;
+}
+.docs-prose ol > li + li {
+  margin-top: 0.4rem;
+}
+.docs-prose ol > li::marker {
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.docs-code {
+  border-radius: 3px;
+  background: var(--raised);
+  padding: 0.1em 0.4em;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.docs-link {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent-text) 40%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s;
+}
+.docs-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.docs-table code {
+  border-radius: 3px;
+  background: var(--raised);
+  padding: 0.05em 0.35em;
+  font-size: 0.86em;
+  color: var(--text);
+}
+
+/* Numbered steps on a rail */
+.docs-steps {
+  counter-reset: step;
+  border-left: 1px solid var(--line);
+  margin-left: 0.9rem;
+}
+.docs-step {
+  position: relative;
+  counter-increment: step;
+  padding: 0 0 2rem 2rem;
+}
+.docs-step:last-child {
+  padding-bottom: 0.25rem;
+}
+.docs-step::before {
+  content: counter(step);
+  position: absolute;
+  left: -0.95rem;
+  top: -0.1rem;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 1px solid var(--accent);
+  background: var(--bg);
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* Phone and tablet docs bar: docked under the site nav (its height is measured into --site-nav-h), and to the very top when the nav slides away on scroll. */
+.docs-mbar {
+  position: sticky;
+  top: var(--site-nav-h, 64px);
+  transition: top 0.42s var(--ease-out), box-shadow 0.3s ease;
+}
+html:has(.site-nav[data-hidden="true"]) .docs-mbar {
+  top: 0;
+  box-shadow: 0 6px 18px -12px rgb(0 0 0 / 0.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .docs-mbar {
+    transition: none;
+  }
+}

@@ -1,8 +1,8 @@
 name: doctor-index
 
 # DOC-02: rebuild Doctor's knowledge index from ME's repos every night. The job builds the index to
-# prove every source still downloads and parses, then triggers a Render deploy, which builds the
-# index the live Doctor API serves.
+# prove every source still downloads and parses, then deploys it to the Doctor API on Vercel as a
+# prebuilt function (services/doctor-api/scripts/vercel-prebuild.sh).
 on:
   schedule:
     - cron: "41 2 * * *"
@@ -20,9 +20,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @shipyard-me/doctor-api build-index
-      - name: Redeploy the Doctor API
+
+      - name: Redeploy the Doctor API on Vercel
         env:
-          HOOK: ${{ secrets.RENDER_DOCTOR_DEPLOY_HOOK }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_DOCTOR_PROJECT_ID }}
+        working-directory: services/doctor-api
         run: |
-          if [ -z "$HOOK" ]; then echo "RENDER_DOCTOR_DEPLOY_HOOK is not set; skipping the redeploy"; exit 0; fi
-          curl -fsS -X POST "$HOOK" > /dev/null && echo "Render deploy triggered"
+          if [ -z "$VERCEL_TOKEN" ]; then echo "VERCEL_TOKEN is not set; skipping the redeploy"; exit 0; fi
+          bash scripts/vercel-prebuild.sh
+          npx -y vercel@latest deploy --prebuilt --prod --token "$VERCEL_TOKEN"

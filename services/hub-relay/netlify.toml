@@ -1,0 +1,4 @@
+# Read-only ME Hub relay for signer 2 (see README). Deploy: netlify deploy --prod (from services/hub-relay).
+[build]
+  publish = "public"
+  functions = "netlify/functions"

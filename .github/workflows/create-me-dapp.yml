@@ -11,6 +11,7 @@ on:
       - "packages/create-me-dapp/**"
       - ".github/workflows/create-me-dapp.yml"
 
+  workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true

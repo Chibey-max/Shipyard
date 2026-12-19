@@ -382,6 +382,13 @@ export function startDoctorPage(DOCTOR) {
     S.fadeOut(reduce ? 1 : 420).then(function () { location.href = a.getAttribute("href"); });
   });
   __on(window, "pageshow", function (e) { if (e.persisted) { root.classList.remove("is-leaving"); if (scene) scene.fadeIn(); } });
+  // ?q=<error> or ?tx=<hash> (the docs' "Ask Doctor" box, docs search, the CLI's "Stuck?" line) opens with the case read.
+  var qs = new URLSearchParams(location.search), qTx = (qs.get("tx") || "").trim(), qErr = qs.get("q") || "";
+  if (qTx || qErr.trim()) {
+    if (qTx) { setMode("tx"); input.value = qTx.slice(0, LIMIT.tx); } else input.value = qErr.slice(0, LIMIT.error);
+    counter();
+    __later(submit, 700);
+  }
   window.__doctorPage = { go: go, submit: submit, setMode: setMode, input: input };
 
   return function () { __cleanup(); if (scene) scene.dispose(); delete window.__doctorPage; document.documentElement.classList.remove("dd-deck", "is-ready", "deck-ready", "is-leaving", "no-3d"); };

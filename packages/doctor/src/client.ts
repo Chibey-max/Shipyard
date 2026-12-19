@@ -4,7 +4,7 @@ import type { Fetch } from "@shipyard-me/sdk";
 import { diagnoseRules, type DiagnoseRequest, type DiagnoseResponse, type RulesOptions } from "./answer.ts";
 
 /** The hosted Doctor API. SHIPYARD_DOCTOR_URL overrides it. */
-export const DEFAULT_DOCTOR_URL = "https://shipyard-doctor.onrender.com";
+export const DEFAULT_DOCTOR_URL = "https://shipyard-doctor.vercel.app";
 
 export type DoctorApi = (req: DiagnoseRequest) => Promise<DiagnoseResponse>;
 

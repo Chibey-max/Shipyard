@@ -4,8 +4,12 @@ Reads a wallet's ME ID from ME Hub and signs an EIP-712 `MeIdAttestation` that
 `MeIdRegistry` accepts once 2 of 3 attesters agree. Run three copies on three hosts with three
 keys; each reads the chain on its own and shares no state with the others.
 
-Built on Hono, so the same app runs on Node (`src/server.ts`, Render), Cloudflare Workers
-(`src/worker.ts`, needs `nodejs_compat`) and Vercel (`src/vercel.ts`).
+Built on Hono, so the same app runs on Node (`src/server.ts`), Netlify Functions
+(`netlify/functions/signer.mjs`, signer 1), Cloudflare Workers (`src/worker.ts`, needs `nodejs_compat`,
+signer 2) and Vercel (`src/vercel.ts`, signer 3 and the relayer). None of the three sleeps on its free plan.
+
+Deploy signer 1: `pnpm netlify-build`, then from this folder
+`netlify deploy --prod --no-build --dir "$PWD/public" --functions "$PWD/netlify/functions"`.
 
 ## Flow
 

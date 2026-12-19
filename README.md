@@ -7,6 +7,19 @@ debug on ME testnet without falling into ME's traps.
 Built by Dave (Chibey-max) and Patrick for the MetaEarth Hackathon 2026, HARBOR track (Developer
 Tools and Infrastructure). Everything runs on ME testnet with testnet MEC; nothing here touches mainnet funds.
 
+**Try it live: [shipyard-me.vercel.app](https://shipyard-me.vercel.app)**
+
+| Page | What you can do there |
+| --- | --- |
+| [Verify](https://shipyard-me.vercel.app/verify) | Prove your ME ID with MetaMask, Keplr or ME Pass; 2 of 3 signers record it in the registry, free |
+| [Vote](https://shipyard-me.vercel.app/vote) | The one-person-one-vote poll on testnet; a second wallet of the same person is turned away |
+| [Check](https://shipyard-me.vercel.app/check) | Any wallet's ME ID, and what Rust and Solidity contracts see for it |
+| [Doctor](https://shipyard-me.vercel.app/doctor) | Paste an ME error or a transaction hash; get the cause, the fix and sources |
+| [Templates](https://shipyard-me.vercel.app/templates) | Four contracts, each live on testnet, with the command to start from it |
+| [Signals](https://shipyard-me.vercel.app/signals) | Chain alerts and deploy reports in Telegram |
+| [Docs](https://shipyard-me.vercel.app/docs) | Quickstart, every kit, the CLI, MCP, Doctor, the bot, network reference, troubleshooting |
+| [Telegram bot](https://t.me/Shipyard_ME_bot) | ME ID gate for groups, developer commands, alerts |
+
 | Part | What it is | Where |
 | --- | --- | --- |
 | ME ID Kit for Rust | `shipyard-me-id` crate: ME ID, fixed deposit and region reads for CosmWasm | [`contracts/cosmwasm/me-id`](contracts/cosmwasm/me-id) |
@@ -18,6 +31,15 @@ Tools and Infrastructure). Everything runs on ME testnet with testnet MEC; nothi
 | MCP server | `shipyard-mcp`: the same tools for Claude Code, Cursor and other agents | [`packages/mcp`](packages/mcp) |
 | Doctor | 21 rules for ME-specific errors, read-only chain tools, a 30-case eval | [`packages/doctor`](packages/doctor) |
 | Templates | ME ID membership, one-human-one-vote poll, escrow, savings circle | [`contracts`](contracts) |
+| Scaffolder | `create-me-dapp`: a new project from any template | [`packages/create-me-dapp`](packages/create-me-dapp) |
+| Telegram bot and Signals | ME ID group gate, developer commands, chain alerts, CLI reports | [`services/bot`](services/bot) |
+| Hub relay | Read-only ME Hub proxy for the Cloudflare signer (ME refuses Cloudflare's network) | [`services/hub-relay`](services/hub-relay) |
+| Website | Verify, vote, check, Doctor, templates, docs | [`apps/web`](apps/web) |
+
+Published: [`shipyard-me-id`](https://crates.io/crates/shipyard-me-id) on crates.io;
+[`@shipyard-me/cli`](https://www.npmjs.com/package/@shipyard-me/cli), [`@shipyard-me/sdk`](https://www.npmjs.com/package/@shipyard-me/sdk),
+[`@shipyard-me/contracts`](https://www.npmjs.com/package/@shipyard-me/contracts), [`@shipyard-me/doctor`](https://www.npmjs.com/package/@shipyard-me/doctor),
+[`shipyard-mcp`](https://www.npmjs.com/package/shipyard-mcp) and [`create-me-dapp`](https://www.npmjs.com/package/create-me-dapp) on npm.
 
 How the parts fit: [`docs/architecture.md`](docs/architecture.md).
 
@@ -167,17 +189,18 @@ Live testnet signers (registry `0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F`):
 
 | Signer | Host | URL |
 | --- | --- | --- |
-| 1, also the relayer | Render | `https://shipyard-attester-render.onrender.com` |
-| 2 | Cloudflare Workers | `https://shipyard-attester.shipyard-me-attester.workers.dev` |
-| 3 | Vercel | `https://shipyard-attester.vercel.app` |
+| 1 | Netlify Functions | `https://shipyard-signer-1.netlify.app` |
+| 2 | Cloudflare Workers, reads ME Hub through [`services/hub-relay`](services/hub-relay) | `https://shipyard-attester.shipyard-me-attester.workers.dev` |
+| 3, also the relayer | Vercel | `https://shipyard-attester.vercel.app` |
 
 ```bash
-export SHIPYARD_SIGNERS=https://shipyard-attester-render.onrender.com,https://shipyard-attester.shipyard-me-attester.workers.dev,https://shipyard-attester.vercel.app
-export SHIPYARD_RELAYER=https://shipyard-attester-render.onrender.com
+export SHIPYARD_SIGNERS=https://shipyard-attester.vercel.app,https://shipyard-signer-1.netlify.app,https://shipyard-attester.shipyard-me-attester.workers.dev
+export SHIPYARD_RELAYER=https://shipyard-attester.vercel.app
 shipyard attest 0xYourAddress --min-level 1 --relay
 ```
 
-Render's free tier sleeps when idle, so the first request after a quiet spell can take about a minute.
+All three run on serverless free plans that do not sleep: a request starts the function in about a second.
+The Doctor API runs the same way on Vercel: `https://shipyard-doctor.vercel.app`.
 
 Request and error formats, sub-accounts, rate limits and how to run a signer:
 [`services/attester/README.md`](services/attester/README.md).
@@ -205,22 +228,25 @@ error texts were captured live on ME testnet. CI fails below 24 of 30.
 
 ## Telegram bot and Signals
 
-**[@Shipyard_ME_bot](https://t.me/Shipyard_ME_bot)** runs on ME testnet.
+[@Shipyard_ME_bot](https://t.me/Shipyard_ME_bot) runs on Cloudflare Workers with D1, on the free plan.
 
-- **ME ID Gate:** add the bot to your group as an admin with "Invite users via link", run `/gate on`, and turn on
-  join requests. The bot admits only people with an active ME ID at the group's level (`/gate level 1|2`), one seat
-  per ME ID. They prove a wallet with ME Pass (a tiny transfer, in chat) or with MetaMask or Keplr.
-- **In any chat:** `/meid <address>`, `/tx <hash>`, `/doctor <error>`.
-- **Chain alerts:** `/watch <address>`, `/watch meid`, `/watch deploys`, `/watch transfers <MEC>`.
-- **From your terminal:** once linked, `deploy`, `test` and `attest` report to your chat.
+**Gate a group:** add the bot as an admin with the *Invite users via link* right, send `/gate on` and
+`/gate level 1`, and turn on join requests. Each person who asks to join proves their wallet (ME Pass
+micro-transfer, or a MetaMask or Keplr signature); when 2 of 3 attesters agree, the bot approves them.
+A second Telegram account with the same ME ID is declined, and seats are re-checked every 24 hours.
+
+**Developers:** `/meid`, `/tx`, `/doctor`, `/deploy`, `/help`.
+
+**Signals:** `/watch <address>`, `/watch deploys`, `/watch meid`, `/watch transfers <MEC>` send chain
+alerts to the chat. Link the CLI and your deploys and test runs report there too:
 
 ```bash
-shipyard login --telegram                              # then send /link <code> to the bot
-shipyard notify "deploy done"
-shipyard announce --group "ME Builders" "v1 is live"   # the group's admin runs /allow first
+shipyard login --telegram          # then /link <code> in a private chat with the bot
+shipyard notify "tests are green"
+shipyard announce --group my-dao "v2 is live on testnet"
 ```
 
-How it works and how to deploy your own: [`services/bot`](services/bot#readme).
+Full guide: [docs/telegram](https://shipyard-me.vercel.app/docs/telegram) and [signals](https://shipyard-me.vercel.app/signals).
 
 ## Testnet checks
 
@@ -257,7 +283,8 @@ the attesters: [`evidence/second-wallet-dec12.md`](evidence/second-wallet-dec12.
 | Contract | Address |
 | --- | --- |
 | MeIdRegistry (2 of 3 attesters) | `0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F` |
-| OneHumanOneVotePoll | `0xc128B226B6e872c49019C954513449F703171D4c` |
+| OneHumanOneVotePoll (live demo, no end date) | `0x760bBD83154c07A03666e77F59D7BF670271fDc9` |
+| OneHumanOneVotePoll (first deploy, closes Jan 7 2027) | `0xc128B226B6e872c49019C954513449F703171D4c` |
 | MeIdMembership | `0xD0607842676e753c7458f7141aaf16B0F95f119B` |
 | me-id-example (code 83) | `me1hf9sthktjpdd84fruely0pdqlv8gcxhpx2rm5rhmt42gt64v8g7swxgrg5` |
 | me-gated-membership (code 84) | `me13c0qymncwge9y7d6jz8eyp5fj9cxm83yezycavf5k4g5t2pywwksmy3p9n` |

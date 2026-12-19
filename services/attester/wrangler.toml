@@ -10,5 +10,7 @@ SIGNER_NAME = "cloudflare"
 CHAIN_ID = "400"
 REGISTRY_ADDRESS = "0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F"
 TRANSFER_ADDRESS = "me13uvj3u48lsxmp9g6kf5a4y4c046w9zwp8xtxav"
-HUB_REST = "https://beta-hub-1317.explorer-testnet.me"
+# ME testnet answers 403 to requests from Cloudflare, so this signer reads ME Hub through the
+# read-only relay in services/hub-relay (Netlify). The relay forwards three GET paths and nothing else.
+HUB_REST = "https://shipyard-hub-relay.netlify.app"
 EVM_RPC = "https://beta-hub-8545.explorer-testnet.me"

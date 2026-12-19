@@ -55,26 +55,30 @@ GROQ_API_KEY=... pnpm --filter @shipyard-me/doctor-api start   # port 8790; with
 
 Needs Node 22.13 or newer, for its built-in SQLite with FTS5. There is no database to host.
 
-## Deploy on Render (free)
+## Deploy on Vercel (free, does not sleep)
 
-New Web Service from this repo:
+Live at `https://shipyard-doctor.vercel.app`. It is a prebuilt deployment: the index and the bundle are
+built on your machine and uploaded as one Vercel function, so Vercel runs no build.
 
-| Setting | Value |
-| --- | --- |
-| Name | `shipyard-doctor` |
-| Runtime | Node |
-| Build command | `corepack enable && pnpm install --frozen-lockfile && pnpm --filter @shipyard-me/doctor-api build-index` |
-| Start command | `pnpm --filter @shipyard-me/doctor-api start` |
-| Health check path | `/health` |
-| Environment | `NODE_VERSION=22`, `GROQ_API_KEY` (from console.groq.com, free), optionally `GROQ_API_KEY_1` to `GROQ_API_KEY_9` |
+```bash
+cd services/doctor-api
+pnpm build-index                       # writes data/index.sqlite
+bash scripts/vercel-prebuild.sh        # bundles src/vercel.ts and the index into .vercel/output
+npx vercel link --project shipyard-doctor
+npx vercel deploy --prebuilt --prod
+```
+
+Set `GROQ_API_KEY` (from console.groq.com, free), and optionally `GROQ_API_KEY_1` to `GROQ_API_KEY_9`, in the
+Vercel project's environment. The function copies the index to `/tmp` on a cold start, so the answer cache
+can write there.
 
 Each Groq account gets about 200,000 tokens a day per model, roughly 40 AI answers. Extra keys add
 capacity only when they come from different Groq accounts, since Groq counts limits per account. With
 several keys, Doctor tries the best model on every key before it falls back to a smaller model, and a
 key that hits a limit rests for as long as Groq's `retry-after` says.
 
-The nightly `doctor-index` workflow rebuilds the index and, when the `RENDER_DOCTOR_DEPLOY_HOOK`
-secret holds the service's deploy hook URL, redeploys it so the live index is never more than a day old.
+The nightly `doctor-index` workflow rebuilds the index and, when the `VERCEL_TOKEN`, `VERCEL_ORG_ID` and
+`VERCEL_DOCTOR_PROJECT_ID` secrets are set, redeploys it so the live index is never more than a day old.
 
 Point the website at it with `DOCTOR_API_URL`, and the CLI and MCP server with `SHIPYARD_DOCTOR_URL`.
 

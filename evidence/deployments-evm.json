@@ -35,6 +35,19 @@
       "chainId": 400,
       "deployedAt": "2026-12-09T15:58:56.052Z",
       "explorer": "https://www.explorer-testnet.me/en-US/transactions/E7A5899EC3DA769F442AB6B36FF7D359C8670CB3AE774D8FBFA5697C6777CCB5?netType=hub"
+    },
+    {
+      "name": "OneHumanOneVotePoll",
+      "kind": "solidity",
+      "label": "live demo poll, no end date",
+      "address": "0x760bBD83154c07A03666e77F59D7BF670271fDc9",
+      "txHash": "0x11e6e5d6299d64fc2196222056fc8af104d7e1aeb9869f0a0c15bd6ab1a21f45",
+      "cosmosTxHash": "47C4664A56692087EE8D8A40FC1BB59F39200A21F71D4EC00CEB38DA414A0B86",
+      "deployer": "0xFB2f71F4E7A059caFfF65C1F9e5936d88FB04bd9",
+      "network": "testnet",
+      "chainId": 400,
+      "deployedAt": "2026-12-18T18:02:22.757Z",
+      "explorer": "https://www.explorer-testnet.me/en-US/transactions/47C4664A56692087EE8D8A40FC1BB59F39200A21F71D4EC00CEB38DA414A0B86?netType=hub"
     }
   ]
 }

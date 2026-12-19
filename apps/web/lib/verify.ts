@@ -8,11 +8,12 @@ import { TESTNET } from "./me";
 
 /** The three signers, on three hosts with three keys (README, "Attester"). The first is also the relayer. */
 export const SIGNERS = [
-  { name: "Render", url: "https://shipyard-attester-render.onrender.com" },
+  { name: "Netlify", url: "https://shipyard-signer-1.netlify.app" },
   { name: "Cloudflare", url: "https://shipyard-attester.shipyard-me-attester.workers.dev" },
   { name: "Vercel", url: "https://shipyard-attester.vercel.app" },
 ] as const;
-export const RELAYER = SIGNERS[0].url;
+/** The Vercel signer also relays proofs to the registry and pays the gas. */
+export const RELAYER = SIGNERS[2].url;
 export const THRESHOLD = 2;
 
 export type Attestation = { subject: string; didHash: string; kycLevel: number; issuedAt: number; expiresAt: number; nonce: string };
@@ -123,9 +124,9 @@ export class VerifyError extends Error {
 
 /* ---------------------------------------------------------------- wallets */
 
-type Eip1193 = { request: (a: { method: string; params?: unknown[] }) => Promise<any>; isMetaMask?: boolean; providers?: Eip1193[] };
+export type Eip1193 = { request: (a: { method: string; params?: unknown[] }) => Promise<any>; isMetaMask?: boolean; providers?: Eip1193[] };
 
-function metamask(): Eip1193 | null {
+export function metamask(): Eip1193 | null {
   const eth = (window as unknown as { ethereum?: Eip1193 }).ethereum;
   if (!eth) return null;
   return eth.providers?.find((p) => p.isMetaMask) ?? eth;

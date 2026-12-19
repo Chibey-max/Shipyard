@@ -9,3 +9,11 @@ node_modules/
 dist/
 .next/
 .vercel/
+
+# local run output and tool settings
+/deployments.json
+contracts/solidity/deployments.json
+.claude/
+
+# Local Netlify folder
+.netlify

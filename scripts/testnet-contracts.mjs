@@ -20,7 +20,7 @@ const C = {
   escrow: process.env.SHIPYARD_ESCROW ?? "me19lnz6jqczuwcersayv0mplgk47qzfaql0832d4la2hny4l4su9tsu46pt3",
   circle: process.env.SHIPYARD_CIRCLE ?? "me1sl04jnufm7c8gzk7u3asdh2m9xphrk5y7h9kazdklz6u3lf3twlsj2puaa",
   registry: process.env.SHIPYARD_REGISTRY ?? "0x73A3A48C4f9Ae59E8105Dd06BF786Ccd216b161F",
-  poll: process.env.SHIPYARD_POLL ?? "0xc128B226B6e872c49019C954513449F703171D4c",
+  poll: process.env.SHIPYARD_POLL ?? "0x760bBD83154c07A03666e77F59D7BF670271fDc9",
   solMembership: process.env.SHIPYARD_SOL_MEMBERSHIP ?? "0xD0607842676e753c7458f7141aaf16B0F95f119B",
 };
 

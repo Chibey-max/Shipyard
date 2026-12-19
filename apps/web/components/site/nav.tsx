@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { NetworkPill } from "@/components/shipyard/network-pill";
 import { NAV_LINKS } from "@/lib/site";
 import { Logo } from "./logo";
+import { ThemeToggle } from "./theme-toggle";
 
 /**
  * The Forge Gate nav: a seal, five uppercase links that drop in on the landing, and the network light.
@@ -70,6 +71,9 @@ export function Nav() {
         <div className="site-nav-end">
           <span data-nav-fade className="max-[420px]:hidden">
             <NetworkPill compact className="h-7 border-transparent bg-transparent px-1.5 hover:bg-transparent" />
+          </span>
+          <span data-nav-fade className="site-nav-theme">
+            <ThemeToggle />
           </span>
         </div>
       </nav>

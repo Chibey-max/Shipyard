@@ -1,4 +1,4 @@
-// Builds data/index.sqlite from ME's repos (DOC-02). Render runs it on every deploy, and the nightly
+// Builds data/index.sqlite from ME's repos (DOC-02). The Vercel deploy ships its output, and the nightly
 // GitHub Actions job triggers a deploy, so the index is rebuilt from GitHub every night.
 //   pnpm --filter @shipyard-me/doctor-api build-index [out-file]
 import { mkdirSync, renameSync, rmSync } from "node:fs";

@@ -42,7 +42,8 @@ describe("shipyard login --telegram (BOT-05, CLI-07)", () => {
     expect(calls.filter((x) => x.path === "/cli/me")).toHaveLength(3);
     const file = linkFile(c.env);
     expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({ token: TOKEN, botUrl: BOT });
-    expect(statSync(file).mode & 0o777).toBe(0o600);
+    // Windows has no POSIX file modes; there the file is private to the user profile instead
+    if (process.platform !== "win32") expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(out.text).toMatch(/^Linked to Telegram \(@shipyard_me_bot\)/);
     // the token never goes into config.json
     expect(existsSync(c.env.SHIPYARD_CONFIG!) ? readFileSync(c.env.SHIPYARD_CONFIG!, "utf8") : "").not.toContain(TOKEN);

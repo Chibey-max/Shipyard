@@ -107,3 +107,5 @@ html:has(.sy-root){scroll-behavior:smooth}.sy-stage{--u:min(100vw / 1440,100vh /
 html[data-theme=light] .sy-card[href="#ways-in"] .sy-card-img{background-image:url(/deck/cards/check-day.jpg)}
 html[data-theme=light] .sy-card[href="/doctor"] .sy-card-img{background-image:url(/deck/cards/doctor-day.jpg)}
 html[data-theme=light] .sy-card[href="#get-started"] .sy-card-img{background-image:url(/deck/cards/templates-day.jpg)}
+/* each feature on the hero scroll opens its page */
+.sy-feat-a{display:flex;flex:1 1 auto;align-items:center;justify-content:inherit;gap:inherit;min-width:0;color:inherit;text-decoration:none;border-radius:2px;transition:color .2s}.sy-feat-a:hover .sy-lab{color:#f0c370}.sy-feat-a:focus-visible{outline:2px solid #e9bb66;outline-offset:3px}

@@ -15,7 +15,8 @@ export type PollState = {
   question: string;
   options: { label: string; votes: number }[];
   open: boolean;
-  endsAt: string;
+  /** ISO time voting stops, or null when the poll never closes */
+  endsAt: string | null;
   minLevel: number;
 };
 
@@ -33,7 +34,7 @@ export async function getPoll(): Promise<PollState> {
     question: question as string,
     options: (options as readonly string[]).map((label, i) => ({ label, votes: Number((results as readonly bigint[])[i] ?? 0n) })),
     open: open as boolean,
-    endsAt: new Date(Number(endsAt as bigint) * 1000).toISOString(),
+    endsAt: (endsAt as bigint) === 0n ? null : new Date(Number(endsAt as bigint) * 1000).toISOString(),
     minLevel: Number(minLevel),
   };
 }

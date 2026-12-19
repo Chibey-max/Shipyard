@@ -117,13 +117,13 @@ export function DeckPoll() {
   }, []);
 
   const total = poll?.options.reduce((n, o) => n + o.votes, 0) ?? 0;
-  const address = poll?.address ?? "0xc128B226B6e872c49019C954513449F703171D4c";
+  const address = poll?.address ?? "0x760bBD83154c07A03666e77F59D7BF670271fDc9";
   return (
     <div style={{ display: "contents" }} aria-busy={!poll && !error}>
       <div className="yd-poll-top">
         <p className="yd-mono yd-poll-state">
           <span className={poll?.open ? "yd-dot is-ok is-ping" : "yd-dot"} />
-          {poll ? (poll.open ? `Open until ${day.format(new Date(poll.endsAt))}` : "Closed") : error ? "Not read" : "Reading the contract"}
+          {poll ? (poll.open ? (poll.endsAt ? `Open until ${day.format(new Date(poll.endsAt))}` : "Open, no end date") : "Closed") : error ? "Not read" : "Reading the contract"}
         </p>
         <span className="yd-addr" title={address}>
           <span className="yd-addr-t">0x</span>

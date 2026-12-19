@@ -8,6 +8,7 @@ on:
       - "contracts/solidity/**"
       - ".github/workflows/solidity.yml"
 
+  workflow_dispatch:
 defaults:
   run:
     working-directory: contracts/solidity
