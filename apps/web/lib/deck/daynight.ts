@@ -26,6 +26,8 @@ export function dayNight() {
   }
   b.addEventListener("click", function () {
     var next = d.dataset.theme === "light" ? "dark" : "light";
+    // the site's switch opens the new theme as a circle from this button; without it, change in place
+    if (window.__shipyardTheme) { var r = b.getBoundingClientRect(); window.__shipyardTheme(next, { x: r.left + r.width / 2, y: r.top + r.height / 2 }); return; }
     d.dataset.theme = next; d.style.colorScheme = next;
     try { localStorage.setItem(KEY, next); } catch (e) {}
   });
