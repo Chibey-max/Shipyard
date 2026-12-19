@@ -1,6 +1,7 @@
 // @ts-nocheck
 /* Generated from the Shipyard 3D mock. The engine is kept as written (plain ES5) so the site and the mock stay one design. */
 import { buildPort } from "./port";
+import { buildYard } from "./yard";
 import { syQuality } from "./quality";
 
 /* Shipyard hero mock v3: a carved, weathered junk under fan-battened sails filling a moon-gate boathouse. three.js r158 (UMD build). */
@@ -73,32 +74,67 @@ export function mountJunk(THREE, canvas, opts) {
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
   });
 
-  /* ================= sun, sky and haze ================= */
-  // The sun sits at infinity, where the hero's old sky plane put it (3.4 degrees up, straight through the gate).
-  var SUND = V3(0, 0.06, -1).normalize(), SUNV = V3(0, 6, -100);
+  /* ================= sun, moon, sky and haze ================= */
+  // Day and night. DN.k is 0 at night (the dark theme, the default) and 1 by day (the light theme); html[data-theme] picks
+  // the target and the scene fades to it. At night a moon hangs up and to the left of the gate in a starry blue sky; by day
+  // the sun is high and to the right, out of the picture, so only its light comes in. SUND always points at whichever is
+  // up, so everything that followed the old sun (haze, smoke, sails, the water's highlight, the mountains) follows it.
+  var MOOND = V3(-0.3, 0.2, -1).normalize(), DAYD = V3(0.42, 0.82, -0.38).normalize();
+  // seen from inside the yard (before the gate) both stand in the moon gate: the sun a little above its middle, so its
+  // light beams in through it; the moon higher and to the left, at an angle
+  var HERO_SUN = V3(-0.09, 0.168, -1).normalize(), HERO_MOON = V3(0.07, 0.17, -1).normalize(), CEL = { k: -1, hk: -1, mw: -1, w: 0 }, _c1 = V3(0, 0, 0), _c2 = V3(0, 0, 0), _c3 = V3(0, 0, 0);
+  // the Four ways view looks almost straight at the moon, so near that station the moon eases right, over open water,
+  // instead of standing behind the heading; it moves while the camera flies in, so it never jumps
+  var MOON_AT = [[V3(-90, 6.5, -230), V3(0.103, 0.19, -0.976).normalize()], [V3(178.5, 7.6, -537), V3(-0.52, 0.19, -0.832).normalize()]];   // Four ways, Built in the open
+  function moonHere(out) {
+    out.copy(MOOND); var w = 0;
+    for (var i = 0; i < MOON_AT.length; i++) { var k = 1 - ss(30, 80, camera.position.distanceTo(MOON_AT[i][0])); if (k > 0) { out.lerp(MOON_AT[i][1], k); w += k; } }
+    CEL.w = w; return out.normalize();
+  }
+  function themeDay() { return document.documentElement.dataset.theme === "light" ? 1 : 0; }
+  var DN = { k: themeDay(), t: themeDay(), set: -1 }, UDAY = { value: DN.k };
+  var SUND = MOOND.clone().lerp(DAYD, DN.k).normalize(), SUNV = SUND.clone().multiplyScalar(100);
+  var dnObs = new MutationObserver(function () { DN.t = themeDay(); });
+  dnObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   // skyBase: the gradient (warm toward the sun, dusk slate away from it); skyCol adds clouds, the sun disc and its glow,
   // mapped onto a tangent plane 100 units out so the disc matches the hero's old sky plane exactly.
   var SKYFN = [
-    "vec3 skyBase(vec3 d){ float sl = max(length(d.xz), 1e-3), py = 5.5 + 100.*d.y/sl;",
-    " vec3 warm = mix(vec3(1.0,0.33,0.08)*1.35, vec3(0.13,0.028,0.016), pow(clamp(py/34.,0.,1.), 0.7));",
-    " vec3 cool = mix(vec3(0.15,0.075,0.07), vec3(0.012,0.010,0.018), pow(clamp(py/80.,0.,1.), 0.5));",
-    " float az = clamp(dot(d.xz/sl, normalize(uSun.xz))*0.5 + 0.5, 0., 1.); return mix(cool, warm, pow(az, 2.6)); }",
+    "uniform float uDay;",
+    "float skyHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
+    "vec3 skyBase(vec3 d){ float sl = max(length(d.xz), 1e-3), py = 5.5 + 100.*d.y/sl, az = clamp(dot(d.xz/sl, normalize(uSun.xz))*0.5 + 0.5, 0., 1.);",
+    // night: deep blue overhead, a paler band low down, the moon's side a little lighter
+    " vec3 night = mix(vec3(0.045,0.07,0.16), vec3(0.004,0.008,0.03), pow(clamp(py/60.,0.,1.), 0.6)) + vec3(0.04,0.06,0.13)*pow(az, 4.)*(1. - clamp(py/45.,0.,1.));",
+    // day: clear blue going pale at the horizon, warmer toward the sun
+    " vec3 day = mix(vec3(0.5,0.67,0.88), vec3(0.07,0.21,0.58), pow(clamp(py/55.,0.,1.), 0.5)) + vec3(0.42,0.34,0.2)*pow(max(dot(d, uSun), 0.), 6.)*0.55;",
+    " return mix(night, day, uDay); }",
     "vec3 skyCol(vec3 d, float tm){ vec3 col = skyBase(d); float cs = dot(d, uSun);",
-    " if (d.y > 0.0) { vec2 cu = d.xz/(d.y + 0.1)*0.9 + vec2(tm*0.003, tm*0.001); float az = pow(max(dot(d.xz/max(length(d.xz), 1e-4), normalize(uSun.xz)), 0.), 5.);",
-    "  float cd = smoothstep(0.5, 0.78, fbm(cu*1.2)) * smoothstep(0.0, 0.1, d.y) * (1. - smoothstep(0.9, 0.975, cs));",
-    "  vec3 cc = mix(vec3(0.045,0.032,0.04), vec3(1.0,0.4,0.15)*0.85, az) * (0.55 + 0.7*fbm3(cu*3.3)); col = mix(col, cc, cd*0.8); }",
+    " if (d.y > 0.0) {",
+    // stars: a fixed field that twinkles, thinner near the horizon, gone by day
+    "  vec2 sp = d.xz/(d.y + 0.35)*260.; vec2 sc = floor(sp); float sh = skyHash(sc), sb = step(0.982, sh)*smoothstep(0.03, 0.25, d.y);",
+    "  float sr = length(fract(sp) - 0.5 - (vec2(skyHash(sc + 3.1), skyHash(sc + 7.7)) - 0.5)*0.6);",
+    "  col += vec3(0.85,0.9,1.0) * sb * smoothstep(0.16, 0.0, sr) * (0.45 + 0.55*sin(tm*(1.5 + sh*3.) + sh*60.)) * (1. - uDay) * 1.6;",
+    "  vec2 cu = d.xz/(d.y + 0.1)*0.9 + vec2(tm*0.003, tm*0.001); float caz = pow(max(dot(d.xz/max(length(d.xz), 1e-4), normalize(uSun.xz)), 0.), 5.);",
+    "  float cd = smoothstep(mix(0.5, 0.63, uDay), 0.8, fbm(cu*1.2)) * smoothstep(0.0, 0.1, d.y) * (1. - smoothstep(0.9, 0.975, cs));",
+    "  float cf = 0.55 + 0.7*fbm3(cu*3.3);",
+    "  vec3 cn = mix(vec3(0.03,0.04,0.075), vec3(0.32,0.38,0.55), caz) * cf;",           // moonlit clouds, their edges toward the moon catching it
+    "  vec3 cdy = mix(vec3(0.62,0.66,0.74), vec3(1.0,0.98,0.95), clamp(cf - 0.15, 0., 1.)) * (0.85 + 0.25*caz);", // white cumulus, grey bellies
+    "  col = mix(col, mix(cn, cdy, uDay), cd*mix(0.8, 0.85, uDay)); }",
     " if (cs > 0.3) { vec3 q = d/cs - uSun; vec3 rg = normalize(cross(uSun, vec3(0.,1.,0.))); vec3 up = cross(rg, uSun);",
     "  vec2 p = vec2(dot(q, rg), dot(q, up))*100.; float r = length(p);",
-    "  float n = fbm(p*0.3 + vec2(tm*0.02, -tm*0.03)), n2 = fbm(p*0.95 - vec2(0., tm*0.06));",
-    "  float R = 8.6, disc = 1. - smoothstep(R-0.2, R+0.2, r);",
-    "  vec3 sun = mix(vec3(0.95,0.2,0.02), vec3(1.0,0.74,0.38), smoothstep(0.36, 0.9, n*0.75+n2*0.45))*2.2; sun *= 0.78 + 0.4*smoothstep(R, 0., r);",
-    "  col = mix(col, sun, disc); col += vec3(1.0,0.38,0.09)*exp(-max(r-R,0.)*0.17)*(1.-disc); }",
+    // the moon: a cool disc with darker seas and a soft blue halo
+    "  float Rm = 5.2, mdisc = 1. - smoothstep(Rm - 0.15, Rm + 0.15, r); float sea = fbm(p*0.22 + 3.0), crat = fbm(p*0.9);",
+    "  vec3 moon = vec3(0.92,0.94,1.0) * (1.55 - 0.55*smoothstep(0.45, 0.7, sea) - 0.15*crat) * (0.82 + 0.18*sqrt(max(1. - r*r/(Rm*Rm), 0.)));",
+    "  vec3 night = mix(col, moon, mdisc) + vec3(0.25,0.33,0.6)*exp(-max(r - Rm, 0.)*0.11)*(1. - mdisc)*0.55;",
+    // the sun by day: off the screen from every station, so mostly its glow
+    "  float Rs = 6.0, sdisc = 1. - smoothstep(Rs - 0.2, Rs + 0.2, r);",
+    "  vec3 day = mix(col, vec3(1.0,0.96,0.86)*3.2, sdisc) + vec3(1.0,0.88,0.66)*(exp(-max(r - Rs, 0.)*0.08)*0.25 + exp(-max(r - Rs, 0.)*0.5)*0.45)*(1. - sdisc);",
+    "  col = mix(night, day, uDay); }",
     " return col; }",
   ].join("\n") + "\n";
   // Haze replaces three's fog in every built-in material. In the boathouse it is exactly the old FogExp2; out in the port
   // it thins, measures true distance, thickens near the water, and takes the sky's colour: warm toward the sun.
   var HZ = { A: { value: FOG.clone() }, B: { value: FOG.clone() }, P: { value: new THREE.Vector4(0.0095, 0, 0, 1) }, S: { value: SUND }, C: { value: 1e9 } };
-  var HZA = new THREE.Color(0.05, 0.036, 0.044), HZB = new THREE.Color(0.66, 0.23, 0.07);
+  var HZA = new THREE.Color(0.022, 0.03, 0.06), HZB = new THREE.Color(0.14, 0.19, 0.33);
   function hazeShader(sh) {
     sh.uniforms.hzA = HZ.A; sh.uniforms.hzB = HZ.B; sh.uniforms.hzP = HZ.P; sh.uniforms.hzS = HZ.S; sh.uniforms.hzC = HZ.C;
     sh.vertexShader = sh.vertexShader.replace("#include <fog_pars_vertex>", "#include <fog_pars_vertex>\n#ifdef USE_FOG\nvarying vec3 vHzW;\n#endif")
@@ -483,11 +519,10 @@ export function mountJunk(THREE, canvas, opts) {
   var ring = new THREE.Mesh(keep(new THREE.TorusGeometry(GATE.r + 0.22, 0.42, 12, 180)), bronze); ring.position.set(0, GATE.y, GATE.z + 0.1); world.add(ring);
   var ring2 = new THREE.Mesh(keep(new THREE.TorusGeometry(GATE.r + 1.5, 0.14, 8, 180)), bronze); ring2.position.set(0, GATE.y, GATE.z + 0.05); world.add(ring2);
   box(14, 2.2, 80, stoneMat, -29, 0, -10); box(14, 2.2, 80, stoneMat, 29, 0, -10);
-  box(2, 80, 80, stoneMat, -37, 38, -10); box(2, 80, 80, stoneMat, 37, 38, -10);
 
   // the sky: a dome that travels with the camera, drawn behind everything (its depth is pinned to the far plane)
   var skyMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uGlow: { value: 1 }, uSun: { value: SUND }, uFlip: { value: 1 } },
+    uniforms: { uTime: { value: 0 }, uGlow: { value: 1 }, uSun: { value: SUND }, uFlip: { value: 1 }, uDay: UDAY },
     vertexShader: "varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; gl_Position.z = gl_Position.w*0.99999; }",
     fragmentShader: NOISE + "\nuniform float uTime; uniform float uGlow; uniform vec3 uSun; uniform float uFlip; varying vec3 vW;\n" + SKYFN +
       "void main(){ vec3 d = normalize(vW - cameraPosition); d.y *= uFlip; gl_FragColor = vec4(skyCol(d, uTime)*uGlow, 1.);" + OUT + "}",
@@ -504,13 +539,8 @@ export function mountJunk(THREE, canvas, opts) {
   var lanternMat = keep(new THREE.MeshStandardMaterial({ color: 0x3a0c06, emissive: 0xff4a18, emissiveIntensity: 2.6, roughness: 0.6 }));
   var lanternGeo = keep(new THREE.SphereGeometry(0.26, 18, 14)); lanternGeo.scale(1, 1.28, 1);
   var capGeo = keep(new THREE.CylinderGeometry(0.12, 0.17, 0.1, 12));
-  [-35.2, 35.2].forEach(function (x) {
-    [-38, -27, -16, -5, 6].forEach(function (z) {
-      box(2.0, 0.16, 0.16, woodDark, x + (x < 0 ? 1 : -1), 10.2, z);
-      var lm = new THREE.Mesh(lanternGeo, lanternMat); lm.position.set(x + (x < 0 ? 1.7 : -1.7), 9.2, z); lm.scale.setScalar(1.7); world.add(lm);
-      glow(0xff5a22, 5, lm.position.x, lm.position.y, z, 0.45);
-    });
-  });
+  // the yard around the junk: the gate hall, the ship sheds, the decking, and the light that comes in by day (yard.js)
+  var YARD = buildYard({ THREE: THREE, world: world, keep: keep, rnd: rnd, V3: V3, mkCanvas: mkCanvas, texOf: texOf, normalFrom: normalFrom, GATE: GATE, UDAY: UDAY, SUND: SUND, stoneTex: stoneTex, woodTex: woodTex, lanternGeo: lanternGeo, lanternMat: lanternMat, glow: glow });
   /* ================= the junk ================= */
   var SHIP = { x: 0.6, z: -6 };
   var ship = new THREE.Group(); ship.position.set(SHIP.x, 0, SHIP.z); ship.rotation.y = 0.36; world.add(ship);
@@ -1423,9 +1453,9 @@ export function mountJunk(THREE, canvas, opts) {
   // Sharp mirror: reflection at 0.6 res, one tap, small distortion from fine ripples, plus glints of the two torches.
   var rt = keep(new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType }));
   var waterMat = keep(new THREE.ShaderMaterial({
-    uniforms: { uRefl: { value: rt.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uSun: { value: SUN.clone() }, uT0: { value: V3(-20, 6.2, 20) }, uT1: { value: V3(20, 6.2, 20) }, uFire: { value: 1 }, uDock: { value: new THREE.Vector4(0, 0, 0, 0) }, hzA: HZ.A, hzB: HZ.B, hzP: HZ.P, hzS: HZ.S },
+    uniforms: { uRefl: { value: rt.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uSun: { value: SUN.clone() }, uT0: { value: V3(-20, 6.2, 20) }, uT1: { value: V3(20, 6.2, 20) }, uFire: { value: 1 }, uDock: { value: new THREE.Vector4(0, 0, 0, 0) }, hzA: HZ.A, hzB: HZ.B, hzP: HZ.P, hzS: HZ.S, uDay: UDAY },
     vertexShader: "varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }",
-    fragmentShader: NOISE + "\nuniform sampler2D uRefl; uniform vec2 uRes; uniform float uTime; uniform vec3 uSun; uniform vec3 uT0; uniform vec3 uT1; uniform float uFire; uniform vec4 uDock; uniform vec3 hzA; uniform vec3 hzB; uniform vec4 hzP; uniform vec3 hzS; varying vec3 vW;\n" +
+    fragmentShader: NOISE + "\nuniform sampler2D uRefl; uniform vec2 uRes; uniform float uTime; uniform vec3 uSun; uniform vec3 uT0; uniform vec3 uT1; uniform float uFire; uniform vec4 uDock; uniform vec3 hzA; uniform vec3 hzB; uniform vec4 hzP; uniform vec3 hzS; uniform float uDay; varying vec3 vW;\n" +
       "float H(vec2 p, float t){ return sin(p.x*0.62+t*0.9+p.y*0.3)*0.5 + sin(p.y*1.05-t*0.75+p.x*0.22)*0.45 + sin(p.x*2.1-t*1.5+p.y*1.6)*0.18 + sin(p.y*2.8+t*1.25-p.x*0.7)*0.15 + (fbm3(p*1.4+vec2(t*0.25,0.))-0.5)*0.5 + (vn(p*vec2(5.,7.)+vec2(0.,t*0.7))-0.5)*0.095 + (vn(p*vec2(11.,15.)-vec2(t*0.9,0.))-0.5)*0.03; }\n" +
       "float glint(vec3 Lp, vec3 N, vec3 V){ vec3 l = Lp - vW; float d2 = dot(l,l); vec3 h = normalize(normalize(l) + V); return pow(max(dot(N,h),0.), 700.) * 160. / (8. + d2); }\n" +
       "void main(){ if (vW.x > uDock.x && vW.x < uDock.y && vW.z > uDock.z && vW.z < uDock.w) discard; vec2 p = vW.xz; float t = uTime; float e = 0.05;\n" +
@@ -1435,9 +1465,10 @@ export function mountJunk(THREE, canvas, opts) {
       " vec3 r = texture2D(uRefl, suv + off).rgb;\n" +
       " vec3 V = normalize(cameraPosition - vW); float ndv = clamp(dot(N,V), 0., 1.);\n" +
       " float fres = 0.04 + 0.96*pow(1.-ndv, 5.); fres = mix(0.35, 1.0, fres);\n" +
-      " vec3 col = vec3(0.01,0.007,0.005) + r*fres*0.72;\n" +
-      " vec3 Ls = normalize(uSun - vW); vec3 Hh = normalize(Ls + V); col += vec3(1.0,0.55,0.25)*pow(max(dot(N,Hh),0.),280.)*2.2;\n" +
-      " col += vec3(1.0,0.55,0.2) * (glint(uT0, N, V) + glint(uT1, N, V)) * uFire;\n" +
+      " vec3 col = mix(vec3(0.008,0.01,0.016), vec3(0.03,0.075,0.085), uDay) + r*fres*mix(0.72, 0.62, uDay);\n" +
+      // the moon lays a cool path on the water; by day the sun is calm and soft on it, not a glare
+      " vec3 Ls = normalize(uSun - vW); vec3 Hh = normalize(Ls + V); col += mix(vec3(0.62,0.72,1.0)*1.6, vec3(1.0,0.95,0.86)*0.3, uDay)*pow(max(dot(N,Hh),0.), mix(300., 140., uDay));\n" +
+      " col += vec3(1.0,0.55,0.2) * (glint(uT0, N, V) + glint(uT1, N, V)) * uFire * (1. - uDay*0.8);\n" +
       " float hzK = hzP.x*(1. + hzP.z*exp(-max(cameraPosition.y, 0.)*0.5/hzP.w)); float f = 1.0 - exp(-hzK*hzK*dist*dist);\n" +
       " col = mix(col, mix(hzA, hzB, pow(max(dot((vW - cameraPosition)/dist, hzS), 0.), 8.)), f);\n" +
       " gl_FragColor = vec4(col,1.);" + OUT + "}",
@@ -1461,7 +1492,7 @@ export function mountJunk(THREE, canvas, opts) {
 
   /* ================= the port beyond the gate (port.js) ================= */
   var T_BUILD = performance.now();
-  var PORT = buildPort({ THREE: THREE, world: world, keep: keep, rnd: rnd, V3: V3, mkCanvas: mkCanvas, texOf: texOf, tex: tex, NOISE: NOISE, OUT: OUT, SUND: SUND, HZ: HZ, SKYFN: SKYFN, glowTex: glowTex, stoneTex: stoneTex, woodTex: woodTex, ropes: ropes });
+  var PORT = buildPort({ THREE: THREE, world: world, keep: keep, rnd: rnd, V3: V3, mkCanvas: mkCanvas, texOf: texOf, tex: tex, NOISE: NOISE, OUT: OUT, SUND: SUND, HZ: HZ, SKYFN: SKYFN, UDAY: UDAY, normalFrom: normalFrom, glowTex: glowTex, stoneTex: stoneTex, woodTex: woodTex, ropes: ropes });
   T_BUILD = performance.now() - T_BUILD;
   waterMat.uniforms.uDock.value.set(PORT.dock.x0, PORT.dock.x1, PORT.dock.z0, PORT.dock.z1);
   /* ================= post: bloom, light shafts, vignette, grain ================= */
@@ -1710,6 +1741,47 @@ export function mountJunk(THREE, canvas, opts) {
   var clip = [new THREE.Plane(V3(0, -1, 0), 0.02)], sunNdc = V3(0, 0, 0), _rt = V3(0, 0, 0), POSES = null;
   var TPOSE = Pose(), FPOSE = Pose(), HPOSE = Pose();
   var last = performance.now(), raf = 0, running = false, visible = true, T = 7.5;
+  /* ================= day and night: every light and colour that differs ================= */
+  var DNV = { back: 1, fire: 1, lamp: 1, sail: 1, spill: 1, halo: 1 }, _dc = new THREE.Color();
+  var NIGHT_FOG = FOG.clone(), DAY_FOG = new THREE.Color(0.36, 0.4, 0.45);
+  var HZA_N = HZA.clone(), HZB_N = HZB.clone(), HZA_D = new THREE.Color(0.4, 0.55, 0.76), HZB_D = new THREE.Color(0.86, 0.84, 0.8);
+  function mixHex(c, a, b, k) { return c.setHex(a).lerp(_dc.setHex(b), k); }
+  function dnApply(k) {
+    UDAY.value = k;
+    CEL.k = -1;   // the sun and moon are placed per frame, by celHere()
+    sailUniforms.uGlowCol.value.setRGB(0.45 + 0.55 * k, 0.55 + 0.35 * k, 0.9 - 0.15 * k);
+    mixHex(back.color, 0x8aa2e8, 0xfff0da, k);
+    mixHex(hemi.color, 0x1c2a52, 0xa8c4f0, k); mixHex(hemi.groundColor, 0x070506, 0x5a4c3c, k);
+    mixHex(cool.color, 0x56658e, 0xe6ecff, k);
+    mixHex(gateHalo.material.color, 0x3a5aa8, 0xfff0d0, k);
+    FOG.copy(NIGHT_FOG).lerp(DAY_FOG, k); HZA.copy(HZA_N).lerp(HZA_D, k); HZB.copy(HZB_N).lerp(HZB_D, k);
+    renderer.setClearColor(_dc.copy(NIGHT_FOG).lerp(DAY_FOG, k), 1);
+    DNV.back = 0.55 + 1.2 * k; DNV.fire = 1 - 0.65 * k; DNV.lamp = 1 - 0.7 * k; DNV.sail = 0.7 - 0.3 * k; DNV.halo = 0.7 - 0.45 * k;
+    houseMat.emissiveIntensity = 1.6 * (1 - 0.75 * k);
+
+    eMat.visible = k < 0.6;
+    PORT.setDay(k); YARD.setDay(k);
+  }
+  function celHere(hk) {
+    moonHere(_c3); var mw = CEL.w;
+    if (Math.abs(CEL.k - DN.k) < 1e-4 && Math.abs(CEL.hk - hk) < 1e-3 && Math.abs(CEL.mw - mw) < 1e-3) return;
+    CEL.k = DN.k; CEL.hk = hk; CEL.mw = mw;
+    _c1.copy(HERO_MOON).lerp(_c3, hk).normalize(); _c2.copy(HERO_SUN).lerp(DAYD, hk).normalize();
+    SUND.copy(_c1).lerp(_c2, DN.k).normalize(); SUNV.copy(SUND).multiplyScalar(100);
+    SUN.set(0, GATE.y, GATE.z).addScaledVector(SUND, 40); sailUniforms.uGlowPos.value.copy(SUN);
+    back.position.copy(SUND).multiplyScalar(60).add(V3(0, 4, 0));
+    var dIn = DN.k * (1 - hk);   // daylight seen from inside the yard
+    hemi.intensity = (1.1 + 0.3 * DN.k) * (1 - 0.6 * dIn); cool.intensity = (0.75 - 0.1 * DN.k) * (1 - 0.8 * dIn);
+    compMat.uniforms.uBloom.value = 0.36 - 0.26 * DN.k + 0.08 * dIn; brightMat.uniforms.uThr.value = 2.0 + 2.5 * DN.k * (1 - dIn); CEL.rays = 0.55 - 0.35 * DN.k + 0.7 * dIn;
+    DNV.spill = (0.32 + 0.2 * DN.k) * (1 - 0.55 * dIn); mixHex(spill.color, 0x5a78c8, dIn > 0.5 ? 0xffc890 : 0xffe8cc, DN.k);
+    renderer.toneMappingExposure = 1.0 + 0.06 * DN.k - 0.06 * dIn;
+  }
+  function dnStep(dt) {
+    DN.k += (DN.t - DN.k) * (1 - Math.exp(-dt * 2.2));
+    if (Math.abs(DN.t - DN.k) < 0.002) DN.k = DN.t;
+    if (DN.k !== DN.set) { DN.set = DN.k; dnApply(DN.k); }
+  }
+
   function frame(now) {
     if (WARM.on) return;
     // rAF stamps can trail a performance.now() taken elsewhere: never let time run backwards
@@ -1734,13 +1806,15 @@ export function mountJunk(THREE, canvas, opts) {
     camera.lookAt(q.l);
     camera.fov = q.f; camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[8] = -q.s; camera.projectionMatrix.elements[9] = -q.v; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    dnStep(dt);
     // haze: the boathouse fog until the camera passes the gate, then the open air of the port
     var hk = ss(-36, -64, camera.position.z);
-    HZ.P.value.set(0.0095 + (0.0022 - 0.0095) * hk, hk, 1.1 * hk, 14);
+    HZ.P.value.set((0.0095 + (0.0022 - 0.0095) * hk) * (1 - 0.55 * DN.k), hk, 1.1 * hk * (1 - 0.7 * DN.k), 14); // clear air by day
     HZ.A.value.copy(FOG).lerp(HZA, hk); HZ.B.value.copy(FOG).lerp(HZB, hk);
+    celHere(hk); YARD.update(T, hk, size.h);
     sky.position.copy(camera.position);
     waterMat.uniforms.uSun.value.copy(camera.position).add(SUNV);
-    back.intensity = 1.8 + 0.9 * hk;
+    back.intensity = (1.8 + 0.9 * hk) * DNV.back;
     PORT.update(T, camera, hk);
     // the word's letters
     var anyDrop = 0;
@@ -1771,13 +1845,13 @@ export function mountJunk(THREE, canvas, opts) {
       var wp = flames[fI].parent.position;
       flames[fI].rotation.y = Math.atan2(camera.position.x - wp.x, camera.position.z - wp.z);
     }
-    for (fI = 0; fI < fireLights.length; fI++) fireLights[fI].intensity = 170 * (0.8 + 0.2 * Math.sin(T * 11 + fI * 3) * Math.sin(T * 7.3 + fI));
+    for (fI = 0; fI < fireLights.length; fI++) fireLights[fI].intensity = 170 * DNV.fire * (0.8 + 0.2 * Math.sin(T * 11 + fI * 3) * Math.sin(T * 7.3 + fI));
     sparkMats.forEach(function (sm) { sm.uniforms.uTime.value = T; });
     var fl = 0.9 + 0.1 * Math.sin(T * 9.1) * Math.sin(T * 5.3);
-    stern.intensity = 30 * fl; waterMat.uniforms.uFire.value = 0.85 + 0.15 * Math.sin(T * 11.0) * Math.sin(T * 6.7); lanternMat.emissiveIntensity = 2.6 * (0.9 + 0.1 * fl);
+    stern.intensity = 30 * fl * DNV.fire; waterMat.uniforms.uFire.value = 0.85 + 0.15 * Math.sin(T * 11.0) * Math.sin(T * 6.7); lanternMat.emissiveIntensity = 2.6 * DNV.lamp * (0.9 + 0.1 * fl);
     skyMat.uniforms.uTime.value = T; waterMat.uniforms.uTime.value = T; eMat.uniforms.uTime.value = T; compMat.uniforms.uTime.value = T % 10;
     reflMat.uniforms.uTime.value = T;
-    var gl = o.glow; skyMat.uniforms.uGlow.value = gl; sailUniforms.uGlow.value = gl; spill.intensity = 900 * gl; gateHalo.material.opacity = 0.38 * gl;
+    var gl = o.glow; skyMat.uniforms.uGlow.value = gl; sailUniforms.uGlow.value = gl * DNV.sail; spill.intensity = 900 * gl * DNV.spill; gateHalo.material.opacity = 0.38 * gl * DNV.halo;
 
     // 1. mirrored world into the reflection target
     world.scale.y = -1; world.updateMatrixWorld(true); skyMat.uniforms.uFlip.value = -1;
@@ -1804,7 +1878,7 @@ export function mountJunk(THREE, canvas, opts) {
     pass(raysMat, raysRT);
     // 5. composite to the screen, then the word on top
     compMat.uniforms.tScene.value = sceneRT.texture; compMat.uniforms.tB0.value = lv[0][0].texture; compMat.uniforms.tB1.value = lv[1][0].texture; compMat.uniforms.tB2.value = lv[2][0].texture; compMat.uniforms.tRays.value = raysRT.texture;
-    compMat.uniforms.uRays.value = 0.55 * gl * sunVis;
+    compMat.uniforms.uRays.value = (CEL.rays == null ? 0.55 : CEL.rays) * gl * sunVis;
     pass(compMat, null);
     renderer.autoClear = false; renderer.render(wordScene, camera); renderer.autoClear = true;
     if (SC && !STILL) SC.render(now);
@@ -1914,7 +1988,7 @@ export function mountJunk(THREE, canvas, opts) {
     pageAt: function () { return PG.u; },
     set: function (next) { Object.assign(o, next || {}); sailMat.color.setHex(SAILS[o.sails] || SAILS.rust); if (!running) frame(performance.now()); },
     dispose: function () {
-      offQ();
+      offQ(); dnObs.disconnect();
       disposed = true; stop(); clearTimeout(fontTimer); ro.disconnect(); ro2.disconnect(); io.disconnect();
       if (SC) SC.dispose();
       window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis);

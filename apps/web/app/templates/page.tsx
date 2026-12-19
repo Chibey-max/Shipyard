@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { HarbourBand, HarbourFonts, HarbourMotion } from "@/components/docs/harbour";
+import { CopyButton } from "@/components/shipyard/copy-button";
 import { CodeBlock } from "@/components/shipyard/code-block";
 import { TemplateGallery, type RenderedCode } from "@/components/templates/gallery";
 import { TEMPLATES, scaffoldCommand } from "@/lib/templates";
@@ -10,6 +12,15 @@ export const metadata: Metadata = {
   description: "Four ME Network contracts with ME ID wired in, in Rust and Solidity, each tested and live on ME testnet. Start one with npx create-me-dapp.",
 };
 
+const START = "npx create-me-dapp my-app";
+
+/** The blocks that rise into place as the page is scrolled: the filter, the four hull plates, the closing words. */
+const REVEAL = ".tpl-body [role=radiogroup], .tpl-grid > li, .tpl-close-in > *";
+
+/**
+ * The templates as the keel slip: the yard's keel under construction behind the title, the four contracts as hull
+ * plates on the slip, and the pier at the end, where the one command starts any of them.
+ */
 export default function TemplatesPage() {
   const code: RenderedCode = {};
   for (const t of TEMPLATES) {
@@ -24,35 +35,74 @@ export default function TemplatesPage() {
   }
 
   return (
-    <div className="container-x pb-24 pt-32 sm:pt-36">
-      <header className="max-w-[760px]">
-        <p className="eyebrow">
-          <span className="eyebrow-index">TPL</span>
-          <span className="eyebrow-rule" />
-          Templates
-        </p>
-        <h1 className="page-title mt-5">Contracts that check ME ID</h1>
-        <p className="mt-4 text-[17px] leading-relaxed text-muted">
-          Four contracts in Rust and Solidity, each with its tests, pinned toolchains and ME testnet settings. Every one is deployed on testnet, and{" "}
-          <code className="font-mono text-[15px] text-text">shipyard verify</code> checks them.
-        </p>
-      </header>
+    <div className="hb-page tpl-page">
+      <HarbourFonts />
+      <HarbourMotion selector={REVEAL} />
 
-      <TemplateGallery templates={TEMPLATES} code={code} />
-
-      <section className="mt-16 max-w-[760px]">
-        <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Not sure which?</h2>
-        <p className="mt-2 text-[15.5px] leading-relaxed text-muted">
-          Run it with no flags and it asks for a language and a template. Every option is on the{" "}
-          <Link href="/docs/templates" className="docs-link">
-            templates docs
-          </Link>
-          .
-        </p>
-        <div className="mt-5">
-          <CodeBlock lang="bash" code="npx create-me-dapp my-app" />
+      <HarbourBand still="keel" className="tpl-hero hb-on-art">
+        <div className="tpl-hero-in container-x">
+          <p className="hb-eyebrow">
+            <span className="hb-seal" aria-hidden>
+              龍
+            </span>
+            <span className="hb-lbl">
+              <span>TPL</span>
+              Templates, from the keel slip
+            </span>
+          </p>
+          <h1 className="page-title hb-title">Contracts that check ME ID</h1>
+          <p className="hb-lead">
+            <span className="hb-ink">
+              Four contracts in Rust and Solidity, each with its tests, pinned toolchains and ME testnet settings. Every one is deployed on testnet, and{" "}
+              <code>shipyard verify</code> checks them.
+            </span>
+          </p>
+          <div className="tpl-hero-cta">
+            <span className="tpl-install">
+              <span aria-hidden>$</span>
+              <span>{START}</span>
+              <CopyButton text={START} label="Copy the create-me-dapp command" />
+            </span>
+            <a href="#templates" className="tpl-scroll">
+              See all four
+              <svg viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M8 3v10M4 9l4 4 4-4" />
+              </svg>
+            </a>
+          </div>
         </div>
-      </section>
+      </HarbourBand>
+
+      <div id="templates" className="tpl-body container-x scroll-mt-24">
+        <TemplateGallery templates={TEMPLATES} code={code} />
+      </div>
+
+      <HarbourBand still="open" className="tpl-close hb-on-art">
+        <div className="tpl-close-in container-x">
+          <p className="hb-eyebrow">
+            <span className="hb-seal" aria-hidden>
+              船
+            </span>
+            <span className="hb-lbl">
+              <span>Launch</span>
+              Not sure which?
+            </span>
+          </p>
+          <h2 className="page-title hb-title">Let it ask you.</h2>
+          <p className="hb-lead">
+            <span className="hb-ink">
+              Run it with no flags and it asks for a language and a template. Every option is on the{" "}
+              <Link href="/docs/templates" className="docs-link">
+                templates docs
+              </Link>
+              .
+            </span>
+          </p>
+          <div className="tpl-close-code">
+            <CodeBlock lang="bash" code={START} />
+          </div>
+        </div>
+      </HarbourBand>
     </div>
   );
 }

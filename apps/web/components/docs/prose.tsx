@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ExternalIcon } from "@/components/icons";
 import { explorerAddress } from "@/lib/me";
-import { pageFor } from "@/lib/docs";
+import { DOC_GROUPS, pageFor } from "@/lib/docs";
 import { cn } from "@/lib/utils";
 
 /** Heading ids: "Install the kit" -> "install-the-kit". The "On this page" list reads them. */
@@ -12,15 +12,22 @@ export const slugify = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-/** The top of a docs page: eyebrow, title and lead. */
+const NUMERALS = "一二三四五六七八九十";
+
+/** The top of a docs page: its group's seal numeral and name, the title and the lead, over a fret rule. */
 export function DocHeader({ slug, eyebrow }: { slug: string; eyebrow: string }) {
   const page = pageFor(slug);
+  const group = DOC_GROUPS.findIndex((g) => g.pages.some((p) => p.slug === slug));
   return (
-    <header className="border-b border-line pb-8">
-      <p className="eyebrow">
-        <span className="eyebrow-index">Docs</span>
-        <span className="eyebrow-rule" />
-        {eyebrow}
+    <header className="docs-head pb-8">
+      <p className="hb-eyebrow">
+        <span className="hb-seal" aria-hidden>
+          {NUMERALS[Math.max(0, group)]}
+        </span>
+        <span className="hb-lbl">
+          <span>Docs</span>
+          {eyebrow}
+        </span>
       </p>
       <h1 className="page-title docs-title mt-4">{page?.title}</h1>
       {page?.summary && <p className="mt-4 max-w-[62ch] text-[17.5px] leading-relaxed text-muted">{page.summary}</p>}

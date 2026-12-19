@@ -11,7 +11,7 @@ export function Toaster() {
       position="bottom-right"
       gap={10}
       offset={20}
-      mobileOffset={12}
+      mobileOffset={{ top: 12, right: 12, left: 12, bottom: 100 }}
       toastOptions={{ unstyled: true, classNames: { toast: "w-full" } }}
     />
   );

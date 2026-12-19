@@ -17,7 +17,9 @@ export function CheckShell({ initial, autoFocus, children }: { initial?: string;
           </p>
           <h1 className="dd-title">Look up any wallet&apos;s ME ID.</h1>
           <p className="dd-sub">
-            Read straight from ME Hub and the <code className="ident">MeIdRegistry</code> on ME testnet, with what a Rust or Solidity contract would see for it.
+            <span className="dd-ink">
+              Read straight from ME Hub and the <code className="ident">MeIdRegistry</code> on ME testnet, with what a Rust or Solidity contract would see for it.
+            </span>
           </p>
         </header>
         <div className="ck-form">
