@@ -288,8 +288,8 @@ html[data-theme="light"] .hb-art {
 }
 html[data-theme="light"] .hb-eyebrow .hb-lbl > span { color: var(--seal); }
 
-/* words that sit on the art: by night cream with a tight dark edge, by day the yard's signboard lettering and
-   running text written in cream over one ink brushstroke per line */
+/* words that sit on the art: by night cream with a tight dark edge; by day the title is plain sumi ink on the sky
+   (no edge, no shade), and the label and running text are written in light colours over ink brushstrokes */
 .hb-on-art .hb-title {
   color: #fbf1e1;
   text-shadow: 0 0 2px rgb(5 4 3 / 0.95), 0 0 10px rgb(5 4 3 / 0.6), 0 0 26px rgb(5 4 3 / 0.4);
@@ -302,10 +302,8 @@ html[data-theme="light"] .hb-eyebrow .hb-lbl > span { color: var(--seal); }
   text-shadow: 0 0 2px rgb(5 4 3 / 0.95), 0 0 8px rgb(5 4 3 / 0.7);
 }
 html[data-theme="light"] .hb-on-art .hb-title {
-  color: #1a110a;
-  -webkit-text-stroke: 0.13em #fbf4e7;
-  paint-order: stroke fill;
-  text-shadow: 0.06em 0.06em 0 var(--seal);
+  color: #120c08;
+  text-shadow: none;
 }
 html[data-theme="light"] .hb-on-art .hb-lead {
   color: #fbf1e1;
@@ -320,13 +318,16 @@ html[data-theme="light"] .hb-on-art .hb-lead .hb-ink {
   box-decoration-break: clone;
 }
 html[data-theme="light"] .hb-on-art .hb-lead code { color: #ffcf86; }
+html[data-theme="light"] .hb-on-art .hb-lead a { color: #ffd591; text-decoration-color: rgb(255 213 145 / 0.6); }
+/* the label is a small signboard: gold letters on a stroke of ink, beside the red seal */
 html[data-theme="light"] .hb-on-art .hb-eyebrow .hb-lbl {
-  color: #1a110a;
-  font-weight: 700;
-  -webkit-text-stroke: 3px #fbf4e7;
-  paint-order: stroke fill;
+  padding: 0.4em 1.05em 0.45em 0.9em;
+  border-left: 0;
+  color: #f6dfae;
   text-shadow: none;
+  background: var(--brush-ink) 0 0 / 100% 100% no-repeat;
 }
+html[data-theme="light"] .hb-on-art .hb-eyebrow .hb-lbl > span { color: #ff9f78; }
 
 /* ---------- reading rope: fills as the page is read, the yard's junk riding its end ---------- */
 .hb-rope {
@@ -709,14 +710,107 @@ html[data-theme="light"] .tpl-scroll {
 .tpl-close .hb-lead { max-width: 36em; margin-top: 16px; font-size: 16.5px; line-height: 1.7; }
 .tpl-close .tpl-close-code { max-width: 560px; margin-top: 26px; }
 
+/* on wide screens the keel slip's ribs run right behind the hero's title: there, by day, it is cream with the night's
+   tight edge, as on the yard's own keel page (on phones it stands on open sky and keeps plain ink) */
+@media (min-width: 641px) {
+  html[data-theme="light"] .tpl-hero .hb-title {
+    color: #fbf1e1;
+    text-shadow: 0 0 2px rgb(5 4 3 / 0.95), 0 0 10px rgb(5 4 3 / 0.6), 0 0 26px rgb(5 4 3 / 0.4);
+  }
+}
+
+/* Phones and narrow tablets: the site nav is only the seal and the name (app/dock.css), so the band starts at the
+   very top and the docs page menu rides at the bottom, beside the seal menu, under the thumb. */
+@media (max-width: 767px) {
+  .hb-rope,
+  html:has(.site-nav[data-hidden="true"]) .hb-rope { top: 0; }
+  .docs-mbar,
+  html:has(.site-nav[data-hidden="true"]) .docs-mbar {
+    position: fixed;
+    left: 16px;
+    right: 90px;
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 32px);
+    z-index: 60;
+    margin: 0;
+    padding: 4px;
+    gap: 4px;
+    border: 0;
+    border-radius: 999px;
+    color: #ede3da;
+    background: linear-gradient(180deg, rgb(32 23 17 / 0.95), rgb(15 11 9 / 0.96));
+    box-shadow: inset 0 0 0 1px rgb(233 187 102 / 0.28), 0 12px 28px -10px rgb(0 0 0 / 0.65);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition: none;
+  }
+  .docs-mbar .btn {
+    height: 40px;
+    border: 0;
+    border-radius: 999px;
+    color: #ede3da;
+    background: transparent;
+  }
+  .docs-mbar .btn:first-child { padding: 0 8px 0 16px; }
+  .docs-mbar .btn:first-child > span:last-child { color: #e9bb66; }
+  .docs-mbar .btn:hover,
+  .docs-mbar .btn:active { background: rgb(233 187 102 / 0.1); }
+  .docs-mbar .btn:last-child { box-shadow: inset 1px 0 0 rgb(233 187 102 / 0.2); border-radius: 0 999px 999px 0; }
+  /* the article's last lines and the page end clear the two floating bars */
+  .docs-end { padding-bottom: 72px; }
+}
+
 @media (max-width: 640px) {
   .hb-banner { display: none; }
-  .docs-band { height: 210px; }
-  .tpl-hero { min-height: 92svh; }
-  .tpl-hero .hb-art { background-position: 12% 58%; }
-  .tpl-hero-in { padding-top: 120px; padding-bottom: 96px; }
-  .tpl-hero .hb-lead, .tpl-close .hb-lead { font-size: 15.5px; }
   .tpl-grid > li::after { font-size: 48px; }
+  .tpl-hero .hb-lead, .tpl-close .hb-lead { font-size: 15.5px; }
+
+  /* tall stills made for a phone: the whole hull of the keel slip and the whole pier fit the width */
+  .hb-band[data-still="office"] { --hb-night: url(/deck/stills/office-m-night.jpg); --hb-day: url(/deck/stills/office-m-day.jpg); }
+  .hb-band[data-still="keel"] { --hb-night: url(/deck/stills/keel-m-night.jpg); --hb-day: url(/deck/stills/keel-m-day.jpg); }
+  .hb-band[data-still="open"] { --hb-night: url(/deck/stills/open-m-night.jpg); --hb-day: url(/deck/stills/open-m-day.jpg); }
+
+  /* docs: a short band with the clock tower and its roofs, the title starting just under it */
+  .docs-band { height: 236px; }
+  .docs-band .hb-art { background-position: 50% 14%; }
+
+  /* templates: the words start under the seal at the top, over open sky, and the whole ship sits on the slip
+     below them (the still is pinned by its foot, its sky colour carries on above it) */
+  .tpl-hero {
+    align-items: flex-start;
+    min-height: 0;
+  }
+  .tpl-hero .hb-art {
+    inset: 0;
+    background: var(--hb-night) 50% calc(100% + 110px) / 100% auto no-repeat #0e1935;
+  }
+  html[data-theme="light"] .tpl-hero .hb-art {
+    background-image: var(--hb-day);
+    background-color: #6c8aae;
+  }
+  .tpl-hero-in {
+    padding-top: 84px;
+    padding-bottom: calc(75vw + 8px);
+  }
+  .tpl-hero .hb-title { margin-top: 16px; font-size: clamp(36px, 10.4vw, 46px); }
+  .tpl-hero .hb-lead { margin-top: 14px; line-height: 1.6; }
+  .tpl-hero-cta { margin-top: 20px; }
+
+  /* the closing: the pagoda on its island up top, the words and the command down the pier under it, clear of
+     the seal menu (no drift here: the page is long past the scroll that drives it) */
+  .tpl-close { align-items: flex-end; min-height: 0; }
+  .tpl-close .hb-art {
+    inset: 0;
+    background: var(--hb-night) 50% -100px / 100% auto no-repeat #050d26;
+    animation: hbIn 1.4s var(--ease-y) both;
+    animation-timeline: auto;
+    animation-range: normal;
+  }
+  html[data-theme="light"] .tpl-close .hb-art {
+    background-image: var(--hb-day);
+    background-color: #5f8fc9;
+  }
+  .tpl-close-in { padding-top: calc(58vw + 20px); padding-bottom: 112px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
