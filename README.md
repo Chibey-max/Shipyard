@@ -20,6 +20,42 @@ Tools and Infrastructure). Everything runs on ME testnet with testnet MEC; nothi
 | [Docs](https://shipyard-me.vercel.app/docs) | Quickstart, every kit, the CLI, MCP, Doctor, the bot, network reference, troubleshooting |
 | [Telegram bot](https://t.me/Shipyard_ME_bot) | ME ID gate for groups, developer commands, alerts |
 
+## Try it in five minutes
+
+You need Node 22 and nothing else: no wallet, no key, no MEC. Every command reads ME testnet live.
+
+```bash
+npx @shipyard-me/cli verify            # re-checks all 59 claims Shipyard makes, about a minute
+npx @shipyard-me/cli meid me1q30g0n5fe3e2lgsxwsdgt8qn44ajjxseehxhzl     # an active level 2 ME ID
+npx @shipyard-me/cli convert me1q30g0n5fe3e2lgsxwsdgt8qn44ajjxseehxhzl  # the same wallet as 0x
+npx @shipyard-me/cli tx 8DE10B81725E8C41AB1DDB886F35224CB8F0A12C8FF75D58F9BF18A4F6E06894  # a second wallet refused a seat
+npx @shipyard-me/cli doctor "Validation error: Invalid opcode 0xc0"   # cause and fix of an ME error
+```
+
+Use the full name `@shipyard-me/cli`: plain `npx shipyard` is an unrelated npm package.
+
+To vote or attest you need a testnet wallet with a testnet ME ID: the
+[faucet](https://www.mec.me/en-US/faucet)'s "Testnet ME ID" tab gives one, then use the
+[Verify](https://shipyard-me.vercel.app/verify) and [Vote](https://shipyard-me.vercel.app/vote) pages.
+
+### If something goes wrong
+
+These are the problems we hit ourselves while recording the demo. Every one, and the ME traps
+behind them, is on the [Troubleshooting page](https://shipyard-me.vercel.app/docs/troubleshooting).
+
+| You see | Do this |
+| --- | --- |
+| `command not found: shipyard` after `npm i -g` | Use `npx @shipyard-me/cli ...`, or `npm i -g @shipyard-me/cli --prefix ~/.local` and add `~/.local/bin` to PATH. Do not use sudo. |
+| `EACCES: permission denied` during `npm i -g` | Same fix: `--prefix ~/.local`, a Node from nvm, or `npx`. |
+| `no key to sign with`, with the key in `.env` | The CLI reads the environment, not `.env`: run `set -a; . ./.env; set +a` first. Throwaway testnet keys only. |
+| `fetch failed` on every command | Your network is dropping ME testnet's endpoints. Switch network (a phone hotspot worked for us) and retry. |
+| `execution reverted` with no reason | ME returns no revert data on gas estimation. Rerun it as `cast call ... --from <wallet>` to see the error. |
+| `NotVerified` for a wallet with an ME ID | The registry needs a proof for that exact 0x wallet: `shipyard attest 0x... --relay`, or the Verify page. |
+| `AlreadyVoted` or `SeatTaken` | The contract working as designed: one vote per wallet, one seat per person. |
+| A signer shows as down on the Verify page | Reload. A proof needs two of three, and `curl https://shipyard-attester.vercel.app/health` shows a signer is up. |
+
+## What is in the repo
+
 | Part | What it is | Where |
 | --- | --- | --- |
 | ME ID Kit for Rust | `shipyard-me-id` crate: ME ID, fixed deposit and region reads for CosmWasm | [`contracts/cosmwasm/me-id`](contracts/cosmwasm/me-id) |
