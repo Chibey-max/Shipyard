@@ -10,6 +10,138 @@ type Trap = { title: string; error?: string; cause: React.ReactNode; fix: React.
 
 const TRAPS: { group: string; traps: Trap[] }[] = [
   {
+    group: "Installing and running the CLI",
+    traps: [
+      {
+        title: "shipyard: command not found",
+        error: "zsh: command not found: shipyard",
+        cause: "The global install failed, or npm puts global commands in a folder that is not on your PATH. Both are common with a system Node, whose global folder is /usr/local and owned by root.",
+        fix: (
+          <>
+            Run any command without installing: <C>npx @shipyard-me/cli meid me1...</C>. To install, use a Node from nvm, or install into a folder you own:{" "}
+            <C>npm i -g @shipyard-me/cli --prefix ~/.local</C>, then add <C>~/.local/bin</C> to your PATH. <C>npm prefix -g</C> shows where global commands go.
+            Do not use sudo.
+          </>
+        ),
+      },
+      {
+        title: "Permission denied during npm i -g",
+        error: "npm error code EACCES ... permission denied, mkdir '/usr/local/lib/node_modules/@shipyard-me'",
+        cause: "npm's global folder belongs to root.",
+        fix: (
+          <>
+            Same as above: <C>--prefix ~/.local</C>, a Node from nvm, or <C>npx @shipyard-me/cli</C>.
+          </>
+        ),
+      },
+      {
+        title: "Plain npx shipyard runs something else",
+        cause: "The npm name shipyard belongs to an unrelated package.",
+        fix: (
+          <>
+            Always use the full name: <C>npx @shipyard-me/cli &lt;command&gt;</C>.
+          </>
+        ),
+      },
+      {
+        title: "Key in .env, but the CLI says there is none",
+        error: "no key to sign with",
+        cause: "The CLI reads SHIPYARD_EVM_KEY and SHIPYARD_MNEMONIC from the environment. It does not open .env files.",
+        fix: (
+          <>
+            Export the file into your shell first: <C>set -a; . ./.env; set +a</C>, then run the command. Use a throwaway testnet key only.
+          </>
+        ),
+      },
+      {
+        title: "Key is for a different address",
+        error: "SHIPYARD_EVM_KEY is for 0x..., not 0x...",
+        cause: "The key must belong to the address you name. Your me1 main address and a linked sub-account are different wallets with different keys.",
+        fix: (
+          <>
+            Name the wallet the key belongs to. <C>shipyard convert &lt;address&gt;</C> turns me1 into 0x and back, so you can check.
+          </>
+        ),
+      },
+      {
+        title: "JavaScript pasted into the terminal",
+        error: "zsh: parse error near `}'",
+        cause: "Lines such as const wallet = await ... are JavaScript. The shell cannot run them.",
+        fix: (
+          <>
+            Save them in a <C>.mjs</C> file and run <C>node file.mjs</C>. For the usual jobs you do not need code: <C>shipyard convert</C> gives an address in
+            both forms, and <C>shipyard attest</C> signs with your key for you.
+          </>
+        ),
+      },
+      {
+        title: "Every request fails on one network",
+        error: "fetch failed",
+        cause: "Some Wi-Fi networks and providers drop ME testnet's endpoints, so every read fails while the chain itself is fine.",
+        fix: (
+          <>
+            Switch network (a phone hotspot worked for us) and retry. <C>npx @shipyard-me/cli verify</C> tells you within a minute whether ME testnet is reachable
+            from where you are.
+          </>
+        ),
+      },
+    ],
+  },
+  {
+    group: "Proofs, votes and seats",
+    traps: [
+      {
+        title: "Transaction reverts with no reason",
+        error: "execution reverted",
+        cause: "ME testnet refuses the transaction while estimating gas and returns no revert data, so wallets and cast show no reason. Nothing is sent and nothing is spent.",
+        fix: (
+          <>
+            Repeat it as a read from the same wallet: <C>cast call &lt;contract&gt; &quot;vote(uint256)&quot; 0 --from &lt;wallet&gt; --rpc-url {TESTNET.evmRpc}</C>. The
+            first four bytes of the revert data name the error; compare them with <C>cast sig &quot;AlreadyVoted(address)&quot;</C>,{" "}
+            <C>cast sig &quot;NotVerified(address,uint8,uint8)&quot;</C> and <C>cast sig &quot;SeatTaken(bytes32,address)&quot;</C>.
+          </>
+        ),
+      },
+      {
+        title: "NotVerified, although the wallet has an ME ID",
+        error: "NotVerified(account, 0, 1)",
+        cause: "Contracts read MeIdRegistry, not ME Hub. A wallet counts only once a proof for that exact 0x address is recorded. A proof for your main address does not cover a sub-account, and the other way round.",
+        fix: (
+          <>
+            Prove the wallet that will send the transaction: <C>shipyard attest 0x... --relay</C> with <C>SHIPYARD_EVM_KEY</C> set to its key. For a sub-account add{" "}
+            <C>--main me1...</C>. Or use the <a className="docs-link" href="/verify">Verify page</a>.
+          </>
+        ),
+      },
+      {
+        title: "AlreadyVoted",
+        error: "AlreadyVoted(0x...)",
+        cause: "This wallet has voted in this poll. That is the template working: each wallet votes once.",
+        fix: (
+          <>
+            Nothing to fix. <C>cast call &lt;poll&gt; &quot;results()(uint256[])&quot; --rpc-url {TESTNET.evmRpc}</C> shows the tally.
+          </>
+        ),
+      },
+      {
+        title: "SeatTaken, or \"this ME ID already holds a seat\"",
+        error: "SeatTaken(didHash, holder)  /  Failed (code 5, wasm) ... this ME ID already holds a seat",
+        cause: "Another wallet of the same person already voted or joined. One person gets one seat, however many wallets they own.",
+        fix: <>By design. Use the wallet named as the holder in the error.</>,
+      },
+      {
+        title: "The Verify page shows a signer as down",
+        cause: "The page checks each signer from your browser. On a slow network a check can time out even though the signer is up.",
+        fix: (
+          <>
+            Reload the page. A proof needs only two of three signers. Each signer answers on <C>/health</C>, for example{" "}
+            <C>curl https://shipyard-attester.vercel.app/health</C>.
+          </>
+        ),
+      },
+    ],
+  },
+  {
     group: "Requests and accounts",
     traps: [
       {
