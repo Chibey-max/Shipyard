@@ -5,6 +5,27 @@ shell around them: help, a config file and colour (CLI-08). `create-me-dapp` sta
 
 Start a project with `npx create-me-dapp my-app`, then run these commands from inside it.
 
+## Install
+
+```
+npx @shipyard-me/cli meid me1q30g0n5fe3e2lgsxwsdgt8qn44ajjxseehxhzl   # no install needed
+npm i -g @shipyard-me/cli && shipyard --version                       # or install the shipyard command
+```
+
+Use the full name: plain `npx shipyard` is an unrelated package. Needs Node 22.
+
+If `shipyard` is then "command not found", or `npm i -g` fails with `EACCES`, npm's global folder
+belongs to root or is not on your PATH. Do not use sudo. Either keep using `npx @shipyard-me/cli`, use a
+Node from nvm, or install into a folder you own:
+
+```
+npm i -g @shipyard-me/cli --prefix ~/.local
+export PATH="$HOME/.local/bin:$PATH"     # add this line to ~/.zshrc or ~/.bashrc
+```
+
+`npm prefix -g` shows where global commands go. More problems and their fixes:
+[Troubleshooting](https://shipyard-me.vercel.app/docs/troubleshooting).
+
 ## Commands
 
 | Command | What it does |
