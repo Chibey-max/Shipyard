@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CodeBlock, CodeTabs } from "@/components/shipyard/code-block";
 import { Callout } from "@/components/shipyard/callout";
-import { Block, C, CardGrid, DocHeader, Ext, H2, LinkCard, Prose, Step, Steps } from "@/components/docs/prose";
+import { Block, C, CardGrid, DocHeader, DocLink, Ext, H2, LinkCard, Prose, Step, Steps } from "@/components/docs/prose";
 import { TESTNET } from "@/lib/me";
 
 export const metadata: Metadata = { title: "Quickstart" };
@@ -37,6 +37,11 @@ export default function Quickstart() {
           <p className="mt-4">
             Or run any command once with <C>npx @shipyard-me/cli</C>. Do not use plain <C>npx shipyard</C>: that is someone else&apos;s package.
           </p>
+          <Callout kind="trap" className="mt-4">
+            <C>command not found: shipyard</C> or <C>EACCES</C> after <C>npm i -g</C> means npm&apos;s global folder is not yours or not on your PATH. Skip sudo:
+            run <C>npm i -g @shipyard-me/cli --prefix ~/.local</C> and add <C>~/.local/bin</C> to PATH, or keep using <C>npx @shipyard-me/cli</C>. More on{" "}
+            <DocLink slug="troubleshooting" />.
+          </Callout>
         </Step>
 
         <Step title="Look up your ME ID">
