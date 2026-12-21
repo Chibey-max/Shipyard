@@ -53,6 +53,7 @@ export default function McpDocs() {
       <H2>Set it up</H2>
       <Block>
         <CodeTabs
+          npm="shipyard-mcp"
           tabs={[
             { label: "Claude Code", lang: "bash", code: "claude mcp add shipyard -- npx -y shipyard-mcp" },
             { label: "Cursor", lang: "json", title: ".cursor/mcp.json", code: JSON_CFG },
