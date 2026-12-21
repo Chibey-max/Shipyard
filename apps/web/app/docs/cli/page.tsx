@@ -36,6 +36,7 @@ export default function CliDocs() {
       <H2>Install</H2>
       <Block>
         <CodeTabs
+          npm="@shipyard-me/cli"
           tabs={[
             { label: "Global", lang: "bash", code: "npm i -g @shipyard-me/cli\nshipyard --version" },
             { label: "No install", lang: "bash", code: "npx @shipyard-me/cli meid me1..." },
