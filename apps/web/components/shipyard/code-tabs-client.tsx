@@ -4,8 +4,10 @@ import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "./copy-button";
+import { NpmMark } from "./npm-mark";
+import type { NpmPackage } from "@/lib/npm";
 
-export function CodeTabsClient({ tabs, className }: { tabs: { label: string; code: string; title?: string; lang: string; body: React.ReactNode }[]; className?: string }) {
+export function CodeTabsClient({ tabs, className }: { tabs: { label: string; code: string; title?: string; lang: string; npm?: NpmPackage | null; body: React.ReactNode }[]; className?: string }) {
   const [value, setValue] = useState(tabs[0]?.label);
   const current = tabs.find((t) => t.label === value) ?? tabs[0];
   return (
@@ -26,6 +28,11 @@ export function CodeTabsClient({ tabs, className }: { tabs: { label: string; cod
           {t.body}
         </TabsContent>
       ))}
+      {current?.npm && (
+        <div className="code-npm">
+          <NpmMark pkg={current.npm} />
+        </div>
+      )}
     </Tabs>
   );
 }
