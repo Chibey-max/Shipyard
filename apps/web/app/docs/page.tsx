@@ -3,6 +3,8 @@ import { CodeTabs } from "@/components/shipyard/code-block";
 import { Callout } from "@/components/shipyard/callout";
 import { Block, C, CardGrid, DocHeader, Ext, H2, LinkCard, Prose, Table } from "@/components/docs/prose";
 import { CRATE, NPM } from "@/lib/docs";
+import { NpmCount } from "@/components/shipyard/npm-mark";
+import type { NpmPackage } from "@/lib/npm";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -51,7 +53,14 @@ export default function DocsHome() {
       </Prose>
       <Table
         head={["Package", "Where", "What it is"]}
-        rows={PACKAGES.map(([name, where, href, what]) => [<Ext key={name} href={href}>{name}</Ext>, where, what])}
+        rows={PACKAGES.map(([name, where, href, what]) => [
+          <span key={name}>
+            <Ext href={href}>{name}</Ext>
+            {where === "npm" && <NpmCount pkg={name as NpmPackage} />}
+          </span>,
+          where,
+          what,
+        ])}
       />
 
       <H2>Install</H2>
@@ -59,10 +68,10 @@ export default function DocsHome() {
         <CodeTabs
           tabs={[
             { label: "Rust", lang: "toml", title: "Cargo.toml", code: '[dependencies]\nshipyard-me-id = "0.1"' },
-            { label: "Solidity", lang: "bash", code: "npm i @shipyard-me/contracts" },
-            { label: "TypeScript", lang: "bash", code: "npm i @shipyard-me/sdk" },
-            { label: "CLI", lang: "bash", code: "npm i -g @shipyard-me/cli     # gives you the shipyard command\nshipyard --version" },
-            { label: "MCP", lang: "bash", code: "claude mcp add shipyard -- npx shipyard-mcp" },
+            { label: "Solidity", lang: "bash", code: "npm i @shipyard-me/contracts", npm: "@shipyard-me/contracts" },
+            { label: "TypeScript", lang: "bash", code: "npm i @shipyard-me/sdk", npm: "@shipyard-me/sdk" },
+            { label: "CLI", lang: "bash", code: "npm i -g @shipyard-me/cli     # gives you the shipyard command\nshipyard --version", npm: "@shipyard-me/cli" },
+            { label: "MCP", lang: "bash", code: "claude mcp add shipyard -- npx shipyard-mcp", npm: "shipyard-mcp" },
           ]}
         />
       </Block>

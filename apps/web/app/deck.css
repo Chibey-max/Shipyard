@@ -117,3 +117,58 @@ html:has(.sy-root){scroll-behavior:smooth}.sy-stage{--u:min(100vw / 1440,100vh /
 html[data-theme=light] .sy-card[href="/check"] .sy-card-img{background-image:url(/deck/cards/check-day.jpg)}
 html[data-theme=light] .sy-card[href="/doctor"] .sy-card-img{background-image:url(/deck/cards/doctor-day.jpg)}
 html[data-theme=light] .sy-card[href="/templates"] .sy-card-img{background-image:url(/deck/cards/templates-day.jpg)}
+/* npm downloads in "Built in the open": the total, a ledger of the six packages, and the tide of daily downloads with a flag on each release day. Gold at night, ink by day. */
+.yd-tile-npm{grid-column:1/-1;--tide:#e9bb66;--flag:#d0623c;--own:#ede3da;--ring:#150b08}
+html[data-theme=light] .yd-tile-npm{--tide:#3d2f24;--flag:#241a12;--own:#170f09;--ring:#fdfaf3}
+.yd-tile-v.is-wait{font-size:16px;font-weight:500;color:var(--mute)}
+.yd-npm-v{align-items:center;gap:14px;font:500 clamp(36px,3.3vw,46px)/1 "EB Garamond",serif;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.01em}
+.yd-npm-per{display:grid;gap:3px;font:12px/1.3 var(--mono);letter-spacing:0;color:var(--mute)}
+.yd-npm-per span:last-child{color:inherit}
+.yd-npm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px;margin:16px 0 0;padding:0;list-style:none}
+.yd-npm a{display:flex;align-items:baseline;gap:8px;min-height:27px;padding:5px 0 3px;color:inherit;text-decoration:none}
+.yd-npm-n{flex:none;max-width:72%;overflow:hidden;font:12px var(--mono);white-space:nowrap;text-overflow:ellipsis;color:var(--mute);transition:color .2s}
+.yd-npm i{flex:1;min-width:10px;border-bottom:1px dotted rgba(233,187,102,.36);transition:border-color .2s}
+.yd-npm-c{flex:none;font:500 13px var(--mono);font-variant-numeric:tabular-nums}
+.yd-npm li[data-on] .yd-npm-n{color:#ede3da}
+.yd-npm li[data-on] i{border-bottom-color:rgba(233,187,102,.85)}
+html[data-theme=light] .yd-npm i{border-bottom-color:rgba(36,26,18,.32)}
+html[data-theme=light] .yd-npm li[data-on] .yd-npm-n{color:#170f09}
+html[data-theme=light] .yd-npm li[data-on] i{border-bottom-color:#241a12}
+.yd-tide{position:relative;margin-top:14px;color:var(--tide);outline:none}
+.yd-tide:focus-visible{box-shadow:0 0 0 2px var(--ring),0 0 0 4px var(--tide)}
+.yd-tide-plot{position:relative;height:clamp(54px,9vh,100px);cursor:crosshair;touch-action:pan-y}
+.yd-tide-plot svg{position:absolute;inset:0;display:block;overflow:visible}
+.yd-tide-datum{stroke:rgba(233,187,102,.4);stroke-width:1}
+html[data-theme=light] .yd-tide-datum{stroke:rgba(36,26,18,.4)}
+.yd-tide-high{stroke:var(--mute);stroke-width:1;stroke-dasharray:4 4;opacity:.6}
+.yd-tide-lbl{font:10.5px var(--mono);fill:var(--mute)}
+.yd-tide-line{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;transition:opacity .2s}
+.yd-tide[data-pkg] .yd-tide-line{opacity:.35}
+.yd-tide-own{fill:none;stroke:var(--own);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.yd-tide-mast{fill:none;stroke:var(--flag);stroke-width:1}
+.yd-tide-flag{fill:var(--flag)}
+.yd-tide-lamp,.yd-tide-cross circle{fill:var(--tide);stroke:var(--ring);stroke-width:2}
+.yd-tide-cross path{stroke:var(--mute);stroke-width:1}
+.yd-tide-tip{position:absolute;bottom:calc(100% - 10px);z-index:2;display:grid;gap:2px;width:max-content;max-width:min(270px,72%);padding:8px 11px 9px;background:#150b08;box-shadow:inset 0 0 0 1px rgba(233,187,102,.45);font:12px/1.45 var(--mono);color:var(--mute);pointer-events:none}
+.yd-tide-tip b,.yd-tide-tip span:first-of-type{font-weight:500;color:#ede3da}
+html[data-theme=light] .yd-tide-tip{background:#fdfaf3;box-shadow:inset 0 0 0 1px rgba(36,26,18,.35)}
+html[data-theme=light] .yd-tide-tip b,html[data-theme=light] .yd-tide-tip span:first-of-type{color:#170f09}
+.yd-tide-axis{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:7px;font:10.5px var(--mono);color:var(--mute)}
+.yd-tide-key{display:inline-flex;align-items:center;gap:7px}
+.yd-tide-key svg{flex:none;overflow:visible}
+.yd-tide-sea{transform-box:fill-box;transform-origin:50% 100%;transition:transform .4s var(--ease) .15s}
+.yd-tide-flags{transition:opacity .25s ease .45s}
+html.deck .yd-page:not(.is-in) .yd-tide-sea{transform:scaleY(0);transition:none}
+html.deck .yd-page:not(.is-in) .yd-tide-flags{opacity:0;transition:none}
+@media (prefers-reduced-motion:reduce){.yd-tide-sea,.yd-tide-flags,.yd-tide-line{transition:none}html.deck .yd-page:not(.is-in) .yd-tide-sea{transform:none}html.deck .yd-page:not(.is-in) .yd-tide-flags{opacity:1}}
+@media (min-width:48rem){.yd-tile-npm{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.7fr);grid-template-rows:auto 1fr auto;column-gap:32px}.yd-tile-npm>.yd-tile-k,.yd-tile-npm>.yd-tile-v,.yd-tile-npm>.yd-tile-d{grid-column:1}.yd-tile-npm .yd-npm{grid-column:2;grid-row:1/3;align-self:center;margin:0}.yd-tile-npm .yd-tide{grid-column:1/-1;grid-row:3}}
+html.deck #open .yd-tile-v.yd-npm-v{margin-top:12px;font-size:clamp(32px,4.4vh,44px)}
+@media (min-width:64rem) and (max-height:56rem){html.deck #open .yd-tile{padding:16px 22px}html.deck #open .yd-tile-v{margin-top:10px}html.deck #open .yd-tile-d{margin-top:5px}html.deck #open .yd-tide{margin-top:10px}}
+@media (min-width:64rem) and (max-height:48rem){html.deck #open .yd-tile{padding:12px 20px}html.deck #open .yd-tile-v{margin-top:7px;font-size:22px}html.deck #open .yd-tile-d{margin-top:3px;font-size:13px;line-height:1.45}html.deck #open .yd-tile-v.yd-npm-v{margin-top:8px;font-size:32px}html.deck #open .yd-npm a{min-height:22px;padding:3px 0 1px}html.deck #open .yd-tide{margin-top:6px}html.deck #open .yd-tide-axis{margin-top:4px}}
+@media (min-width:48rem) and (max-width:89.99rem){html.deck #open .yd-npm-scope{display:none}}
+@media (max-width:63.99rem){html.deck #open .yd-npm{gap:0 16px;margin-top:10px}html.deck #open .yd-npm-n{font-size:11px}html.deck #open .yd-npm-c{font-size:12px}html.deck #open .yd-npm a{min-height:24px;padding:3px 0 1px}html.deck #open .yd-npm-scope{display:none}html.deck #open .yd-tide-plot{height:56px}html.deck #open .yd-tide{margin-top:10px}html.deck #open .yd-tile-v.yd-npm-v{font-size:34px}}
+/* the npm count beside an install command on the deck: the "Four ways in" code panel and the closing command */
+.yd-code-foot{justify-content:space-between;align-items:center;gap:16px}
+.yd-way-npm{display:flex;min-width:0}
+.yd-install-npm{display:flex;justify-content:center;margin:14px 0 0}
+@media (max-width:47.99rem){html.deck #open .yd-npm{display:none}}

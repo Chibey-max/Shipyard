@@ -73,6 +73,7 @@ export default function Sdk() {
       <H2>Install</H2>
       <Block>
         <CodeTabs
+          npm="@shipyard-me/sdk"
           tabs={[
             { label: "npm", lang: "bash", code: "npm i @shipyard-me/sdk" },
             { label: "pnpm", lang: "bash", code: "pnpm add @shipyard-me/sdk" },

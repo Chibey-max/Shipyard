@@ -32,7 +32,7 @@ export default function Quickstart() {
 
         <Step title="Install the CLI">
           <Block>
-            <CodeBlock lang="bash" code={"npm i -g @shipyard-me/cli\nshipyard --version"} />
+            <CodeBlock lang="bash" code={"npm i -g @shipyard-me/cli\nshipyard --version"} npm="@shipyard-me/cli" />
           </Block>
           <p className="mt-4">
             Or run any command once with <C>npx @shipyard-me/cli</C>. Do not use plain <C>npx shipyard</C>: that is someone else&apos;s package.

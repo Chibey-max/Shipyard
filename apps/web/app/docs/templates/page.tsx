@@ -21,6 +21,7 @@ export default function TemplatesDocs() {
       <H2>Start a project</H2>
       <Block>
         <CodeTabs
+          npm="create-me-dapp"
           tabs={[
             { label: "Pick in a prompt", lang: "bash", code: "npx create-me-dapp my-app" },
             { label: "With flags", lang: "bash", code: "npx create-me-dapp my-dao --template poll\nnpx create-me-dapp my-club --template membership --lang rust --yes" },

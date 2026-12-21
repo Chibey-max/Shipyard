@@ -667,3 +667,95 @@ html::-webkit-scrollbar-corner {
 html:has(.vr-root, .ck-root) .site-nav-theme {
   display: none;
 }
+
+/* An npm package's downloads beside the command that installs it: its daily tide, gold at night and ink by day,
+   with a flag on each release day. Same look in the docs, on the templates page and on the landing. */
+@layer components {
+  .npm-mark {
+    --tide: #e9bb66;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 32px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  [data-theme="light"] .npm-mark {
+    --tide: var(--text);
+  }
+  .npm-mark:hover {
+    color: var(--text);
+  }
+  .npm-mark:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  .npm-mark b {
+    font-weight: 500;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .npm-mark-tide {
+    flex: none;
+    overflow: visible;
+    color: var(--tide);
+  }
+  .npm-mark-base {
+    stroke: var(--line-strong);
+  }
+  .npm-mark-t {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .npm-mark-go {
+    flex: none;
+    width: 11px;
+    height: 11px;
+    transition: transform 0.2s;
+  }
+  .npm-mark:hover .npm-mark-go {
+    transform: translate(2px, -2px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .npm-mark,
+    .npm-mark-go {
+      transition: none;
+    }
+    .npm-mark:hover .npm-mark-go {
+      transform: none;
+    }
+  }
+  /* the plain count under a package name in a table */
+  .npm-count {
+    display: block;
+    margin-top: 3px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .npm-count b {
+    font-weight: 500;
+    color: var(--text);
+  }
+  /* the strip under a code block that carries it */
+  .code-npm {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-top: 1px solid var(--line);
+  }
+  .code-npm .npm-mark {
+    min-height: 44px;
+  }
+}

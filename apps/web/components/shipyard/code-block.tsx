@@ -3,8 +3,11 @@ import { diffLines, tokenize, type Lang, type Token } from "@/lib/highlight";
 import { cn } from "@/lib/utils";
 import { CodeTabsClient } from "./code-tabs-client";
 import { CopyButton } from "./copy-button";
+import { NpmMark } from "./npm-mark";
+import type { NpmPackage } from "@/lib/npm";
 
-type Snippet = { code: string; lang: Lang; title?: string; highlight?: number[] };
+/** `npm` names the package the snippet installs: its download count shows under the code. */
+type Snippet = { code: string; lang: Lang; title?: string; highlight?: number[]; npm?: NpmPackage | null };
 
 function Lines({ lines, highlight = [], marks }: { lines: Token[][]; highlight?: number[]; marks?: (" " | "-" | "+")[] }) {
   const hl = new Set(highlight);
@@ -63,19 +66,31 @@ function Frame({ title, lang, copy, children, className, right }: { title?: stri
 }
 
 /** A highlighted snippet with line numbers, highlighted lines and copy. */
-export async function CodeBlock({ code, lang, title, highlight, className }: Snippet & { className?: string }) {
+export async function CodeBlock({ code, lang, title, highlight, npm, className }: Snippet & { className?: string }) {
   const lines = await tokenize(code, lang);
   return (
     <Frame title={title} lang={lang} copy={code} className={className}>
       <Lines lines={lines} highlight={highlight} />
+      {npm && (
+        <div className="code-npm">
+          <NpmMark pkg={npm} />
+        </div>
+      )}
     </Frame>
   );
 }
 
-/** Language or package-manager tabs over several snippets. */
-export async function CodeTabs({ tabs, className }: { tabs: (Snippet & { label: string })[]; className?: string }) {
+/** Language or package-manager tabs over several snippets. `npm` applies to every tab that does not name its own (null for none). */
+export async function CodeTabs({ tabs, npm, className }: { tabs: (Snippet & { label: string })[]; npm?: NpmPackage; className?: string }) {
   const rendered = await Promise.all(
-    tabs.map(async (t) => ({ label: t.label, code: t.code, title: t.title, lang: t.lang, body: <Lines lines={await tokenize(t.code, t.lang)} highlight={t.highlight} /> })),
+    tabs.map(async (t) => ({
+      label: t.label,
+      code: t.code,
+      title: t.title,
+      lang: t.lang,
+      npm: t.npm === undefined ? npm : t.npm,
+      body: <Lines lines={await tokenize(t.code, t.lang)} highlight={t.highlight} />,
+    })),
   );
   return <CodeTabsClient tabs={rendered} className={className} />;
 }

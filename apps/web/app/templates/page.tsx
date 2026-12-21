@@ -3,6 +3,7 @@ import Link from "next/link";
 import { HarbourBand, HarbourFonts, HarbourMotion } from "@/components/docs/harbour";
 import { CopyButton } from "@/components/shipyard/copy-button";
 import { CodeBlock } from "@/components/shipyard/code-block";
+import { NpmMark } from "@/components/shipyard/npm-mark";
 import { TemplateGallery, type RenderedCode } from "@/components/templates/gallery";
 import { TEMPLATES, scaffoldCommand } from "@/lib/templates";
 import "../docs.css";
@@ -63,6 +64,7 @@ export default function TemplatesPage() {
               <span>{START}</span>
               <CopyButton text={START} label="Copy the create-me-dapp command" />
             </span>
+            <NpmMark pkg="create-me-dapp" className="tpl-npm" />
             <a href="#templates" className="tpl-scroll">
               See all four
               <svg viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -99,7 +101,7 @@ export default function TemplatesPage() {
             </span>
           </p>
           <div className="tpl-close-code">
-            <CodeBlock lang="bash" code={START} />
+            <CodeBlock lang="bash" code={START} npm="create-me-dapp" />
           </div>
         </div>
       </HarbourBand>

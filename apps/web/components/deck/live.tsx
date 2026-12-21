@@ -9,7 +9,7 @@ const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", 
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** Runs f once the deck's 3D scene is up (at once if it already is), so the live reads never slow the scene's load. */
-function afterDeck(f: () => void): () => void {
+export function afterDeck(f: () => void): () => void {
   let done = false;
   const go = () => {
     if (done) return;
