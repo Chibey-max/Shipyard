@@ -86,10 +86,11 @@ export default function SolidityKit() {
       <H2>Install</H2>
       <Block>
         <CodeTabs
+          npm="@shipyard-me/contracts"
           tabs={[
             { label: "npm", lang: "bash", code: "npm i @shipyard-me/contracts" },
             { label: "pnpm", lang: "bash", code: "pnpm add @shipyard-me/contracts" },
-            { label: "New project", lang: "bash", code: "npx create-me-dapp my-app --template poll" },
+            { label: "New project", lang: "bash", code: "npx create-me-dapp my-app --template poll", npm: "create-me-dapp" },
           ]}
         />
       </Block>
